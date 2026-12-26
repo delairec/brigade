@@ -75,7 +75,6 @@ SCHEMA TASK
 			DESC "the repository path of the file a section no page renders is judged by reading,"
 				+ "in place of a capture"
 	FIELD MILESTONE @MILESTONE
-		REQUIRED
 		CONVERSE COMPRISES
 	FIELD COMPONENT string
 		DESC "the part of brigade the task touches"
