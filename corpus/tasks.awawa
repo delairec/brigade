@@ -22057,6 +22057,8 @@ TASK B289
 		+ "pages that name them until a recipe needs one"
 	STATUS todo
 	TYPE fix
+	CORRECTS 419
+	CORRECTS 421
 	COMPONENT "recipes"
 	ROLE ada
 	DESC "names no milestone: the ruling makes it a fix pull request of its own, cut from main and"
