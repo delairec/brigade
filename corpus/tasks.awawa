@@ -22055,7 +22055,8 @@ TASK B289
 		+ "and no recipe the lint refuses starts a run of an order, by command or by the tick: the"
 		+ "three kinds, which no order can run, leave the lint, the schema of a recipe and the"
 		+ "pages that name them until a recipe needs one"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 490
 	TYPE fix
 	CORRECTS 419
 	CORRECTS 421
