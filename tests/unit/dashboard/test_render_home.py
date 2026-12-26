@@ -382,6 +382,28 @@ class RenderHomeNeedsYouTest(unittest.TestCase):
             fragment,
         )
 
+    def test_should_send_the_user_to_the_lint_of_the_recipe_an_order_is_parked_on(self):
+        # Arrange
+        waiting = {
+            "name": "nightly",
+            "recipe": "usage-report",
+            "project": "oak",
+            "run": None,
+            "step": None,
+            "reason": "schema: lacks the key steps",
+            "age_s": 60,
+        }
+
+        # Act
+        fragment = render_home(create_home({"orders": [waiting]}))
+
+        # Assert
+        self.assertIn(
+            "<div><h3>Order nightly of oak is parked</h3><p>parked on its recipe: schema: lacks the key steps</p></div>"
+            '<div class="act"><code class="cmd">brigade recipe lint usage-report</code></div>',
+            fragment,
+        )
+
     def test_should_say_a_wave_parked_until_further_notice(self):
         # Arrange
         parked = {**OAK_W2_BLOCKED, "halt": {"reason": "a question", "resume_at": None, "age_s": 60}}

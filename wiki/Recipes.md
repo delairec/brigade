@@ -63,12 +63,14 @@ steps = [
 | `judge`   | `slot`, `procedure`, `answer`        | runs the procedure as the slot, which writes an answer of the type named     |
 | `output`  | `output`                             | publishes the answer of the judge step                                       |
 | `command` | `argv`                               | runs a command; never the binary of the configured client                    |
-| `order`   | `recipe`, `parameters`               | names another recipe and its parameters                                      |
-| `corpus`  | `entity`                             | names an entity of the corpus                                                |
-| `op`      | `op`: `worktree`, `commit`, `pull-request` or `merge` | names an operation of git or of the forge                   |
 
-`brigade recipe lint` accepts the eight kinds; `brigade order run` performs the first five alone, and has no performer
-yet for an `order`, a `corpus` or an `op` step.
+`brigade recipe lint` refuses a step of any other kind. No order runs a recipe outside the schema the lint checks:
+
+- `brigade order new`, `brigade order run` and `brigade order resume` exit 1 naming the finding, and record nothing. A
+  parked run keeps the recipe it started with: when that one is refused, `brigade order cancel <order>` then
+  `brigade order new <recipe>` replaces the order.
+- The tick parks a due order on the finding, once, with one signal in the [Inbox](Inbox.md). Correct the recipe: the
+  next tick launches the order on it and dismisses the signal.
 
 Only the judge step runs an agent: in the example, the three collectors and the gate leave no run in the ledger, and
 the run of the judge step is the only `run.finished`.

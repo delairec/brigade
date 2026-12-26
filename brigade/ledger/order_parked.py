@@ -8,8 +8,8 @@ class OrderParked:
     project: str | None
     kind: str
     order: str
-    run: str
-    step: str
+    run: str | None
+    step: str | None
     reason: str
 
     @classmethod

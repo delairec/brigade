@@ -17,6 +17,7 @@ from brigade.collectors import pr_threads
 from brigade.commands.tick import COMMAND
 from brigade.errors import BrigadeError, CommandFailed, StandingDown, UsageError
 from brigade.inbox.read_inbox import Signal, read_inbox
+from brigade.ledger.inbox_recorded import InboxRecorded
 from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.order_parked import OrderParked
 from brigade.ledger.order_started import OrderStarted
@@ -5029,6 +5030,128 @@ class TickBriefingATaskOnTheTaskAsItReadsOnTheWaveBranchTest(unittest.TestCase):
             f"- Worktree: {root / 'tidepool' / '.brigade' / 'worktrees' / 'T7'}, on the branch feature/T7-tide-table,"
             " cut from the head of integration/M4.\n",
         )
+
+
+ACCEPTED_REPORT = (
+    'schema_version = 1\nname = "usage-report"\ndescription = "the usage report"\nparams = []\n'
+    'max_wall = 30\n[[steps]]\nkind = "command"\nargv = ["make", "report"]\n'
+)
+REFUSED_REPORT = (
+    'schema_version = 1\nname = "usage-report"\ndescription = "a step no order runs"\nparams = []\n'
+    'max_wall = 30\n[[steps]]\nkind = "op"\nop = "merge"\n'
+)
+
+
+HOURLY_PARKED_ON_ITS_RECIPE = OrderParked(
+    project="oak",
+    kind="usage-report",
+    order="hourly",
+    run=None,
+    step=None,
+    reason="schema: steps[0].kind is 'op', not one of collect, command, gate, judge, output",
+)
+
+
+class TickServingAnOrderOfARefusedRecipeTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write_operational_corpus(self.root)
+        self.spawn = SpawnRecorderDouble()
+        self.recipe = self.root / "config" / "recipes" / "usage-report.toml"
+        self.recipe.parent.mkdir()
+        order = (("RECIPE", "usage-report"), ("PROJECT", "@PROJECT.oak"), ("EVERY", "1h"), ("STATUS", "active"))
+        oak = (("PATH", str(self.root / "oak")), ("MAIN", "main"), ("FORGE", "none"), ("STATUS", "paused"))
+        self.corpus = {"PROJECT": {"oak": oak}, "STUDY": PAUSED_BUILT_IN_STUDIES, "ORDER": {"hourly": order}}
+
+    def tick(self, minutes: int, spawn_process=None) -> None:
+        runtime = create_test_runtime(
+            create_test_paths(self.root),
+            run_process=create_machine_double(self.corpus, MACHINE_OUTPUTS),
+            spawn_process=spawn_process or self.spawn.spawn,
+            resolve_plugin=create_plugin_resolution(TURN_COUNTING_PROBE),
+            now=FIXED_NOW + timedelta(minutes=minutes),
+        )
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+    def read_signal(self) -> Signal:
+        (signal,) = read_inbox(self.root / "state", FIXED_NOW)
+        return signal
+
+    def test_should_park_a_due_order_once_over_two_ticks_with_one_signal(self):
+        # Arrange
+        self.recipe.write_text(REFUSED_REPORT, encoding="utf-8")
+
+        # Act
+        self.tick(minutes=0)
+        self.tick(minutes=5)
+
+        # Assert
+        self.assertEqual(
+            read_ledger(self.root / "state").entries,
+            (
+                LedgerEntry(instant=FIXED_NOW, event=HOURLY_PARKED_ON_ITS_RECIPE),
+                LedgerEntry(
+                    instant=FIXED_NOW,
+                    event=InboxRecorded(
+                        fingerprint="order_parked:hourly:20261019T090000Z", kind="order_parked", project="oak"
+                    ),
+                ),
+            ),
+        )
+        self.assertEqual(self.read_signal().count, 1)
+        self.assertEqual(self.spawn.argvs, [])
+
+    def test_should_launch_the_order_on_its_corrected_recipe_and_dismiss_its_signal(self):
+        # Arrange
+        self.recipe.write_text(REFUSED_REPORT, encoding="utf-8")
+        self.tick(minutes=0)
+        self.recipe.write_text(ACCEPTED_REPORT, encoding="utf-8")
+
+        # Act
+        self.tick(minutes=5)
+
+        # Assert
+        self.assertEqual(self.spawn.argvs, [("order", "run", "hourly", "--run-id", ANY)])
+        record = json.loads(next((self.root / "state" / "runs").glob("*/order.json")).read_text(encoding="utf-8"))
+        self.assertEqual(record["recipe"]["steps"], [{"kind": "command", "argv": ["make", "report"]}])
+        self.assertEqual(self.read_signal().status, "dismissed")
+
+    def test_should_keep_waiting_while_the_corrected_file_is_no_toml(self):
+        # Arrange
+        self.recipe.write_text(REFUSED_REPORT, encoding="utf-8")
+        self.tick(minutes=0)
+        self.recipe.write_text("steps = [", encoding="utf-8")
+
+        # Act
+        self.tick(minutes=5)
+
+        # Assert
+        self.assertEqual(self.spawn.argvs, [])
+        self.assertEqual(self.read_signal().status, "new")
+
+    def test_should_start_no_run_of_a_recipe_refused_since_the_tick_read_it(self):
+        # Arrange
+        self.recipe.write_text(ACCEPTED_REPORT, encoding="utf-8")
+        self.corpus["ORDER"]["nightly"] = self.corpus["ORDER"]["hourly"]
+
+        def spawn_then_break_the_recipe(request):
+            self.recipe.write_text(REFUSED_REPORT, encoding="utf-8")
+            return self.spawn.spawn(request)
+
+        # Act
+        self.tick(minutes=0, spawn_process=spawn_then_break_the_recipe)
+
+        # Assert
+        self.assertEqual(self.spawn.argvs, [("order", "run", "hourly", "--run-id", ANY)])
+        launched, failed, parked, _ = read_ledger(self.root / "state").entries
+        self.assertEqual(launched.event.order, "hourly")
+        self.assertEqual(
+            failed.event.error,
+            "brigade recipe lint refuses the recipe usage-report: "
+            "schema: steps[0].kind is 'op', not one of collect, command, gate, judge, output",
+        )
+        self.assertEqual(parked.event, dataclasses.replace(HOURLY_PARKED_ON_ITS_RECIPE, order="nightly"))
 
 
 class TickLaunchingAStudyTest(unittest.TestCase):

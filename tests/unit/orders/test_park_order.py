@@ -1,5 +1,7 @@
+import dataclasses
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 
 from brigade.inbox.read_inbox import Signal, read_inbox
@@ -28,6 +30,22 @@ class ParkOrderTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(read_ledger(self.runtime.paths.state_root).entries[0], LedgerEntry(FIXED_NOW, PARKED))
+
+    def test_should_tell_apart_the_signals_of_an_order_parked_twice_without_a_run(self):
+        # Arrange
+        refused = OrderParked(
+            project="shop", kind="usage-report", order="nightly", run=None, step=None, reason="schema: refused"
+        )
+        an_hour_later = dataclasses.replace(self.runtime, now=FIXED_NOW + timedelta(hours=1))
+
+        # Act
+        park_order(self.runtime, refused)
+        park_order(an_hour_later, refused)
+
+        # Assert
+        first, second = read_inbox(self.runtime.paths.state_root, FIXED_NOW)
+        self.assertEqual(first.fingerprint, "order_parked:nightly:20261019T090000Z")
+        self.assertEqual(second.fingerprint, "order_parked:nightly:20261019T100000Z")
 
     def test_should_signal_the_order_parked_in_the_inbox(self):
         # Act

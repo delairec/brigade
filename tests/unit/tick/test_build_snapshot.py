@@ -234,6 +234,8 @@ class SnapshotTest(unittest.TestCase):
             status="active",
             last_started=datetime(2026, 10, 5, 7, 0, 2, tzinfo=UTC),
             parked=True,
+            awaits_recipe=True,
+            recipe_refusal="schema: lacks the key steps",
         )
         live = LiveOrderRun(
             order="nightly",
@@ -257,6 +259,8 @@ class SnapshotTest(unittest.TestCase):
                     "status": "active",
                     "last_started": "2026-10-05T07:00:02Z",
                     "parked": True,
+                    "awaits_recipe": True,
+                    "recipe_refusal": "schema: lacks the key steps",
                 }
             ],
         )

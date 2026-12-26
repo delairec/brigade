@@ -2,9 +2,13 @@ import argparse
 
 from brigade.command import Argument, Command
 from brigade.commands._describe_order_status import describe_order_status
+from brigade.commands._resolve_order import resolve_order
 from brigade.orders.change_order_status import change_order_status
-from brigade.orders.find_parked_order_run import NO_PARKED_RUN
+from brigade.orders.find_parked_order_run import NO_PARKED_RUN, find_parked_order_run
+from brigade.orders.read_order import read_order
 from brigade.orders.relaunch_parked_order_run import relaunch_parked_order_run
+from brigade.orders.require_playable_run import require_playable_run
+from brigade.recipes.require_playable_recipe import require_playable_recipe
 from brigade.runtime import Runtime
 
 STATUS = "active"
@@ -17,7 +21,17 @@ def _render_text(document: dict) -> str:
     return f"{head}; run {document['run']} relaunched"
 
 
+def _require_playable_order(runtime: Runtime, name: str) -> None:
+    order = read_order(runtime, name)
+    parked_run = find_parked_order_run(runtime, order)
+    if parked_run is NO_PARKED_RUN:
+        require_playable_recipe(order.recipe, resolve_order(runtime, order).recipe)
+    else:
+        require_playable_run(runtime, order, parked_run)
+
+
 def order_resume(request: argparse.Namespace, runtime: Runtime) -> dict:
+    _require_playable_order(runtime, request.name)
     document = change_order_status(runtime, request.name, STATUS)
     return {**document, "run": relaunch_parked_order_run(runtime, request.name)}
 

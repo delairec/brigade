@@ -25,6 +25,7 @@ from brigade.tick.actions import (
     MergeTaskBranch,
     NameMergeCommand,
     OpenMergeWorktree,
+    ParkOrder,
     ParkTask,
     PauseWave,
     RebaseMilestone,
@@ -1024,13 +1025,17 @@ def _plan_studies(snapshot: Snapshot, free_runs: int) -> tuple[tuple, int]:
 
 def _plan_orders(snapshot: Snapshot, free_runs: int) -> tuple:
     live = {run.order for run in snapshot.live_order_runs}
-    launches = []
+    actions = []
     for order in sorted(snapshot.orders, key=lambda order: order.name):
-        if order.name in live or not is_order_due(order, snapshot.now) or free_runs <= 0:
+        if order.name in live or not is_order_due(order, snapshot.now):
             continue
-        free_runs -= 1
-        launches.append(LaunchOrder(order=order.name))
-    return tuple(launches)
+        if order.recipe_refusal is not None:
+            if not order.awaits_recipe:
+                actions.append(ParkOrder(order=order.name, reason=order.recipe_refusal))
+        elif free_runs > 0:
+            free_runs -= 1
+            actions.append(LaunchOrder(order=order.name))
+    return tuple(actions)
 
 
 def _plan_order_stops(snapshot: Snapshot) -> tuple:

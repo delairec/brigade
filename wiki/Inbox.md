@@ -34,7 +34,7 @@ Its id is the sha256 of its fingerprint: `inbox list` prints its first 7 charact
 | `check_run` | the tick, one signal per failing check run the collector `check-runs` lists | `cr:<project>:<pull request, or branch>:<check name>:<head>` |
 | `review_thread` | the tick, one signal per review thread the collector `pr-threads` lists | `rt:` and the id of the thread |
 | `stall` | the tick, for a task of an open wave that no run attends and no action touched for `stall_after` minutes of `config.toml`, 60 by default | `stall:<project>:<wave>:<task>` |
-| `order_parked` | an order parked at one of its steps | `order_parked:<order>:<run>` |
+| `order_parked` | an order parked at one of its steps, or by the tick on a recipe the lint refuses | `order_parked:<order>:<run>`, the instant of the parking in place of the run for a refused recipe |
 
 > **Watch out:** a line the inbox cannot read stops every command, exit 1 naming its file and its number.
 

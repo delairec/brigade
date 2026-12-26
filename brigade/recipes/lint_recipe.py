@@ -7,8 +7,7 @@ from brigade.errors import BrigadeError
 from brigade.system.document_shapes import SCHEMA_VERSION, TEXT
 from brigade.system.validate_document import DocumentInvalid, Field, validate_document
 
-KINDS = ("collect", "command", "gate", "judge", "output", "order", "corpus", "op")
-OPS = ("worktree", "commit", "pull-request", "merge")
+KINDS = ("collect", "command", "gate", "judge", "output")
 ON_FAIL_KEY = "on_fail"
 PARK = "park"
 ON_FAIL = re.compile(r"park|skip|stop|retry:[1-9][0-9]*")
@@ -32,9 +31,6 @@ STEP_SHAPES = {
     "gate": {"preflight": TEXT, PARAMETERS_KEY: PARAMETERS},
     "judge": {"slot": TEXT, "procedure": TEXT, "answer": TEXT},
     "output": {"output": TEXT},
-    "order": {"recipe": TEXT, PARAMETERS_KEY: PARAMETERS},
-    "corpus": {"entity": TEXT},
-    "op": {"op": Field(kinds=(str,), values=OPS)},
 }
 FORBIDDEN_KEYS = ("client", "model")
 PROJECT_PLACEHOLDERS = ("project",)
@@ -90,6 +86,14 @@ def _check_schema(document: dict) -> None:
             _check_step(step)
         except DocumentInvalid as invalid:
             raise DocumentInvalid(f"steps[{index}]: {invalid}") from None
+
+
+def find_schema_refusal(document: dict) -> str | None:
+    try:
+        _check_schema(document)
+    except DocumentInvalid as invalid:
+        return f"schema: {invalid}"
+    return None
 
 
 def _find_forbidden_keys(holder: dict, prefix: str) -> list[str]:
@@ -161,10 +165,9 @@ def _lint_step(step: dict, declared: tuple[str, ...], resolvers: RecipeResolvers
 
 
 def lint_recipe(document: dict, resolvers: RecipeResolvers) -> list[str]:
-    try:
-        _check_schema(document)
-    except DocumentInvalid as invalid:
-        return [f"schema: {invalid}"]
+    refusal = find_schema_refusal(document)
+    if refusal is not None:
+        return [refusal]
     declared = (*document["params"], *PROJECT_PLACEHOLDERS)
     return [
         *_find_forbidden_keys(document, ""),

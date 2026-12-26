@@ -10,3 +10,13 @@ class ShippedDataTest(unittest.TestCase):
 
         # Assert
         self.assertIn("SCHEMA RECIPE", lines)
+
+    def test_should_declare_the_five_kinds_of_step_an_order_runs_and_the_keys_of_no_other(self):
+        # Act
+        schema = SHIPPED_PROJECT_SCHEMA.read_text(encoding="utf-8")
+
+        # Assert
+        recipe = schema.partition("SCHEMA RECIPE\n")[2].partition("\nSCHEMA ")[0]
+        self.assertIn("\tFIELD STEP collect|command|gate|judge|output\n", recipe)
+        self.assertIn("a parameter of the collector or of the preflight", recipe)
+        self.assertNotRegex(recipe, r"\t\tFIELD (RECIPE|ENTITY|OP) ")

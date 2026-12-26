@@ -54,12 +54,7 @@ class LintRecipeTest(unittest.TestCase):
             (
                 "a step of an unknown kind",
                 create_recipe([{"kind": "shell", "line": "make"}]),
-                [
-                    (
-                        "schema: steps[0].kind is 'shell', not one of collect, command, gate, judge, output, order,"
-                        " corpus, op"
-                    )
-                ],
+                ["schema: steps[0].kind is 'shell', not one of collect, command, gate, judge, output"],
             ),
             (
                 "a command line in a string",
@@ -67,9 +62,19 @@ class LintRecipeTest(unittest.TestCase):
                 ["schema: steps[0]: argv is a string, not a list"],
             ),
             (
-                "an op brigade does not run",
-                create_recipe([{"kind": "op", "op": "deploy"}]),
-                ["schema: steps[0]: op is 'deploy', not one of worktree, commit, pull-request, merge"],
+                "a step of kind order",
+                create_recipe([{"kind": "order", "recipe": "cleanup"}]),
+                ["schema: steps[0].kind is 'order', not one of collect, command, gate, judge, output"],
+            ),
+            (
+                "a step of kind corpus",
+                create_recipe([{"kind": "corpus", "entity": "RESULT"}]),
+                ["schema: steps[0].kind is 'corpus', not one of collect, command, gate, judge, output"],
+            ),
+            (
+                "a step of kind op",
+                create_recipe([{"kind": "op", "op": "commit"}]),
+                ["schema: steps[0].kind is 'op', not one of collect, command, gate, judge, output"],
             ),
             (
                 "an on_fail outside park, skip, stop and retry:N",

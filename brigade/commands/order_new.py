@@ -8,6 +8,7 @@ from brigade.commands._locate_recipe_places import locate_recipe_places
 from brigade.commands.order_run import order_run
 from brigade.errors import BrigadeError
 from brigade.orders.record_order import NewOrder, record_order
+from brigade.recipes.require_playable_recipe import require_playable_recipe
 from brigade.recipes.resolve_recipe import resolve_recipe
 from brigade.registry.find_project import find_project
 from brigade.registry.read_project_field import read_project_field
@@ -55,6 +56,7 @@ def order_new(request: argparse.Namespace, runtime: Runtime) -> dict:
     require_operational_corpus(runtime.paths)
     project = _locate_project(request, runtime)
     recipe = resolve_recipe(request.recipe, locate_recipe_places(project, runtime), runtime.run_process).document
+    require_playable_recipe(request.recipe, recipe)
     words = _sort_words(request.words, recipe)
     if request.every is not None:
         read_schedule(request.every)

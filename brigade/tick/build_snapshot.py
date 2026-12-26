@@ -34,11 +34,12 @@ from brigade.ledger.wave_closed import WaveClosed
 from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
 from brigade.ledger.wave_started import WaveStarted
-from brigade.orders.convert_order import convert_order
-from brigade.orders.is_order_due import OrderFacts
+from brigade.orders.convert_order import Order, convert_order
+from brigade.orders.is_order_due import OrderFacts, is_order_due
 from brigade.orders.live_order_run import LiveOrderRun
 from brigade.orders.read_live_order_runs import read_live_order_runs
 from brigade.orders.read_order_facts import read_order_facts
+from brigade.recipes.lint_recipe import find_schema_refusal
 from brigade.registry.find_project import find_project
 from brigade.registry.is_on_a_forge import is_on_a_forge
 from brigade.registry.read_policy_field import read_policy_field
@@ -1302,35 +1303,59 @@ def _read_kept_branches(reading: WaveReading) -> frozenset[BranchKept]:
     return frozenset(event for event in reading.events if isinstance(event, BranchKept))
 
 
-def _read_orders(runtime: Runtime, reading: WaveReading) -> tuple[OrderFacts, ...]:
-    return read_order_facts(
-        tuple(
-            convert_order(entity)
-            for entity in read_entities(runtime.run_process, runtime.paths.config_root, ORDER_ENTITY_TYPE)
-        ),
-        reading.entries,
+def _read_recipe_refusal(facts: OrderFacts, read_recipe: Callable[[], dict]) -> str | None:
+    try:
+        return find_schema_refusal(read_recipe())
+    except BrigadeError as error:
+        return str(error) if facts.awaits_recipe else None
+
+
+def _read_orders(
+    runtime: Runtime, reading: WaveReading, read_order_recipe: Callable[[Runtime, Order], dict]
+) -> tuple[OrderFacts, ...]:
+    orders = tuple(
+        convert_order(entity)
+        for entity in read_entities(runtime.run_process, runtime.paths.config_root, ORDER_ENTITY_TYPE)
+    )
+    now = runtime.now.astimezone()
+    return tuple(
+        dataclasses.replace(
+            facts, recipe_refusal=_read_recipe_refusal(facts, functools.partial(read_order_recipe, runtime, order))
+        )
+        if is_order_due(facts, now)
+        else facts
+        for order, facts in zip(orders, read_order_facts(orders, reading.entries), strict=True)
     )
 
 
-def build_snapshot(runtime: Runtime, configuration: Configuration, forge: ForgeReaders) -> Snapshot:
+def _read_studies(runtime: Runtime, reading: WaveReading) -> tuple[StudyFacts, ...]:
+    last_orders = read_last_study_orders(reading.entries)
+    quota_resumes = read_quota_resumes(runtime.paths.state_root, reading.entries)
+    return tuple(
+        describe_study_facts(study, last_orders.get(study.name), quota_resumes) for study in read_studies(runtime)
+    )
+
+
+def build_snapshot(
+    runtime: Runtime,
+    configuration: Configuration,
+    forge: ForgeReaders,
+    read_order_recipe: Callable[[Runtime, Order], dict],
+) -> Snapshot:
     if not runtime.paths.schema_file.exists():
         return Snapshot(now=runtime.now)
     require_operational_corpus(runtime.paths)
     runtime = dataclasses.replace(runtime, run_process=remember_process_records(runtime.run_process))
     reading = _assemble_reading(runtime, configuration, forge)
-    last_orders = read_last_study_orders(reading.entries)
-    quota_resumes = read_quota_resumes(runtime.paths.state_root, reading.entries)
     projects = _read_registered_projects(runtime, reading)
     projects_read = frozenset(project.name for project in projects)
     return Snapshot(
         now=runtime.now.astimezone(),
         waves=_read_open_waves(runtime, reading, projects_read),
         projects=projects,
-        studies=tuple(
-            describe_study_facts(study, last_orders.get(study.name), quota_resumes) for study in read_studies(runtime)
-        ),
+        studies=_read_studies(runtime, reading),
         live_study_runs=read_live_study_runs(runtime.paths.state_root, is_recorded_process_alive),
-        orders=_read_orders(runtime, reading),
+        orders=_read_orders(runtime, reading, read_order_recipe),
         live_order_runs=read_live_order_runs(runtime.paths.state_root, is_recorded_process_alive),
         study_runs=configuration.study_runs,
         stall_after=configuration.stall_after,

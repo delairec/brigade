@@ -383,8 +383,7 @@ DECISION AKindOfWorkIsARecipeAnInstanceAnOrder
 		+ "is the first built-in recipe"
 	STATUS active
 	DESC "a recipe declares schema, name, description, params, max_wall and ordered steps of the"
-		+ "kinds collect, command, gate, judge, output, order, corpus and op, op being worktree,"
-		+ "commit, pull-request or merge through the adapters; a value substitutes {param} from the"
+		+ "kinds collect, command, gate, judge and output; a value substitutes {param} from the"
 		+ "order and the project, nothing else: no expression, no loop, no fan-out"
 	DESC "a judge step names a slot, a procedure and the shape of its answer; it receives only the"
 		+ "run directory's documents through brigade order context, answers through brigade order"
@@ -409,8 +408,7 @@ DECISION AKindOfWorkIsARecipeAnInstanceAnOrder
 		REF @DECISION.ShippedFilesLiveInsideThePackageAndAreReadAsResources
 	DESC "an ORDER entity of the brigade corpus holds the recipe, the project, the user's words,"
 		+ "the parameters, the schedule and the output; a REQUEST is the order of the native recipe"
-		+ "wave, a STUDY the order of the recipe study; a recipe places a wave or another order"
-		+ "through an order step"
+		+ "wave, a STUDY the order of the recipe study"
 	DESC "the engine arrives in M8, once wave and study exist: study is written in M1 as ordered"
 		+ "steps under the engine's contract, so the engine replaces its orchestration without a"
 		+ "command changing"
@@ -418,7 +416,7 @@ DECISION AKindOfWorkIsARecipeAnInstanceAnOrder
 		+ "and the wave's scheduling, the one lifecycle that needs loops and fan-out, is exact code"
 		+ "whose savings the plan measures"
 	REJECTED "the wave as a declared recipe: fan-out per task, repair loops with caps, the overlap"
-		+ "order and the quota pause are code; a recipe places a wave order instead"
+		+ "order and the quota pause are code"
 	REJECTED "recipes as entities of the operational corpus: it is machine-local, and a recipe is"
 		+ "versioned with the project it serves; the operational corpus keeps the orders, which are"
 		+ "facts"
@@ -446,6 +444,12 @@ DECISION AKindOfWorkIsARecipeAnInstanceAnOrder
 		+ "steps of a recipe, « Remonter B98 dans M8 », a gate step calling a named preflight; on"
 		+ "where a recipe of a project lives, « Même règle », after « une entité du corpus quand le"
 		+ "projet en a un, un fichier toml sinon » for a custom preflight"
+	SOURCE "DESC 1, DESC 6 and REJECTED 2 amended by @TASK.B289, which takes the step kinds order,"
+		+ "corpus and op out of a recipe, on the user's ruling of 2026-11-24 that"
+		+ "@DECISION.TheStepKindsOrderCorpusAndOpLeaveRecipeLintAndTheSchemaUntilARecipeNeedsOne"
+		+ "records"
+		REF @TASK.B289
+		REF @DECISION.TheStepKindsOrderCorpusAndOpLeaveRecipeLintAndTheSchemaUntilARecipeNeedsOne
 
 DECISION TheBlueprintIsADevelopmentArtefactRetiredByTheDashboard
 	TITLE "the Blueprint Artifact is an artefact of brigade's development phase, retired when the"
@@ -7551,9 +7555,8 @@ DECISION ARecipeStepHoldsTheKeysOfItsKindAndARecipeEntityWritesThemAsSubFieldsOf
 	STATUS active
 	DESC "a collect step holds collector and parameters, a command step argv, a gate step"
 		+ "preflight, a judge step slot, procedure and answer, the entity type of its answer, an"
-		+ "output step output, an order step recipe and parameters, a corpus step entity, an op"
-		+ "step op; every step may hold on_fail; the lint refuses any other key, of a step or of"
-		+ "the recipe, and a parameter whose value is not a text"
+		+ "output step output; every step may hold on_fail; the lint refuses any other key, of a"
+		+ "step or of the recipe, and a parameter whose value is not a text"
 	DESC "max_wall is a whole number of minutes, as stall_after and tick_stale_after of config.toml"
 		+ "count"
 	DESC "a RECIPE entity is named after its recipe, its DESC the description, SCHEMA_VERSION,"
@@ -9157,3 +9160,25 @@ DECISION TheStepKindsOrderCorpusAndOpLeaveRecipeLintAndTheSchemaUntilARecipeNeed
 		+ "repository, row G2 and its question Q9, option A"
 	SOURCE "the user's ruling of 2026-11-24 on that question of pull request #478 of the brigade"
 		+ "repository, presented with a recommendation: « pour tout le reste, on suit la reco »"
+
+DECISION AnOrderParkedOnItsRecipeHoldsNoRunNorStepAndStaysDueUntilItsRecipeIsAccepted
+	TITLE "an order the tick parks on a refused recipe is recorded by an order.parked holding no"
+		+ "run and no step, and stays due until the check accepts its recipe"
+	STATUS active
+	DESC "the order.parked of a refused recipe holds null as its run and its step, which alone"
+		+ "tells it from an order parked at a step of a run: the tick relaunches the first, brigade"
+		+ "order resume the second"
+	DESC "its signal is order_parked, its fingerprint closed by the instant of the parking in place"
+		+ "of the run: a fingerprint once dismissed stays dismissed, so a recipe refused again"
+		+ "later needs another one"
+	DESC "any run started on the corrected recipe dismisses the signal, brigade order run by hand"
+		+ "as the launch of the tick"
+	DESC "a recipe that cannot be read, absent or no TOML, is not a refused one: a due order fails"
+		+ "its launch on it, recorded as tick.action_failed, and an order already parked on its"
+		+ "recipe keeps waiting"
+	REJECTED "a run directory created to hold the refused recipe: the order would keep that recipe,"
+		+ "and its relaunch would play it instead of the corrected one"
+	REJECTED "the check made by the launch alone: the plan would relaunch the parked order at each"
+		+ "tick, and brigade tick --dry-run would announce a launch that never happens"
+	SOURCE "the delivery of @TASK.B289, whose SPEC 4 and SPEC 5 leave the form of the record open"
+		REF @TASK.B289

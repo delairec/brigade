@@ -16,6 +16,7 @@ from brigade.dashboard.render_stat_tile import StatTile, render_stat_tile
 from brigade.dashboard.render_status_pill import render_status_pill
 from brigade.dashboard.render_verdict import Verdict, VerdictLink, render_verdict
 from brigade.inbox.render_age import render_age
+from brigade.orders.describe_parking import describe_parking
 from brigade.system.instant_formats import COMPACT_INSTANT_FORMAT
 
 HOME_HEAD = PageHead("Home", "Whether brigade is working, what waits for you, and what it will do next.")
@@ -213,8 +214,10 @@ def _list_merges_and_orders(status: dict) -> list[NeedsYou]:
     orders = [
         NeedsYou(
             f"Order {order['name']} of {order['project']} is parked",
-            f"parked at {order['step']}: {order['reason']}",
-            f"brigade order resume {order['name']}",
+            describe_parking(order["step"], order["reason"]),
+            f"brigade recipe lint {order['recipe']}"
+            if order["step"] is None
+            else f"brigade order resume {order['name']}",
             order["age_s"],
             HALTED_MARK,
             PARKED,
