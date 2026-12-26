@@ -13,6 +13,7 @@ from brigade.collecting.read_stale_branches import read_stale_branches
 from brigade.command import Argument, Command, ExclusiveArguments
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
+from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._equip_registered_collector import equip_registered_collector
 from brigade.commands._launch_branch_rebase import launch_branch_rebase
 from brigade.commands._list_branch_check_runs import list_branch_check_runs
@@ -58,6 +59,7 @@ from brigade.orders.start_order_run import start_order_run
 from brigade.orders.stop_order_run import stop_order_run
 from brigade.preflights.read_preflight_file import read_preflight_file
 from brigade.preflights.run_preflight import BUILT_IN_PREFLIGHTS, PreflightOutcome, PreflightRun, run_preflight
+from brigade.recipes.find_recipe_refusal import find_recipe_refusal
 from brigade.recipes.require_playable_recipe import require_playable_recipe
 from brigade.registry.find_project import find_project
 from brigade.registry.find_project_at import find_project_at
@@ -475,7 +477,7 @@ def _launch_study(runtime: Runtime, action: LaunchStudy) -> None:
 
 def _launch_order(runtime: Runtime, action: LaunchOrder) -> None:
     resolved = resolve_order(runtime, read_order(runtime, action.order))
-    require_playable_recipe(resolved.order.recipe, resolved.recipe)
+    require_playable_recipe(resolved.order.recipe, resolved.recipe, equip_recipe_resolvers(resolved.project, runtime))
     _launch_order_run(runtime, resolved.order, resolved.recipe)
     dismiss_recipe_signals(runtime, action.order)
 
@@ -972,8 +974,9 @@ def _read_the_forge(runtime: Runtime, configuration: Configuration) -> ForgeRead
     )
 
 
-def _read_order_recipe(runtime: Runtime, order: Order) -> dict:
-    return resolve_order(runtime, order).recipe
+def _find_order_recipe_refusal(runtime: Runtime, order: Order) -> str | None:
+    resolved = resolve_order(runtime, order)
+    return find_recipe_refusal(resolved.recipe, equip_recipe_resolvers(resolved.project, runtime))
 
 
 def _plan_registered_connectors(runtime: Runtime) -> tuple:
@@ -1019,7 +1022,7 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
     outcome = run_cycles(
         Cycles(
             build_snapshot=lambda: _name_the_blocked_milestone_rebases(
-                build_snapshot(runtime, configuration, forge, _read_order_recipe)
+                build_snapshot(runtime, configuration, forge, _find_order_recipe_refusal)
             ),
             decide=lambda snapshot: _hold_the_stall_signals(
                 stalls,
@@ -1131,7 +1134,9 @@ def _list_waves_not_started(snapshot: Snapshot) -> list[dict]:
 
 def _plan_dry(runtime: Runtime) -> dict:
     configuration = read_configuration(runtime, CONFIGURATION_OPTIONAL)
-    snapshot = build_snapshot(runtime, configuration, _read_the_forge(runtime, configuration), _read_order_recipe)
+    snapshot = build_snapshot(
+        runtime, configuration, _read_the_forge(runtime, configuration), _find_order_recipe_refusal
+    )
     list_check_runs_of = functools.cache(lambda forge_name: list_branch_check_runs(runtime, configuration, forge_name))
     actions = decide(snapshot)
     return {

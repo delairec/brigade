@@ -2,6 +2,8 @@ import argparse
 
 from brigade.command import Argument, Command
 from brigade.commands._describe_order_status import describe_order_status
+from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
+from brigade.commands._locate_order_project import locate_order_project
 from brigade.commands._resolve_order import resolve_order
 from brigade.orders.change_order_status import change_order_status
 from brigade.orders.find_parked_order_run import NO_PARKED_RUN, find_parked_order_run
@@ -24,10 +26,11 @@ def _render_text(document: dict) -> str:
 def _require_playable_order(runtime: Runtime, name: str) -> None:
     order = read_order(runtime, name)
     parked_run = find_parked_order_run(runtime, order)
+    resolvers = equip_recipe_resolvers(locate_order_project(runtime, order).path, runtime)
     if parked_run is NO_PARKED_RUN:
-        require_playable_recipe(order.recipe, resolve_order(runtime, order).recipe)
+        require_playable_recipe(order.recipe, resolve_order(runtime, order).recipe, resolvers)
     else:
-        require_playable_run(runtime, order, parked_run)
+        require_playable_run(runtime, order, parked_run, resolvers)
 
 
 def order_resume(request: argparse.Namespace, runtime: Runtime) -> dict:

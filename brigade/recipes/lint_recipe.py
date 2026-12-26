@@ -109,6 +109,8 @@ def _resolve(resolve: Callable[[str], object], name: str, prefix: str) -> list[s
         resolve(name)
     except BrigadeError as error:
         return [f"{prefix}{error}"]
+    except (OSError, ValueError) as error:
+        return [f"{prefix}{name} cannot be read: {error}"]
     return []
 
 
@@ -146,9 +148,10 @@ def _list_texts(value: str | dict | list) -> list[str]:
 
 
 def _find_undeclared(step: dict, declared: tuple[str, ...], prefix: str) -> list[str]:
+    played = {key: value for key, value in step.items() if key not in FORBIDDEN_KEYS}
     return [
         f"{prefix}{{{name}}} names no param of the recipe"
-        for text in _list_texts(step)
+        for text in _list_texts(played)
         for name in PLACEHOLDER.findall(text)
         if name not in declared
     ]

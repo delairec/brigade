@@ -39,7 +39,6 @@ from brigade.orders.is_order_due import OrderFacts, is_order_due
 from brigade.orders.live_order_run import LiveOrderRun
 from brigade.orders.read_live_order_runs import read_live_order_runs
 from brigade.orders.read_order_facts import read_order_facts
-from brigade.recipes.lint_recipe import find_schema_refusal
 from brigade.registry.find_project import find_project
 from brigade.registry.is_on_a_forge import is_on_a_forge
 from brigade.registry.read_policy_field import read_policy_field
@@ -1303,15 +1302,15 @@ def _read_kept_branches(reading: WaveReading) -> frozenset[BranchKept]:
     return frozenset(event for event in reading.events if isinstance(event, BranchKept))
 
 
-def _read_recipe_refusal(facts: OrderFacts, read_recipe: Callable[[], dict]) -> str | None:
+def _read_recipe_refusal(facts: OrderFacts, find_refusal: Callable[[], str | None]) -> str | None:
     try:
-        return find_schema_refusal(read_recipe())
+        return find_refusal()
     except BrigadeError as error:
         return str(error) if facts.awaits_recipe else None
 
 
 def _read_orders(
-    runtime: Runtime, reading: WaveReading, read_order_recipe: Callable[[Runtime, Order], dict]
+    runtime: Runtime, reading: WaveReading, find_recipe_refusal: Callable[[Runtime, Order], str | None]
 ) -> tuple[OrderFacts, ...]:
     orders = tuple(
         convert_order(entity)
@@ -1320,7 +1319,7 @@ def _read_orders(
     now = runtime.now.astimezone()
     return tuple(
         dataclasses.replace(
-            facts, recipe_refusal=_read_recipe_refusal(facts, functools.partial(read_order_recipe, runtime, order))
+            facts, recipe_refusal=_read_recipe_refusal(facts, functools.partial(find_recipe_refusal, runtime, order))
         )
         if is_order_due(facts, now)
         else facts
@@ -1340,7 +1339,7 @@ def build_snapshot(
     runtime: Runtime,
     configuration: Configuration,
     forge: ForgeReaders,
-    read_order_recipe: Callable[[Runtime, Order], dict],
+    find_recipe_refusal: Callable[[Runtime, Order], str | None],
 ) -> Snapshot:
     if not runtime.paths.schema_file.exists():
         return Snapshot(now=runtime.now)
@@ -1355,7 +1354,7 @@ def build_snapshot(
         projects=projects,
         studies=_read_studies(runtime, reading),
         live_study_runs=read_live_study_runs(runtime.paths.state_root, is_recorded_process_alive),
-        orders=_read_orders(runtime, reading, read_order_recipe),
+        orders=_read_orders(runtime, reading, find_recipe_refusal),
         live_order_runs=read_live_order_runs(runtime.paths.state_root, is_recorded_process_alive),
         study_runs=configuration.study_runs,
         stall_after=configuration.stall_after,

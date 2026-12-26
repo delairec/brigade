@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from brigade.command import Argument, Command
+from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._locate_checkout import locate_checkout
 from brigade.commands._locate_recipe_places import locate_recipe_places
 from brigade.commands.order_run import order_run
@@ -56,7 +57,7 @@ def order_new(request: argparse.Namespace, runtime: Runtime) -> dict:
     require_operational_corpus(runtime.paths)
     project = _locate_project(request, runtime)
     recipe = resolve_recipe(request.recipe, locate_recipe_places(project, runtime), runtime.run_process).document
-    require_playable_recipe(request.recipe, recipe)
+    require_playable_recipe(request.recipe, recipe, equip_recipe_resolvers(project, runtime))
     words = _sort_words(request.words, recipe)
     if request.every is not None:
         read_schedule(request.every)

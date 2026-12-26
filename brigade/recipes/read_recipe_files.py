@@ -10,8 +10,10 @@ RECIPE_SUFFIX = ".toml"
 def _read_document(entry: Traversable) -> dict:
     try:
         return tomllib.loads(entry.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as error:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise BrigadeError(f"{entry}: is not TOML: {error}") from None
+    except OSError as error:
+        raise BrigadeError(f"{entry}: cannot be read: {error.strerror}") from None
 
 
 def read_recipe_files(directory: Traversable, source: str) -> list[RecipeFound]:

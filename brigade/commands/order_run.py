@@ -9,6 +9,7 @@ from brigade.collecting.collector_environment import CollectorInputs
 from brigade.command import Argument, Command
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
+from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._equip_study import equip_study
 from brigade.commands._find_study_project import find_study_project
 from brigade.commands._locate_preflights import locate_preflights
@@ -18,7 +19,7 @@ from brigade.corpus.read_entities import Entity
 from brigade.errors import EntityNotDefined
 from brigade.orders.convert_order import Order
 from brigade.orders.dismiss_recipe_signals import dismiss_recipe_signals
-from brigade.orders.find_parked_order_run import find_parked_order_run
+from brigade.orders.find_parked_order_run import NO_PARKED_RUN, find_parked_order_run
 from brigade.orders.park_order import park_order
 from brigade.orders.read_order import read_order
 from brigade.orders.read_order_run import read_order_run
@@ -67,7 +68,6 @@ def _decide_exit_code(document: dict) -> int:
 
 
 def _start_new_run(runtime: Runtime, order: Order, recipe: dict) -> str:
-    require_playable_recipe(order.recipe, recipe)
     run_id = create_run_id(runtime.now)
     start_order_run(runtime, order, recipe, run_id)
     dismiss_recipe_signals(runtime, order.name)
@@ -123,11 +123,15 @@ def _equip_output(order: Order, project: Entity | None, run_id: str, runtime: Ru
 
 
 def _take_run(runtime: Runtime, request: argparse.Namespace, resolved: ResolvedOrder) -> str:
-    held_run = request.run_id or find_parked_order_run(runtime, resolved.order)
-    if held_run is None:
+    if request.run_id is not None:
+        return request.run_id
+    resolvers = equip_recipe_resolvers(resolved.project, runtime)
+    parked_run = find_parked_order_run(runtime, resolved.order)
+    if parked_run is NO_PARKED_RUN:
+        require_playable_recipe(resolved.order.recipe, resolved.recipe, resolvers)
         return _start_new_run(runtime, resolved.order, resolved.recipe)
-    require_playable_run(runtime, resolved.order, held_run)
-    return held_run
+    require_playable_run(runtime, resolved.order, parked_run, resolvers)
+    return parked_run
 
 
 def _read_study_of_request(request: argparse.Namespace, runtime: Runtime) -> Study:

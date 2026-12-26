@@ -15,3 +15,13 @@ class ConvertRecipeEntityTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(document, written_in_toml)
+
+    def test_should_leave_to_the_lint_a_max_wall_that_is_no_integer(self):
+        # Arrange
+        shown = {"name": "review", "fields": [{"name": "MAX_WALL", "atoms": ['"half an hour"'], "fields": []}]}
+
+        # Act
+        document = convert_recipe_entity(shown)
+
+        # Assert
+        self.assertEqual(document["max_wall"], "half an hour")

@@ -26,7 +26,7 @@ class Field:
 def _name_value_kind(value) -> str:
     if value is None:
         return NULL_NAME
-    return KIND_NAMES[type(value)]
+    return KIND_NAMES.get(type(value), type(value).__name__)
 
 
 def _articulate(kind_name: str) -> str:

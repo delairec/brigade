@@ -64,7 +64,8 @@ steps = [
 | `output`  | `output`                             | publishes the answer of the judge step                                       |
 | `command` | `argv`                               | runs a command; never the binary of the configured client                    |
 
-`brigade recipe lint` refuses a step of any other kind. No order runs a recipe outside the schema the lint checks:
+`brigade recipe lint` refuses a step of any other kind. No order starts on a recipe the lint refuses, whatever the
+finding: its schema, a name that does not resolve, a param not declared, a client or model key:
 
 - `brigade order new`, `brigade order run` and `brigade order resume` exit 1 naming the finding, and record nothing. A
   parked run keeps the recipe it started with: when that one is refused, `brigade order cancel <order>` then

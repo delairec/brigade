@@ -32,7 +32,7 @@ NIGHTLY_RECIPE = {
     "max_wall": 30,
     "steps": [
         {"kind": "command", "argv": ["make", "collect"]},
-        {"kind": "judge", "slot": "report", "procedure": "nightly", "answer": "RESULT"},
+        {"kind": "judge", "slot": "report", "procedure": "pr-usage-report", "answer": "RESULT"},
     ],
 }
 NIGHTLY_TOML = (

@@ -5042,6 +5042,11 @@ REFUSED_REPORT = (
 )
 
 
+UNDECLARED_REPORT = (
+    'schema_version = 1\nname = "usage-report"\ndescription = "a param no order fills"\nparams = []\n'
+    'max_wall = 30\n[[steps]]\nkind = "command"\nargv = ["make", "{foo}"]\n'
+)
+NOT_UTF_8 = b'name = "\xff"\n'
 HOURLY_PARKED_ON_ITS_RECIPE = OrderParked(
     project="oak",
     kind="usage-report",
@@ -5101,6 +5106,51 @@ class TickServingAnOrderOfARefusedRecipeTest(unittest.TestCase):
         )
         self.assertEqual(self.read_signal().count, 1)
         self.assertEqual(self.spawn.argvs, [])
+
+    def test_should_park_a_due_order_whose_recipe_names_a_param_it_does_not_declare(self):
+        # Arrange
+        self.recipe.write_text(UNDECLARED_REPORT, encoding="utf-8")
+
+        # Act
+        self.tick(minutes=0)
+
+        # Assert
+        parked, _ = read_ledger(self.root / "state").entries
+        self.assertEqual(
+            parked.event,
+            dataclasses.replace(HOURLY_PARKED_ON_ITS_RECIPE, reason="steps[0]: {foo} names no param of the recipe"),
+        )
+        self.assertEqual(self.spawn.argvs, [])
+
+    def test_should_fail_the_launch_of_an_order_whose_recipe_cannot_be_decoded_and_launch_the_others(self):
+        # Arrange
+        self.recipe.write_text(ACCEPTED_REPORT, encoding="utf-8")
+        recipe_of_oak = self.root / "oak" / ".brigade" / "recipes" / "usage-report.toml"
+        recipe_of_oak.parent.mkdir(parents=True)
+        recipe_of_oak.write_bytes(NOT_UTF_8)
+        for project in ("oak", "elm"):
+            self.corpus["PROJECT"][project] = (
+                ("PATH", str(self.root / project)),
+                ("MAIN", "main"),
+                ("FORGE", "none"),
+                ("MODE", "none"),
+                ("STATUS", "paused"),
+            )
+        self.corpus["ORDER"]["nightly"] = (
+            ("RECIPE", "usage-report"),
+            ("PROJECT", "@PROJECT.elm"),
+            ("EVERY", "1h"),
+            ("STATUS", "active"),
+        )
+
+        # Act
+        self.tick(minutes=0)
+
+        # Assert
+        self.assertEqual(self.spawn.argvs, [("order", "run", "nightly", "--run-id", ANY)])
+        failed, launched = read_ledger(self.root / "state").entries
+        self.assertEqual(launched.event.order, "nightly")
+        self.assertIn(f"{recipe_of_oak}: is not TOML: ", failed.event.error)
 
     def test_should_launch_the_order_on_its_corrected_recipe_and_dismiss_its_signal(self):
         # Arrange
