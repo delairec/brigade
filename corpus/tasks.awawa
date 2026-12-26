@@ -13667,7 +13667,7 @@ TASK B183
 	TITLE "brigade config get, set and unset read and change config.toml: set and unset change the"
 		+ "one line concerned, keep the comments and check the result"
 	STATUS draft
-	MILESTONE @MILESTONE.M15
+	MILESTONE @MILESTONE.M21
 	COMPONENT "system"
 	ROLE ada
 	DESC "rewritten on 2026-12-26: it drafted config get alone and refused any config set, under"
@@ -13680,6 +13680,11 @@ TASK B183
 		REF @MILESTONE.M15
 	DESC "left to the refinement: how a key of a table, the slot clients among them, and a value of"
 		+ "several lines are set and unset"
+	DESC "moved from @MILESTONE.M15 to @MILESTONE.M21 on 2026-12-26: the basic settings of M21"
+		+ "change a setting through this command; it predates the first real request, whose plan"
+		+ "takes it in"
+		REF @MILESTONE.M15
+		REF @MILESTONE.M21
 	SPEC "brigade config get [<key>] prints the value of one key of config.toml as"
 		+ "read_configuration resolves it, defaults included, or every key without one, text and"
 		+ "--json; an unknown key exits 2 naming it"
@@ -13702,6 +13707,9 @@ TASK B183
 		+ "brigade changes only the line concerned, keeps the comments and checks the result"
 	SOURCE "the user's ruling of 2026-12-26 on the basic settings in the milestone Daily comfort"
 		+ "and the advanced ones in M15: « 2) ok »"
+	SOURCE "the user's ruling of 2026-12-26 on the place of this task: « 3) A », the option being"
+		+ "that brigade config, get, set and unset, moves forward into the milestone « Confort"
+		+ "quotidien »"
 
 TASK B184
 	TITLE "brigade role list and role show take --project and resolve the ROLESET and ROLE of the"
@@ -22358,13 +22366,14 @@ TASK B292
 	TYPE fix
 	COMPONENT "dashboard"
 	ROLE ada
-	DESC "one of the two fixes that come before @MILESTONE.M20, as"
+	DESC "one of the fixes that come before @MILESTONE.M20, as"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
 		+ "rules: it names no milestone"
 		REF @MILESTONE.M20
 		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
-	DESC "cites no mockup: it changes neither the layout nor the look of Home, and the mockup of"
-		+ "the dashboard is reopened on 2026-12-26"
+	DESC "cites no mockup: it changes neither the layout nor the look of Home, which the section"
+		+ "home of the mockup redraws in @MILESTONE.M21"
+		REF @MILESTONE.M21
 	DESC "left to the refinement: where Home reads what it shows of the next tick once it runs no"
 		+ "brigade tick --dry-run, the tasks the next tick does not launch and the due studies"
 		+ "among it, and the bound in seconds its first SPEC is tested against"
@@ -22400,18 +22409,18 @@ TASK B292
 
 TASK B293
 	TITLE "The tick sleeps after three ticks with nothing to do: a light watch every five minutes,"
-		+ "any command wakes it, one full tick a day"
+		+ "a command that changes something wakes it, one full tick a day"
 	STATUS draft
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
-	DESC "one of the two fixes that come before @MILESTONE.M20, as"
+	DESC "one of the fixes that come before @MILESTONE.M20, as"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
 		+ "rules: it names no milestone; delivers"
-		+ "@DECISION.TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOneFullTickRunsADay"
+		+ "@DECISION.TheTickSleepsAfterThreeIdleTicksUnderALightWatchACommandThatChangesSomethingWakesItAndOneFullTickRunsADay"
 		REF @MILESTONE.M20
 		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
-		REF @DECISION.TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOneFullTickRunsADay
+		REF @DECISION.TheTickSleepsAfterThreeIdleTicksUnderALightWatchACommandThatChangesSomethingWakesItAndOneFullTickRunsADay
 	DESC "left to the refinement: what counts as nothing to do, an open wave, a live run, a due"
 		+ "study, a held rebase and an open pull request of a served branch each to place; what the"
 		+ "watch reads, the proposal being git ls-remote of the registered projects; what the watch"
@@ -22424,7 +22433,10 @@ TASK B293
 		+ "every five minutes as before, and each firing runs a light watch in place of a full tick"
 	SPEC "the watch that finds something new wakes the tick: a full tick runs at once or at the"
 		+ "next firing"
-	SPEC "any command of brigade wakes the tick"
+	SPEC "a command that changes something wakes the tick, a request, a resume or a setting among"
+		+ "them, and so does « Look for work now »"
+	SPEC "a read-only command, brigade status among them, and the reads of the dashboard leave the"
+		+ "tick asleep"
 	SPEC "asleep, one full tick runs a day"
 	SPEC "asleep, a comment or a failed check on a pull request opened by hand is collected by the"
 		+ "daily tick or by the first tick after a wake, no sooner"
@@ -22432,8 +22444,8 @@ TASK B293
 	SPEC "brigade status, brigade scheduler status and the heartbeat of the dashboard say the tick"
 		+ "is asleep and since when, and judge it stale never while the watch runs"
 	SPEC "tests/unit proves the sleep at the third idle tick and none at the second, the wake by"
-		+ "the watch, by a command and by the day; tests/cli proves three idle ticks then a firing"
-		+ "that runs the watch alone"
+		+ "the watch, by a command that changes something and by the day, and none by a read-only"
+		+ "command; tests/cli proves three idle ticks then a firing that runs the watch alone"
 	RATIONALE "the audit of 2026-12-26, report A, finding A8: over the 795 tick trails of"
 		+ "2026-12-19T20:23Z to 2026-12-26T15:25Z, no wave open, a tick takes 26.7 s and 370"
 		+ "subprocesses at the median, gh api taking 67 % of the subprocess time; git ls-remote"
@@ -22442,6 +22454,9 @@ TASK B293
 		+ "the proposal being 3 idle ticks, a light watch every 5 minutes, any command waking the"
 		+ "tick, one full tick a day; its place before M20 by their ruling on decision 2: « 2) ok"
 		+ "pour b »"
+	SOURCE "the user's ruling of 2026-12-26 on what wakes the tick: « 1) A », the option being that"
+		+ "only a command that changes something wakes it (a request, a resume, a setting), and «"
+		+ "Look for work now »; a read-only command and the reads of the dashboard do not"
 
 TASK B294
 	TITLE "A project naming no PLAN_REVIEW has the plan of its requests merged by the user: ask is"
@@ -22452,8 +22467,12 @@ TASK B294
 	ROLE ada
 	DESC "delivers"
 		+ "@DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge;"
-		+ "it names no milestone, and is to merge before the first real request, the content of"
+		+ "one of the fixes that come before @MILESTONE.M20, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules: it names no milestone, and merges before the first real request, the content of"
 		+ "@MILESTONE.M21"
+		REF @MILESTONE.M20
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
 		REF @DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge
 		REF @MILESTONE.M21
 	DESC "left to the refinement: what the default is for a project of FORGE none, whose plan has"
@@ -22481,8 +22500,8 @@ TASK B295
 	ROLE ada
 	DESC "delivers the first half of"
 		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession:"
-		+ "the mark; the click that makes a note marked defect a request is a task of the"
-		+ "dashboard, drafted once its mockup is accepted"
+		+ "the mark; the click that makes a note marked defect a request is @TASK.B317's"
+		REF @TASK.B317
 		REF @DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
 	DESC "left to the refinement: whether a defect names its project always, a request needing one,"
 		+ "where --project is optional today"
@@ -22581,8 +22600,9 @@ TASK B298
 	AFTER @TASK.B297
 	DESC "what makes a proposal a finding of the Inbox, as"
 		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
-		+ "rules; how the Inbox shows these findings is a task of the dashboard, drafted once its"
-		+ "mockup is accepted; it names no milestone, none being ruled"
+		+ "rules; how the Inbox shows these findings is @TASK.B311's; it names no milestone, none"
+		+ "being ruled"
+		REF @TASK.B311
 		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
 	DESC "left to the refinement: the floor an act passes to become a finding, three runs and 1 %"
 		+ "of the cost or one hour of the period in the study; how many proposals wait at a time,"
@@ -22608,8 +22628,8 @@ TASK B299
 	COMPONENT "report"
 	ROLE ada
 	DESC "the document of the report, the body of the pull request of the milestone; the Reports"
-		+ "page of the dashboard is a task of its own, drafted once the mockup of the dashboard is"
-		+ "accepted"
+		+ "page of the dashboard is @TASK.B316's"
+		REF @TASK.B316
 	DESC "left to the refinement: the decisions that fix the order of the sections of a report, not"
 		+ "read when this task was written; what the audit proposes beside it, the rows restating a"
 		+ "SPEC leaving the report, and the fixes made to a milestone after its merge counted"
@@ -22782,3 +22802,504 @@ TASK B306
 		+ "pushes only once a check of HEAD passed"
 	SOURCE "the study of mechanisation of 2026-12-26 by max, the act ranked 5 of those to script"
 		+ "first: shown to the user on 2026-12-26 and not ruled"
+
+TASK B307
+	TITLE "A tick action that failed the same way a few times in a row is retried no more, and the"
+		+ "user is told"
+	STATUS draft
+	TYPE fix
+	COMPONENT "tick"
+	ROLE ada
+	DESC "one of the fixes that come before @MILESTONE.M20, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules: it names no milestone"
+		REF @MILESTONE.M20
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	DESC "left to the refinement: the number of identical failures; how the user is told, a signal"
+		+ "of the Inbox or a row of what needs them; what lets the action be tried again"
+	DESC "left to the refinement: what its delivery changes in"
+		+ "@DECISION.AFailedActionIsNotAppliedAgainInTheTickThatSawItFail and"
+		+ "@DECISION.AFailedTickActionIsClearedByTheFirstLaterEventOfItsTaskThatIsNoFailure, not"
+		+ "read when this task was written"
+		REF @DECISION.AFailedActionIsNotAppliedAgainInTheTickThatSawItFail
+		REF @DECISION.AFailedTickActionIsClearedByTheFirstLaterEventOfItsTaskThatIsNoFailure
+	SPEC "an action of the tick that failed with the same error a set number of times in a row is"
+		+ "applied by no later tick"
+	SPEC "the user is told once, with the action, its object, the error and the number of failures"
+	SPEC "an action that fails with another error, or after a success, counts from one again"
+	SPEC "tests/unit proves the action left alone past the bound, told once, and counted again"
+		+ "after a success"
+	RATIONALE "the audit of 2026-12-26, report A, finding A8, from the ledger: 1,471"
+		+ "tick.action_failed, 14 % of its lines; LaunchTask of B39 failed 400 times from"
+		+ "2026-11-01T23:30Z to 2026-11-03T11:10Z; 166 failures in December, all on gh auth token"
+		+ "timed out after 10 s"
+	SOURCE "the user's ruling of 2026-12-26 on the part of proposal 2 of the audit the sleep of the"
+		+ "tick left out: « 2) A », the option being a draft task, after a few identical failures"
+		+ "of an action brigade stops retrying it and tells the user"
+
+TASK B308
+	TITLE "The dashboard takes the look of the accepted mockup on every page: the rail, the slim"
+		+ "headers, the tickets, the narrow window and both themes, with the page Behind the scenes"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	DESC "comes before every task that delivers a page of the mockup, each naming it in AFTER; it"
+		+ "names no milestone, none being ruled"
+	DESC "left to the refinement: the typeface, Sofia Sans, which the mockup loads from"
+		+ "fonts.googleapis.com, where @TASK.B264 delivered system font stacks alone; the dashboard"
+		+ "asks no host but its own"
+		REF @TASK.B264
+	DESC "left to the refinement: the entries of the rail whose page is not delivered yet, Requests"
+		+ "and Settings, and the pages delivered before theirs is redrawn"
+	DESC "left to the refinement: brigade page serves no page more, so"
+		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
+		+ "leaves this task without a capture until it does"
+		REF @DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "more"
+	SPEC "every page of the dashboard wears the stylesheet of the mockup, its colours, its type"
+		+ "sizes and its drawings, in the light theme and in the dark one"
+	SPEC "the rail lists Home, Requests, Inbox, Waves, Reports, Behind the scenes and Settings, in"
+		+ "that order, the current page marked, with the count of what waits beside Requests, Inbox"
+		+ "and Reports"
+	SPEC "the foot of the rail says in words whether brigade is awake, asleep, on hold, paused or"
+		+ "not started, with its last look"
+	SPEC "a page opens on its title, one sentence and its drawing; the header of every page but"
+		+ "Home is slim"
+	SPEC "an item to decide or to follow is a ticket hung on a cord; in a narrow window the tickets"
+		+ "are a plain list"
+	SPEC "an action answers with a message that offers Undo or Close and leaves after nine seconds,"
+		+ "announced to a screen reader"
+	SPEC "the page Behind the scenes lists Runs, History and Corpus, each with one sentence and a"
+		+ "button Open, and changes nothing"
+	SPEC "the title of the tab names the page before brigade"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the rail, the foot and the header of each page; the review judges the"
+		+ "page against the section more of the mockup, in both themes"
+	SOURCE "the user's rulings of 2026-12-26 on the mockup of the dashboard: « Maquette validée, on"
+		+ "peut partir là dessus. », then on its last version: « 4) ça m'a l'air pas mal »"
+	SOURCE "the user's words of 2026-12-26 on its look: « Sur les autres pages,je pense que le"
+		+ "bandeau devrait être réduit en hauteur. On peut reprendre l'idée du \"bon\" pour la page"
+		+ "inbox, et faire de chaque item un bon sur une cordelette peut être? simplifié en mode"
+		+ "mobile. », and « les bandeau doivent être réduit dans la version \"mobile\" »"
+
+TASK B309
+	TITLE "A menu of checkboxes chooses the projects the dashboard shows, All active projects by"
+		+ "default, and each item names its project when several are shown"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "delivers what"
+		+ "@DECISION.TheProjectChosenInTheDashboardIsAParameterOfThePageAndEachViewKeepsTheRowsNamingIt"
+		+ "gained on 2026-12-26; it names no milestone, none being ruled"
+		REF @DECISION.TheProjectChosenInTheDashboardIsAParameterOfThePageAndEachViewKeepsTheRowsNamingIt
+	DESC "left to the refinement: how the address of the page carries several projects; the entry"
+		+ "Pause or add a project opens the Projects part of Settings, a page of @MILESTONE.M21"
+		REF @MILESTONE.M21
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "runs"
+	SPEC "the rail holds a menu of the projects: one checkbox per registered project and one for"
+		+ "All active projects, checked by default"
+	SPEC "a paused project is marked paused in the menu, unchecked under All active projects, and"
+		+ "can still be checked"
+	SPEC "the menu closed names what is shown: All active projects, the one project, or the number"
+		+ "of projects"
+	SPEC "every page keeps the items of the projects checked alone, and each item names its project"
+		+ "when more than one project is shown"
+	SPEC "a page with nothing for the projects checked says so in its sentence"
+	SPEC "the menu ends on Pause or add a project; it closes on Escape and on a click outside it,"
+		+ "the focus going back to it"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the items kept for one project, for several and for all the active"
+		+ "ones, and the name of the project on each item when several are shown"
+	SOURCE "the user's words of 2026-12-26: « je pense qu'il nous manque un bouton pour"
+		+ "sélectionner le projet qu'on veut visualiser avec une entrée all si on veut tout à la"
+		+ "fois », then « une liste comme un select mais avec des entrées qu'on peut cocher comme"
+		+ "ça on choisit quels projets on affiche, peut être aussi un case \"tous les projets"
+		+ "actifs\" »; drawn in the mockup, which they accepted: « 4) ça m'a l'air pas mal »"
+
+TASK B310
+	TITLE "The Inbox is where the user decides: it counts findings and not their repeats, shows ten"
+		+ "tickets and opens one at a time, and each decision can be undone"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M17
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "left to the refinement: where the new signals no finding groups are read, the section"
+		+ "drawing findings alone; what Undo does past the message, @TASK.B262 drafting the"
+		+ "reopening by a command"
+		REF @TASK.B262
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "inbox"
+	SPEC "the title of the page and the count of the rail give the number of findings to decide, a"
+		+ "finding proposed several times counting once"
+	SPEC "the findings are listed most repeated first, each a ticket with its title and how often"
+		+ "it was seen"
+	SPEC "the first ten findings are shown; a button shows the others, by their number, and folds"
+		+ "them again"
+	SPEC "one finding is open at a time: What happened, If ratified, the buttons Ratify the rule or"
+		+ "Ratify and ask for the fix, as its kind asks, and Dismiss, and See the evidence, folded"
+	SPEC "a finding ratified or dismissed leaves the list, the next one opens, and a message offers"
+		+ "Undo, which puts it back in the same place"
+	SPEC "an Inbox with no finding says it is empty and what makes a finding appear, with a button"
+		+ "back to Home"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the count, the order, the ten shown and the open finding; tests/cli"
+		+ "proves a ratification and a dismissal posted from the page, then undone"
+	RATIONALE "the audit of 2026-12-26, report B, finding 6: Home and the rail announced 45"
+		+ "patterns to decide where 18 findings waited, 27 of the 45 being repeats; the page ran"
+		+ "over 4,638 px at 1440 by 900, 1,464 words and 248 controls; a click posted the decision"
+		+ "with no confirmation and no way back"
+	SOURCE "proposal 5 of the audit of 2026-12-26, « Inbox où l'on peut décider », placed in M17,"
+		+ "accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
+	SOURCE "the user's question of 2026-12-26 on the mockup: « Pour inbox, il se passe quoi si on a"
+		+ "plus de 5 items? », answered by ten tickets then a button for the others, in the mockup"
+		+ "they accepted"
+
+TASK B311
+	TITLE "A proposal to have brigade do what an agent does is a finding of the Inbox, marked as"
+		+ "able to run without AI, which History opens"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B298
+	AFTER @TASK.B310
+	DESC "the Inbox half of"
+		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory;"
+		+ "it names no milestone, none being ruled"
+		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
+	DESC "left to the refinement: whether these findings stand in a group of their own, as the"
+		+ "study proposed, or in the one list, as the section draws them"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "inbox"
+	SPEC "a finding the collector of @TASK.B298 recorded is a ticket of the Inbox as any finding"
+		+ "is, its line saying how often it was seen and that it could run without AI"
+		REF @TASK.B298
+	SPEC "open, it says what the agent did and what brigade would do itself, with the button Ratify"
+		+ "and ask for the fix"
+	SPEC "the page History opens the Inbox on that finding"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the line and the buttons of such a finding"
+	SOURCE "the user's ruling of 2026-12-26 after the study of mechanisation: « ok pour 1A et 2A »,"
+		+ "2A being that a proposal is a finding of the Inbox"
+
+TASK B312
+	TITLE "The page History answers whether brigade is getting better: three figures against six"
+		+ "weeks ago, where the AI's money goes, what a program could do instead, and what failed"
+		+ "most"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	AFTER @TASK.B297
+	DESC "holds the block of the trend"
+		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
+		+ "rules; it names no milestone, none being ruled"
+		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
+	DESC "read-only, as every page under Behind the scenes"
+	DESC "left to the refinement: what the page keeps of the Ledger view of today, its budgets and"
+		+ "its comparison of two periods; the page is the History tab @TASK.B288 names"
+		REF @TASK.B288
+	DESC "left to the refinement: brigade page serves no page history, so"
+		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
+		+ "leaves this task without a capture until it does"
+		REF @DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "history"
+	SPEC "the page opens on three figures, each beside its value six weeks before: the cost of one"
+		+ "delivered task, the time from start to merge, and the reviews for one task"
+	SPEC "a block shows where the AI's money goes, in four parts with their share: finding and"
+		+ "reading code, steps a program could do, deciding and writing, tests and checks"
+	SPEC "a block shows, week by week, the share of the AI's cost spent on steps that need no"
+		+ "judgment, read from the profiles of @TASK.B297"
+		REF @TASK.B297
+	SPEC "under it, the proposal that waits is named with what it would spare and a button that"
+		+ "opens it in the Inbox; with none, the block says no proposal is waiting"
+	SPEC "a block shows what failed most, by count"
+	SPEC "a project with fewer than three deliveries shows its figures without a trend and says"
+		+ "when the trends start; with no delivery the page says there is no history yet"
+	SPEC "a link goes back to Behind the scenes"
+	SPEC "a bar is read by its label and its figure, never by its length alone"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves each block on a recorded ledger, the page of a project with one"
+		+ "delivery and the page with none"
+	SOURCE "the user's ruling of 2026-12-26 after the study of mechanisation: « ok pour 1A et 2A »,"
+		+ "2A being that the trend is a block of History; the page was drawn after their question «"
+		+ "il nous reste des pages à maquetter? » and accepted: « 4) ça m'a l'air pas mal »"
+
+TASK B313
+	TITLE "The page Runs lists each time an agent worked, the latest first, filtered by outcome,"
+		+ "each run opening on what happened"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "read-only, as every page under Behind the scenes; it names no milestone, none being ruled"
+	DESC "left to the refinement: what the page keeps of the Runs view of today and of the page of"
+		+ "one run, its timeline and its segments"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "runs"
+	SPEC "the runs are listed the latest first, each with the title of its task, what the agent"
+		+ "did, its outcome in words, its duration and its cost"
+	SPEC "three buttons choose the runs shown, all, running, cut or failed, each with its count,"
+		+ "the one in use marked as pressed"
+	SPEC "a run opens on one sentence saying what happened, and on a button that opens its log"
+	SPEC "a run cut or failed says why, and what to do when something is to be done"
+	SPEC "a list with no run says so, and a registry with no run says what a run is"
+	SPEC "a link goes back to Behind the scenes"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the order, the three lists with their counts and the sentence of a run"
+		+ "done, cut and failed"
+	SOURCE "the user's question of 2026-12-26 on the mockup: « il nous reste des pages à maquetter?"
+		+ "»; Runs, History and Corpus were drawn then, and the mockup accepted: « 4) ça m'a l'air"
+		+ "pas mal »"
+
+TASK B314
+	TITLE "The page Corpus shows what is planned, what is delivered and what was decided, folded by"
+		+ "state, with a search"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "read-only, as every page under Behind the scenes; it names no milestone, none being ruled"
+	DESC "left to the refinement: whether this page replaces the awawa tab, which"
+		+ "@DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView put in the"
+		+ "place of the Corpus view, or stands beside it; a question for the user"
+		REF @DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView
+	DESC "left to the refinement: brigade page serves no page corpus, so"
+		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
+		+ "leaves this task without a capture until it does"
+		REF @DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "corpus"
+	SPEC "the tasks and the decisions are grouped under Being built, Approved, waiting, Ideas, not"
+		+ "approved, Delivered and Decisions, each group with its count"
+	SPEC "Delivered and Decisions open folded, the three others open"
+	SPEC "a row gives the title, one line of what it is, and the delivery it belongs to or the date"
+		+ "it was decided"
+	SPEC "a field finds a task or a decision as the words are typed, every group opening on what"
+		+ "matches, and says when nothing matches"
+	SPEC "the page changes nothing; a corpus with no entity says what will appear and when"
+	SPEC "a link goes back to Behind the scenes"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the groups with their counts, the search and the empty corpus"
+	SOURCE "the user's question of 2026-12-26 on the mockup: « il nous reste des pages à maquetter?"
+		+ "»; Runs, History and Corpus were drawn then, and the mockup accepted: « 4) ça m'a l'air"
+		+ "pas mal »"
+
+TASK B315
+	TITLE "The page Waves follows the wave under way: where it stands in one sentence, why it"
+		+ "stopped and the button that restarts it, and each task with its step"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "it names no milestone, none being ruled"
+	DESC "left to the refinement: where the list of the past waves and the page of one of them are"
+		+ "read, the section drawing the wave under way alone"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "waves"
+	SPEC "the page is titled by what the wave delivers, its sentence giving the tasks merged of its"
+		+ "total and since when it runs"
+	SPEC "a wave on hold says for how long and why in its sentence, then under Why it stopped what"
+		+ "happened and that no work is lost, with the button Try again"
+	SPEC "each task is a row: its title, its step among four shown as marks, and its state in"
+		+ "words, merged, in review, building, waiting or on hold"
+	SPEC "a task that waits for another says which, and a task on hold says it resumes where it"
+		+ "stopped"
+	SPEC "the time, the cost and the runs of the wave are folded under one line"
+	SPEC "with no wave running the page says a wave starts once a plan is approved, with a button"
+		+ "to ask for something"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the sentence and the rows of a wave running, of a wave on hold and the"
+		+ "page with no wave"
+	SOURCE "the user's ruling of 2026-12-26 on the mockup of the dashboard, which draws the page: «"
+		+ "Maquette validée, on peut partir là dessus. », then « 4) ça m'a l'air pas mal »"
+
+TASK B316
+	TITLE "The page Reports opens the report of a delivery on what to try before the merge, with"
+		+ "boxes to tick, the pull request and a way to say something is wrong"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M16
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	AFTER @TASK.B299
+	DESC "the page half of proposal 7 of the audit of 2026-12-26; @TASK.B299 orders the document it"
+		+ "reads"
+		REF @TASK.B299
+	DESC "left to the refinement: where the reports of the past deliveries and the answers of the"
+		+ "studies are read, the section drawing the report that waits for its merge alone"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "reports"
+	SPEC "the page is titled by the delivery, its sentence giving its tasks, that they are"
+		+ "delivered and reviewed, and that the merge into main is the last step"
+	SPEC "under Try this first, each step is a box to tick with what to do and what to expect, the"
+		+ "count of the steps done kept up to date; the ticks stay in the browser"
+	SPEC "a button opens the pull request on the forge, where the merge is done; the page merges"
+		+ "nothing"
+	SPEC "a button Something is wrong opens the report of a problem of @TASK.B317"
+		REF @TASK.B317
+	SPEC "three figures follow: the tasks delivered of their total, the time from start to finish,"
+		+ "and the cost"
+	SPEC "What went less well says it in sentences, and What each task changed is folded, one line"
+		+ "per task with its pull request"
+	SPEC "with no report the page says a report arrives with each delivery and what it is for"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the steps, the figures and the page with no report; a test of the page"
+		+ "script proves the count following the ticks"
+	RATIONALE "the audit of 2026-12-26, report B, finding 14: the 18 test steps of the report of"
+		+ "M18 stood under 13 folds, each task named by its number alone, with no box to tick"
+	SOURCE "proposal 7 of the audit of 2026-12-26, « Rapport qui s'ouvre sur ce que tu dois tester"
+		+ "», placed in M16, accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
+
+TASK B317
+	TITLE "Report a problem records a note marked defect from any page, kept in the Inbox or made a"
+		+ "request at once, and a kept one becomes a request in one click"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B295
+	AFTER @TASK.B310
+	DESC "the page half of"
+		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession;"
+		+ "it names no milestone, none being ruled"
+		REF @DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
+	DESC "left to the refinement: the project of a problem reported while several projects are"
+		+ "shown"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "inbox"
+	SPEC "the rail and the page Behind the scenes hold a button Report a problem, which opens a"
+		+ "dialog asking what happened"
+	SPEC "Keep for later records the text as brigade note --defect does: it is a finding of the"
+		+ "Inbox, marked as reported by hand"
+	SPEC "Ask for the fix now records a request of that text, as brigade request new does, and"
+		+ "opens it under Requests"
+	SPEC "in the Inbox, the finding of a note marked defect becomes a request in one click, by"
+		+ "Ratify and ask for the fix"
+	SPEC "an empty text records nothing and keeps the focus in the field; Cancel and Escape close"
+		+ "the dialog, the focus going back to the button"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/cli proves a problem kept, listed by brigade inbox list with its mark, then made a"
+		+ "request from the page"
+	SOURCE "the user's ruling of 2026-12-26: « Ok pour étendre brigade note », on the proposal of"
+		+ "the session, a note marked defect becoming a request in one click; the dialog is drawn"
+		+ "in the mockup they accepted: « 4) ça m'a l'air pas mal »"
+
+TASK B318
+	TITLE "The context of the planner holds every decision in force of a project whose decisions"
+		+ "write no STATUS, where it left them all out without a word"
+	STATUS draft
+	TYPE fix
+	COMPONENT "planning"
+	ROLE ada
+	DESC "it names no milestone, and is to merge before a second project is registered, which"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "places after @MILESTONE.M16"
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+		REF @MILESTONE.M16
+	DESC "its criterion on TITLE contradicts"
+		+ "@DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle, under which"
+		+ "brigade plan context exits 1 on an active DECISION without TITLE, and whose REJECTED 1"
+		+ "refuses to list one: the user rules which holds before this task is ratified"
+		REF @DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle
+	DESC "left to the refinement, proposed by the session that reported the defect and not ruled: a"
+		+ "STATUS left out takes the default the schema of the project declares; a DECISION without"
+		+ "TITLE is presented by its entity name"
+	SPEC "on a corpus whose decisions write neither STATUS nor TITLE, the context of the planner"
+		+ "holds every decision not archived, and none archived"
+	SPEC "tests/unit proves the context of such a corpus, and the context of a corpus whose"
+		+ "decisions write STATUS unchanged"
+	RATIONALE "read on 2026-12-26 at 830a0244: assemble_plan_context of"
+		+ "brigade/planning/assemble_plan_context.py keeps a DECISION only when its status is"
+		+ "active; awawa answers a null status for a decision that writes none, so in a corpus"
+		+ "where active is implicit every decision is left out of the context of the planner, with"
+		+ "no error and no warning, and a plan can contradict a ruling in force"
+	RATIONALE "_read_title of the same module raises on an entity without TITLE: where the DECISION"
+		+ "schema of a project declares none, a decision once kept would stop the plan"
+	RATIONALE "read in the code, not reproduced by a run of brigade"
+	SOURCE "reported on 2026-12-26 by another session of the user, at work on a second project, and"
+		+ "checked in the code by the session that had this task written; the user has not ruled on"
+		+ "it"

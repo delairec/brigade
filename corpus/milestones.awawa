@@ -408,10 +408,12 @@ MILESTONE M21
 		+ "stopped on a passing cause resumed by brigade alone; the basic settings, the global"
 		+ "pause among them; the small finishes, the contrast of the small texts, the titles of the"
 		+ "tasks and the cancelled waves shown ended"
-	DESC "holds no task drafted by hand: its content is the first real request, clarified by a"
-		+ "session with the user then given to brigade request new, as"
+	DESC "holds one task, @TASK.B183, which predates the request and which its plan takes in; no"
+		+ "other task of it is drafted by hand: its content is the first real request, clarified by"
+		+ "a session with the user then given to brigade request new, as"
 		+ "@DECISION.ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest"
 		+ "rules, and its tasks are those the plan of that request writes"
+		REF @TASK.B183
 		REF @DECISION.ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest
 	DESC "the advanced settings are @MILESTONE.M15's"
 		REF @MILESTONE.M15
@@ -420,6 +422,12 @@ MILESTONE M21
 		REF @MILESTONE.M17
 		REF @MILESTONE.M16
 		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	DESC "its pages are drawn in artifact/dashboard-kitchen/index.html, the contract"
+		+ "@DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "names: asking for work in its sections home and requests; the basic settings, the global"
+		+ "pause and the pause of a project in its section settings; the tasks of the plan cite"
+		+ "them through REFERENCE and COVERS"
+		REF @DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
 	SOURCE "the user's ruling of 2026-12-26 on decision 2 of the audit of 2026-12-26: « 2) ok pour"
 		+ "b », the option « correctifs 1 et 2, M20, M17, nouveau jalon « Confort quotidien », M16,"
 		+ "second projet, puis M15 et M19 »"
@@ -432,3 +440,6 @@ MILESTONE M21
 		+ "exemple, et tout ce qu'on a rendu configurable, avec peut être un mode \"avancé\" qui"
 		+ "contient tout, et un mode \"basique\" qui contient l'essentiel). », and their ruling on"
 		+ "the basic settings in this milestone and the advanced ones in M15: « 2) ok »"
+	SOURCE "the user's rulings of 2026-12-26 closing the open points: « 3) A », brigade config"
+		+ "moved forward into this milestone; « 4) ça m'a l'air pas mal », the mockup accepted with"
+		+ "the pause of a project in Settings"

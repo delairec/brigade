@@ -8312,12 +8312,24 @@ DECISION TheProjectChosenInTheDashboardIsAParameterOfThePageAndEachViewKeepsTheR
 		+ "document is unchanged"
 	DESC "binds @TASK.B264"
 		REF @TASK.B264
+	DESC "ruled on 2026-12-26: the dashboard shows several projects at once, chosen in a menu of"
+		+ "checkboxes, « All active projects » by default; @TASK.B309 delivers it, and one project"
+		+ "is chosen until then"
+		REF @TASK.B309
+	DESC "a paused project is unchecked under « All active projects » and can still be checked"
+	DESC "each item names its project when several are shown"
 	REJECTED "an option --project on each command a view runs: wave list, ledger and request list"
 		+ "carry one, the other listings none, and one filter serves every view"
 	REJECTED "the project in the fragment of the address beside the view: each link of the rail"
 		+ "would drop it"
 	SOURCE "the build run of @TASK.B264 of 2026-11-18"
 		REF @TASK.B264
+	SOURCE "the user's words of 2026-12-26: « je pense qu'il nous manque un bouton pour"
+		+ "sélectionner le projet qu'on veut visualiser avec une entrée all si on veut tout à la"
+		+ "fois », then « une liste comme un select mais avec des entrées qu'on peut cocher comme"
+		+ "ça on choisit quels projets on affiche, peut être aussi un case \"tous les projets"
+		+ "actifs\" »; drawn in the mockup of the dashboard, which they accepted: « 4) ça m'a l'air"
+		+ "pas mal »"
 
 DECISION TheHeartbeatRegionAnswersTheDocumentOfAStaleSchedulerUnder200
 	TITLE "the heartbeat region renders brigade scheduler status --json under 200 when it exits 1"
@@ -9226,8 +9238,11 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 	TITLE "the work is ordered: the fixes of Home and of the idle tick, then M20, M17, the"
 		+ "milestone Daily comfort, M16, a second real project, and last M15 and M19"
 	STATUS active
-	DESC "the two fixes, @TASK.B292 for Home and @TASK.B293 for the idle tick, name no milestone"
-		+ "and come before @MILESTONE.M20"
+	DESC "the fixes come before @MILESTONE.M20 and name no milestone: @TASK.B292 for Home and"
+		+ "@TASK.B293 for the idle tick, and with them @TASK.B294 for the review of a plan and"
+		+ "@TASK.B307 for the retries of a failing action"
+		REF @TASK.B294
+		REF @TASK.B307
 		REF @TASK.B292
 		REF @TASK.B293
 		REF @MILESTONE.M20
@@ -9266,7 +9281,9 @@ DECISION ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyCo
 	STATUS active
 	DESC "a request the user states to a session is clarified with them by that session, which then"
 		+ "runs brigade request new with the request as clarified"
-	DESC "the first real request is the content of @MILESTONE.M21: no task of it is drafted by hand"
+	DESC "the first real request is the content of @MILESTONE.M21: no task of it is drafted by"
+		+ "hand, and @TASK.B183, which predates the request, is taken in by its plan"
+		REF @TASK.B183
 		REF @MILESTONE.M21
 	DESC "the plan of a request waits for the user's approval before any wave, as"
 		+ "@DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge"
@@ -9313,7 +9330,8 @@ DECISION ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReads
 	DESC "brigade reads no interactive session:"
 		+ "@DECISION.TheMinerReadsTheSessionsOfBrigadeRunsFromTheLedger stays as it is"
 		REF @DECISION.TheMinerReadsTheSessionsOfBrigadeRunsFromTheLedger
-	DESC "binds @TASK.B295"
+	DESC "binds @TASK.B295 and @TASK.B317"
+		REF @TASK.B317
 		REF @TASK.B295
 	REJECTED "the miner reading the sessions of the user on the registered projects, option (b) of"
 		+ "the audit: a cost in tokens and more proposals to sort, in an inbox whose 45 proposals"
@@ -9328,14 +9346,16 @@ DECISION ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReads
 		+ "a note marked defect becoming a request in one click, rather than a new command: « Ok"
 		+ "pour étendre brigade note »"
 
-DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOneFullTickRunsADay
+DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchACommandThatChangesSomethingWakesItAndOneFullTickRunsADay
 	TITLE "after three ticks with nothing to do the tick sleeps: a light watch every five minutes,"
-		+ "any command wakes it, and one full tick runs a day"
+		+ "a command that changes something wakes it, and one full tick runs a day"
 	STATUS active
 	DESC "after three ticks in a row with nothing to do, the tick sleeps"
 	DESC "asleep, a light watch runs every five minutes in place of the tick and wakes it when it"
 		+ "finds something new"
-	DESC "any command of brigade wakes the tick"
+	DESC "a command that changes something wakes the tick, a request, a resume or a setting among"
+		+ "them, and so does « Look for work now »"
+	DESC "a read-only command and the reads of the dashboard wake it never"
 	DESC "asleep, one full tick runs a day"
 	DESC "accepted cost: asleep, a comment or a failed check on a pull request opened by hand can"
 		+ "wait for the daily tick; narrows @DECISION.ConnectorsRunAtEachTickAndRecordAFactOnce,"
@@ -9343,9 +9363,11 @@ DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOne
 		REF @DECISION.ConnectorsRunAtEachTickAndRecordAFactOnce
 	DESC "binds @TASK.B293; until its delivery the tick runs whole at every firing of the timer"
 		REF @TASK.B293
-	REJECTED "the tick kept at every firing and made lighter at rest, proposal 2 of the audit, the"
-		+ "listings of the forge read hourly while no wave is open and a failing action backing"
-		+ "off: the user asked for a pause in its place"
+	REJECTED "the tick kept at every firing and made lighter at rest, the listings of the forge"
+		+ "read hourly while no wave is open, the first form of proposal 2 of the audit: the user"
+		+ "asked for a pause in its place"
+	REJECTED "any command waking the tick, the first wording of the proposal: a read-only command"
+		+ "and the reads of an open dashboard would keep it awake"
 	RATIONALE "the audit of 2026-12-26, on the 795 tick trails of 2026-12-19 to 2026-12-26, no wave"
 		+ "open: a tick takes 26.7 s and 370 subprocesses at the median, two thirds of the time in"
 		+ "calls to the forge; the watch proposed reads the remotes with git ls-remote, about 0.4 s"
@@ -9358,6 +9380,9 @@ DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOne
 		+ "nothing to do a light watch every 5 minutes, any command waking the tick, one full tick"
 		+ "a day, its cost being that a comment or a failed check on a pull request opened by hand"
 		+ "can wait for the daily tick: « Pour la mise en sommeil, ok avec ta proposition »"
+	SOURCE "the user's ruling of 2026-12-26 on what wakes the tick: « 1) A », the option being that"
+		+ "only a command that changes something wakes it (a request, a resume, a setting), and «"
+		+ "Look for work now »; a read-only command and the reads of the dashboard do not"
 
 DECISION MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
 	TITLE "the mechanisation has no page of its own in the dashboard: a proposal to move an act"
@@ -9371,6 +9396,11 @@ DECISION MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendA
 	DESC "a ratified proposal is delivered as a wave, as"
 		+ "@DECISION.MinedConstraintsAreDeliveredAsWaves rules"
 		REF @DECISION.MinedConstraintsAreDeliveredAsWaves
+	DESC "binds @TASK.B297, @TASK.B298, @TASK.B311 and @TASK.B312"
+		REF @TASK.B297
+		REF @TASK.B298
+		REF @TASK.B311
+		REF @TASK.B312
 	REJECTED "a page of its own holding the measure, the table and the action: an eighth entry of"
 		+ "the rail and a word to learn, for a handful of rows"
 	RATIONALE "the study of mechanisation of 2026-12-26 by max: the Inbox already takes the"
@@ -9409,3 +9439,48 @@ DECISION EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow
 	SOURCE "the user's words of 2026-12-26 on what matters in the dashboard: « Ce qui est super"
 		+ "important c'est qu'un humain arrive à se servir de l'interface web sans friction, facile"
 		+ "à comprendre et à utiliser, et joli pour le côté agréable »"
+
+DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
+	TITLE "the mockup the user accepted on 2026-12-26, artifact/dashboard-kitchen/index.html, is"
+		+ "the contract of every dashboard task, cited through REFERENCE and COVERS"
+	STATUS active
+	DESC "artifact/dashboard-kitchen/index.html holds the mockup as the user accepted it, version"
+		+ "1798314234-705d, byte for byte, one section per page: home, requests, inbox, waves,"
+		+ "reports, more, runs, history, corpus, settings"
+	DESC "a task that delivers or changes a page of the dashboard cites it through REFERENCE,"
+		+ "COVERS naming the section of that page"
+	DESC "the look common to every page is delivered first, by @TASK.B308, which every task of a"
+		+ "page names in AFTER"
+		REF @TASK.B308
+	DESC "Behind the scenes and its pages, Runs, History and Corpus, are read-only"
+	DESC "a project is paused and resumed from Settings, which the menu of the projects opens"
+	DESC "every such task owes what"
+		+ "@DECISION.EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow rules"
+		REF @DECISION.EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow
+	DESC "artifact/m18-dashboard/index.html stays the reference of the tasks of @MILESTONE.M18 that"
+		+ "cite it, and of no new task"
+		REF @MILESTONE.M18
+	REJECTED "the houndstooth background of the first kitchen version: « je n'aime pas le pied de"
+		+ "poule »"
+	REJECTED "the plain theme drawn first: « je ne suis pas très fan du thème et ça fait trop"
+		+ "\"produit par l'ia\" »"
+	REJECTED "the three directions drawn after it: « le résultat est pas aussi clair que le thème"
+		+ "simple »"
+	REJECTED "a tall header on the pages other than Home, and in a narrow window: « je pense que le"
+		+ "bandeau devrait être réduit en hauteur »"
+	REJECTED "the pause of a project under Behind the scenes, the user's first thought: it is drawn"
+		+ "in Settings, and Behind the scenes changes nothing"
+	RATIONALE "@DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites: the"
+		+ "tasks of M18 each met their SPEC and the dashboard departed from its mockup; the"
+		+ "contract is the file in the repository, its commit pinning its version"
+		REF @DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites
+	SOURCE "the user's words of 2026-12-26 on the theme: « je me demande si on aurait pas dû partir"
+		+ "plutôt sur un thème lié à notre choix de départ qui est que brigade fait référence à"
+		+ "l'univers de la cuisine. », and on its first drawing: « Le statut dans la home visible"
+		+ "grâce à une marmite sur le feu, c'est une bonne idée. »"
+	SOURCE "the user's ruling of 2026-12-26 on the mockup: « Maquette validée, on peut partir là"
+		+ "dessus. »; then, on the version holding the menu of the projects, the pages Runs,"
+		+ "History and Corpus and the pause of a project: « 4) ça m'a l'air pas mal »"
+	SOURCE "the user's words of 2026-12-26 on the pause of a project: « pour la maquette: du coup"
+		+ "il faudrait un endroit où mettre en pause / réactiver les projets ? dans behind the"
+		+ "scenes? », answered by the part Projects of Settings in the mockup they accepted"
