@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from brigade.errors import BrigadeError
 from brigade.preflights.read_preflight_entity import read_preflight_entity
 from brigade.preflights.read_preflight_file import read_preflight_file
 from tests.unit.recording_process_runner import ProcessAnswer, RecordingProcessRunner
@@ -86,6 +87,21 @@ class ReadPreflightEntityTest(unittest.TestCase):
 
         # Assert
         self.assertIsNone(preflight)
+
+    def test_should_refuse_an_entity_lacking_its_title_naming_it(self):
+        # Arrange
+        untitled = {
+            "file": "/srv/shop/preflights.awawa",
+            "fields": [{"name": "CHECK", "atoms": ['"coverage"'], "fields": []}],
+        }
+        runner = create_runner(ProcessAnswer(stdout=json.dumps(untitled)))
+
+        # Act
+        with self.assertRaises(BrigadeError) as refusal:
+            read_preflight_entity(runner, ROOT, "nightly-gate")
+
+        # Assert
+        self.assertEqual(str(refusal.exception), "@PREFLIGHT.nightly_gate lacks its TITLE")
 
     def test_should_read_one_preflight_written_as_an_entity_as_it_reads_it_written_as_a_toml_file(self):
         # Arrange

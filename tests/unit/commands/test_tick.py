@@ -5046,6 +5046,14 @@ UNDECLARED_REPORT = (
     'schema_version = 1\nname = "usage-report"\ndescription = "a param no order fills"\nparams = []\n'
     'max_wall = 30\n[[steps]]\nkind = "command"\nargv = ["make", "{foo}"]\n'
 )
+ACCEPTED_AUDIT = (
+    'schema_version = 1\nname = "audit"\ndescription = "the audit"\nparams = []\n'
+    'max_wall = 30\n[[steps]]\nkind = "command"\nargv = ["make", "audit"]\n'
+)
+GATED_REPORT = (
+    'schema_version = 1\nname = "usage-report"\ndescription = "a gate before the report"\nparams = []\n'
+    'max_wall = 30\n[[steps]]\nkind = "gate"\npreflight = "nightly-gate"\n'
+)
 NOT_UTF_8 = b'name = "\xff"\n'
 HOURLY_PARKED_ON_ITS_RECIPE = OrderParked(
     project="oak",
@@ -5121,6 +5129,31 @@ class TickServingAnOrderOfARefusedRecipeTest(unittest.TestCase):
             dataclasses.replace(HOURLY_PARKED_ON_ITS_RECIPE, reason="steps[0]: {foo} names no param of the recipe"),
         )
         self.assertEqual(self.spawn.argvs, [])
+
+    def test_should_park_a_due_order_whose_gate_names_a_preflight_lacking_its_title_and_launch_the_others(self):
+        # Arrange
+        self.recipe.write_text(GATED_REPORT, encoding="utf-8")
+        self.recipe.with_name("audit.toml").write_text(ACCEPTED_AUDIT, encoding="utf-8")
+        self.corpus["PREFLIGHT"] = {"nightly_gate": (("CHECK", "coverage"),)}
+        self.corpus["ORDER"]["nightly"] = (
+            ("RECIPE", "audit"),
+            ("PROJECT", "@PROJECT.oak"),
+            ("EVERY", "1h"),
+            ("STATUS", "active"),
+        )
+
+        # Act
+        self.tick(minutes=0)
+
+        # Assert
+        self.assertEqual(self.spawn.argvs, [("order", "run", "nightly", "--run-id", ANY)])
+        parked = read_ledger(self.root / "state").entries[0]
+        self.assertEqual(
+            parked.event,
+            dataclasses.replace(
+                HOURLY_PARKED_ON_ITS_RECIPE, reason="steps[0]: @PREFLIGHT.nightly_gate lacks its TITLE"
+            ),
+        )
 
     def test_should_fail_the_launch_of_an_order_whose_recipe_cannot_be_decoded_and_launch_the_others(self):
         # Arrange
