@@ -22240,3 +22240,25 @@ TASK B289
 		+ "été corrigé? », in answer to a choice between a failed action and an order parked until"
 		+ "a resume by hand; on the resume of a parked run whose own recipe is refused, « ok pour A"
 		+ "», the option « Refuser en expliquant »"
+
+TASK B290
+	TITLE "The dashboard opens from another device of the user, a phone first, over a private"
+		+ "network"
+	STATUS draft
+	TYPE feat
+	COMPONENT "dashboard"
+	DESC "kept as an idea, not planned: the user needs no access from a phone today; it names no"
+		+ "milestone"
+	DESC "a view that reads well in a narrow window is no part of it: any dashboard task owes it,"
+		+ "as a window on the computer can be narrow"
+	DESC "left to the refinement: the private network, Tailscale or another, and how the address it"
+		+ "gives is declared to brigade"
+	SPEC "from another device of the user, joined to their private network, the dashboard shows its"
+		+ "views and carries out their actions"
+	SPEC "a device outside that network reaches nothing, the local network of the computer included"
+	SPEC "with no address declared, the dashboard accepts the Host 127.0.0.1:<port> alone, as today"
+	RATIONALE "@DECISION.TheDashboardAcceptsOnlyItsLoopbackHostAndATokenInAHeader refuses every"
+		+ "other Host today: this task amends it"
+		REF @DECISION.TheDashboardAcceptsOnlyItsLoopbackHostAndATokenInAHeader
+	SOURCE "the user's words of 2026-12-26: « pas besoin d'accès mobile » and « On peut créer une"
+		+ "tâche en draft pour un accès mobile, mais c'est vraiment que pour garder l'idée »"
