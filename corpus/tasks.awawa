@@ -13664,19 +13664,44 @@ TASK B182
 		+ "prints no progress"
 
 TASK B183
-	TITLE "brigade config get prints the configuration as brigade reads it, one key or all"
+	TITLE "brigade config get, set and unset read and change config.toml: set and unset change the"
+		+ "one line concerned, keep the comments and check the result"
 	STATUS draft
 	MILESTONE @MILESTONE.M15
 	COMPONENT "system"
 	ROLE ada
+	DESC "rewritten on 2026-12-26: it drafted config get alone and refused any config set, under"
+		+ "REJECTED 5 of @DECISION.PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables,"
+		+ "amended the same day"
+		REF @DECISION.PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables
+	DESC "the Settings page of the dashboard changes a setting by running this command: its basic"
+		+ "settings are @MILESTONE.M21's, its advanced ones @MILESTONE.M15's"
+		REF @MILESTONE.M21
+		REF @MILESTONE.M15
+	DESC "left to the refinement: how a key of a table, the slot clients among them, and a value of"
+		+ "several lines are set and unset"
 	SPEC "brigade config get [<key>] prints the value of one key of config.toml as"
 		+ "read_configuration resolves it, defaults included, or every key without one, text and"
 		+ "--json; an unknown key exits 2 naming it"
-	SPEC "no config set: REJECTED 5 of"
-		+ "@DECISION.PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables stays, tomllib"
-		+ "reading only"
-		REF @DECISION.PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables
+	SPEC "brigade config set <key> <value> changes the line of that key alone, or adds it where the"
+		+ "file holds none; every other byte of config.toml, its comments among them, is unchanged"
+	SPEC "brigade config unset <key> removes the line of that key alone, and the key reads its"
+		+ "default afterwards"
+	SPEC "after a set or an unset the file is read again as read_configuration reads it: a file"
+		+ "that no longer reads, or whose key does not read the value set, is put back as it was,"
+		+ "and the command exits 1 naming the key"
+	SPEC "a key brigade does not know, or a value of the wrong type, exits 2 naming the key and"
+		+ "leaves the file untouched"
+	SPEC "tests/unit proves each case on a config.toml holding comments before, after and on the"
+		+ "line changed; tests/cli proves a set then a get reading the value, and the bytes of the"
+		+ "other lines unchanged"
 	SOURCE "use-case map of 2026-10-16, finding A2"
+	SOURCE "the user's ruling of 2026-12-26 on the Settings page of the dashboard, which needs"
+		+ "brigade to write config.toml: « 1) ok pour A. Cette fonctionnalité ne concerne pas que"
+		+ "l'ui, mais aussi la commande config (elle existe je crois?) », the option A being that"
+		+ "brigade changes only the line concerned, keeps the comments and checks the result"
+	SOURCE "the user's ruling of 2026-12-26 on the basic settings in the milestone Daily comfort"
+		+ "and the advanced ones in M15: « 2) ok »"
 
 TASK B184
 	TITLE "brigade role list and role show take --project and resolve the ROLESET and ROLE of the"
@@ -21306,6 +21331,12 @@ TASK B276
 		+ "resumes the tick leaves a report to its signal"
 	DESC "left to the refinement: whether milestone.reported and task.reported are appended once"
 		+ "the run ends done, or kept at the launch and read with the order.parked of their run"
+	DESC "holds what proposal 6 of the audit of 2026-12-26 places in @MILESTONE.M17: a stopped"
+		+ "study or report says why and is resumed by its command, and a report stopped on a"
+		+ "transient cause is resumed by the tick; the notices to the user and the resume of a wave"
+		+ "or a task stopped on a passing cause are @MILESTONE.M21's"
+		REF @MILESTONE.M17
+		REF @MILESTONE.M21
 	SPEC "a study that parks records one signal in the inbox, as park_order of"
 		+ "brigade/orders/park_order.py does for an order: its project, a fingerprint of the study"
 		+ "and the run, and the study, the run, the step and the reason as evidence"
@@ -21352,6 +21383,9 @@ TASK B276
 	SOURCE "the user's ruling, relayed on 2026-11-20 to the run that wrote this task: « il faut"
 		+ "écrire les tâches de fix des défauts qu'on a repéré et les assigner à une milestone »,"
 		+ "and on the milestone: « Par thème : M17 et M16 »"
+	SOURCE "proposal 6 of the audit of 2026-12-26, « Dire pourquoi c'est arrêté, reprendre seul si"
+		+ "la cause est passagère, te prévenir », placed in M17 and in the new milestone, accepted"
+		+ "by the user: « Sur les propositions: tout est ok sauf 2 »"
 
 TASK B277
 	TITLE "The rehearsals of tests/cli wait on the progress of their wave, not on 120 seconds of"
@@ -21446,6 +21480,9 @@ TASK B279
 		+ "rebase run are set, and what they are, was not read when this task was written"
 	DESC "left to the refinement: what the tick does past the bound, the task parked on the files"
 		+ "in conflict as drafted"
+	DESC "@TASK.B296 takes from the rebase slot the conflicts limited to the corpus files; this"
+		+ "task bounds the runs that remain"
+		REF @TASK.B296
 	SPEC "the segments a rebase run ends on wall_limit or soft_limit are counted per catch-up of a"
 		+ "task; past a bound the tick resumes and launches no rebase run for that catch-up and"
 		+ "parks the task, its reason naming the files in conflict"
@@ -21473,6 +21510,8 @@ TASK B279
 	SOURCE "the user's ruling, relayed on 2026-11-20 to the run that wrote this task: « il faut"
 		+ "écrire les tâches de fix des défauts qu'on a repéré et les assigner à une milestone »,"
 		+ "and on the milestone: « Par thème : M17 et M16 »"
+	SOURCE "proposal 8 of the audit of 2026-12-26, « Moins de rebases », naming this task as"
+		+ "drafted, accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
 
 TASK B280
 	TITLE "A task whose verdict asks for changes goes back to its review only once its remediation"
@@ -21515,6 +21554,8 @@ TASK B280
 	SOURCE "the user's ruling, relayed on 2026-11-20 to the run that wrote this task: « il faut"
 		+ "écrire les tâches de fix des défauts qu'on a repéré et les assigner à une milestone »,"
 		+ "and on the milestone: « Par thème : M17 et M16 »"
+	SOURCE "proposal 8 of the audit of 2026-12-26, « Moins de rebases », naming this task as"
+		+ "drafted, accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
 
 TASK B281
 	TITLE "The files, insertions and deletions of a milestone report measure its delivery, where"
@@ -21985,6 +22026,10 @@ TASK B288
 	DESC "left to the refinement: what a recipe of a project naming the collector ledger in a"
 		+ "collect step meets once the collector is renamed, as the shipped pr-usage-report names"
 		+ "it"
+	DESC "left to the refinement: whether"
+		+ "@DECISION.DocumentsCarryAnIntegerSchemaVersionAndAreValidatedOnEntry, under which a"
+		+ "document of an older version is refused, is amended by the conversion of the older lines"
+		REF @DECISION.DocumentsCarryAnIntegerSchemaVersionAndAreValidatedOnEntry
 	SPEC "brigade history, brigade history budgets and brigade history compare read the events as"
 		+ "brigade ledger and its two subcommands do at main 8618b73f, their options and their"
 		+ "documents unchanged but for the words; brigade ledger is no command of brigade --help"
@@ -22025,6 +22070,13 @@ TASK B288
 		+ "move of a directory ledger/ holding events and the refusal of the tick before it; git"
 		+ "grep -i -w finds ledger nowhere under brigade/, tests/, wiki/ and artifact/blueprint/,"
 		+ "outside the conversion and the refusal of the old command"
+	SPEC "the conversion also brings the lines recorded under an older schema version to the"
+		+ "current one: after it brigade history skips no line for its schema_version, and the runs"
+		+ "of the waves reported before 2026-11-17 are read with their cost and their turns"
+	RATIONALE "the audit of 2026-12-26, finding A7: brigade ledger skipped 1,507 lines of 10,543,"
+		+ "and 1,124 of the 1,405 run.finished are of schema version 1 or 2, version 2 differing"
+		+ "from 3 by three renamed fields; brigade wave show brigade_w9 --events reads « cost: none"
+		+ "» where the report of that wave states 32 runs"
 	RATIONALE "log, the first word proposed, names the record of what a run printed, in a row of"
 		+ "wiki/Glossary.md citing @TASK.B255: history is free of that sense"
 		REF @TASK.B255
@@ -22049,6 +22101,8 @@ TASK B288
 		+ "@DECISION.WhatWasRecordedUnderARenamedWordIsConvertedOnceAtTheUpgradeAndTheTickRefusesAStateNotConverted"
 		REF @DECISION.BrigadeKeepsItsClearerWordsRenamesScanParkedAndLedgerMergesPreflightIntoRecipeAndNamesItsUserNowhere
 		REF @DECISION.WhatWasRecordedUnderARenamedWordIsConvertedOnceAtTheUpgradeAndTheTickRefusesAStateNotConverted
+	SOURCE "proposal 9 of the audit of 2026-12-26, « Relire l'ancien historique », placed in M20 on"
+		+ "this task, accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
 
 TASK B289
 	TITLE "A recipe holding a step of kind order, corpus or op is refused by brigade recipe lint,"
@@ -22262,3 +22316,469 @@ TASK B290
 		REF @DECISION.TheDashboardAcceptsOnlyItsLoopbackHostAndATokenInAHeader
 	SOURCE "the user's words of 2026-12-26: « pas besoin d'accès mobile » and « On peut créer une"
 		+ "tâche en draft pour un accès mobile, mais c'est vraiment que pour garder l'idée »"
+
+TASK B291
+	TITLE "The Blueprint is retired: its plan frozen as a dated document, AGENTS.md saying so, and"
+		+ "nothing of it republished"
+	STATUS draft
+	TYPE docs
+	COMPONENT "artifact"
+	DESC "carries out the retirement"
+		+ "@DECISION.TheBlueprintIsADevelopmentArtefactRetiredByTheDashboard rules; the goal and"
+		+ "the success criteria were copied into @PROJECT.Brigade before it"
+		REF @DECISION.TheBlueprintIsADevelopmentArtefactRetiredByTheDashboard
+		REF @PROJECT.Brigade
+	DESC "left to the refinement: whether the board, the mockups and the demo of"
+		+ "artifact/blueprint/ stay in the repository beside the frozen plan; the published page is"
+		+ "private to the user, and keeping or deleting it is their choice"
+	DESC "left to the refinement: the draft tasks that keep artifact/blueprint/ in step with a"
+		+ "rename, @TASK.B288 among them"
+		REF @TASK.B288
+	SPEC "artifact/blueprint/parts/plan.html is the dated document of the plan: no later change of"
+		+ "the repository edits it, and a SOURCE naming a section of the plan reads it there"
+	SPEC "AGENTS.md says the Blueprint is retired, with the date of its last publication,"
+		+ "2026-10-07, and says no longer how to republish it"
+	SPEC "no file of the repository outside artifact/blueprint/ and the dated documents names the"
+		+ "Blueprint as a view to refresh or to republish"
+	RATIONALE "the audit of 2026-12-26, finding A13: the condition of the retirement is met since"
+		+ "2026-11-01, when the board of @TASK.B30 reached main with pull request #273; brigade"
+		+ "page awawa --project brigade showed the 252 task ids with their status on 2026-12-26;"
+		+ "the published page is the version of 2026-10-07, while three commits touched"
+		+ "artifact/blueprint/ after it, the last pull request #439 on 2026-11-17"
+		REF @TASK.B30
+	SOURCE "the user's ruling of 2026-12-26 on decision 1 of the audit of 2026-12-26, the Blueprint"
+		+ "and the pages of the audit: « 1) A », the option « le retirer et publier l'audit dans un"
+		+ "nouvel Artifact de deux pages », recommended « après avoir copié l'objectif et les"
+		+ "critères de succès dans le corpus, car le plan est leur seul emplacement »"
+
+TASK B292
+	TITLE "Home shows its content at once and names as stopped only what is stopped, where it ran"
+		+ "the plan of the next tick at each read and each poll"
+	STATUS draft
+	TYPE fix
+	COMPONENT "dashboard"
+	ROLE ada
+	DESC "one of the two fixes that come before @MILESTONE.M20, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules: it names no milestone"
+		REF @MILESTONE.M20
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	DESC "cites no mockup: it changes neither the layout nor the look of Home, and the mockup of"
+		+ "the dashboard is reopened on 2026-12-26"
+	DESC "left to the refinement: where Home reads what it shows of the next tick once it runs no"
+		+ "brigade tick --dry-run, the tasks the next tick does not launch and the due studies"
+		+ "among it, and the bound in seconds its first SPEC is tested against"
+	SPEC "the fragment of Home is answered without running brigade tick --dry-run: it answers in"
+		+ "the time of brigade status, where it took 23 to 26 s"
+	SPEC "while Home has no content to show, its main area shows a sign of loading, which a screen"
+		+ "reader announces"
+	SPEC "no poll of a region of the dashboard starts while the last request of that region is"
+		+ "pending"
+	SPEC "what Home shows of the next tick is read again only once the heartbeat shows a new tick"
+	SPEC "the scans that hold new signals read as holding new signals, with their count and a link"
+		+ "to the Inbox, and never as parked"
+	SPEC "a study whose last run parked is listed under Needs you with its reason, its age and the"
+		+ "command that resumes it"
+	SPEC "what the fix adds to Home is used by the keyboard alone and read by a screen reader, and"
+		+ "its texts keep a contrast of 4.5:1 or more in both themes"
+	SPEC "in a window 390 px wide, what the fix adds scrolls sideways nowhere and cuts no text"
+	SPEC "tests/unit proves the fragment of Home launching no dry-run, the row of the scans and the"
+		+ "row of a parked study; a test of the page script proves no second request of a region"
+		+ "while the first is pending"
+	RATIONALE "the audit of 2026-12-26, report B, findings 1 to 3, measured on the registry of this"
+		+ "machine, 1 project and 252 tasks: GET /views/status answered in 25.72 s then 24.8 s, the"
+		+ "main area blank meanwhile; brigade/dashboard/route_view.py runs brigade tick --dry-run"
+		+ "--json for Home and again for the Next tick block, 23.0 s and 368 subprocesses for one;"
+		+ "brigade status answers in 0.61 s"
+	RATIONALE "the same report: dashboard.js polls every 5 s whatever is pending, and in 60 s on"
+		+ "Home four answers came in 26.8 to 44.6 s; Home read « 2 scans are parked » for two scans"
+		+ "that had ended done that day, render_home.py writing parked for the scans holding new"
+		+ "signals, while the triage, parked, stood under no row of Needs you"
+	SOURCE "proposal 1 of the audit of 2026-12-26, « Home immédiate et exacte », accepted by the"
+		+ "user: « Sur les propositions: tout est ok sauf 2 »; its place before M20 by their ruling"
+		+ "on decision 2: « 2) ok pour b »"
+
+TASK B293
+	TITLE "The tick sleeps after three ticks with nothing to do: a light watch every five minutes,"
+		+ "any command wakes it, one full tick a day"
+	STATUS draft
+	TYPE fix
+	COMPONENT "tick"
+	ROLE ada
+	DESC "one of the two fixes that come before @MILESTONE.M20, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules: it names no milestone; delivers"
+		+ "@DECISION.TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOneFullTickRunsADay"
+		REF @MILESTONE.M20
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+		REF @DECISION.TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOneFullTickRunsADay
+	DESC "left to the refinement: what counts as nothing to do, an open wave, a live run, a due"
+		+ "study, a held rebase and an open pull request of a served branch each to place; what the"
+		+ "watch reads, the proposal being git ls-remote of the registered projects; what the watch"
+		+ "takes as new"
+	DESC "left to the refinement: the decisions on the staleness of the tick its delivery rewrites,"
+		+ "@DECISION.SchedulerStatusJudgesTheTickStaleStrictlyPastItsMinutesAndSummarisesTheOpenWavesAlone"
+		+ "first"
+		REF @DECISION.SchedulerStatusJudgesTheTickStaleStrictlyPastItsMinutesAndSummarisesTheOpenWavesAlone
+	SPEC "after three ticks in a row that had nothing to do, the tick is asleep: the timer fires"
+		+ "every five minutes as before, and each firing runs a light watch in place of a full tick"
+	SPEC "the watch that finds something new wakes the tick: a full tick runs at once or at the"
+		+ "next firing"
+	SPEC "any command of brigade wakes the tick"
+	SPEC "asleep, one full tick runs a day"
+	SPEC "asleep, a comment or a failed check on a pull request opened by hand is collected by the"
+		+ "daily tick or by the first tick after a wake, no sooner"
+	SPEC "the ledger records the sleep and each wake with its cause"
+	SPEC "brigade status, brigade scheduler status and the heartbeat of the dashboard say the tick"
+		+ "is asleep and since when, and judge it stale never while the watch runs"
+	SPEC "tests/unit proves the sleep at the third idle tick and none at the second, the wake by"
+		+ "the watch, by a command and by the day; tests/cli proves three idle ticks then a firing"
+		+ "that runs the watch alone"
+	RATIONALE "the audit of 2026-12-26, report A, finding A8: over the 795 tick trails of"
+		+ "2026-12-19T20:23Z to 2026-12-26T15:25Z, no wave open, a tick takes 26.7 s and 370"
+		+ "subprocesses at the median, gh api taking 67 % of the subprocess time; git ls-remote"
+		+ "answers in about 0.4 s"
+	SOURCE "the user's ruling of 2026-12-26: « Pour la mise en sommeil, ok avec ta proposition »,"
+		+ "the proposal being 3 idle ticks, a light watch every 5 minutes, any command waking the"
+		+ "tick, one full tick a day; its place before M20 by their ruling on decision 2: « 2) ok"
+		+ "pour b »"
+
+TASK B294
+	TITLE "A project naming no PLAN_REVIEW has the plan of its requests merged by the user: ask is"
+		+ "the default, where auto was"
+	STATUS draft
+	TYPE fix
+	COMPONENT "waves"
+	ROLE ada
+	DESC "delivers"
+		+ "@DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge;"
+		+ "it names no milestone, and is to merge before the first real request, the content of"
+		+ "@MILESTONE.M21"
+		REF @DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge
+		REF @MILESTONE.M21
+	DESC "left to the refinement: what the default is for a project of FORGE none, whose plan has"
+		+ "no pull request"
+	SPEC "a project whose POLICY names no PLAN_REVIEW is read as ask: brigade opens the pull"
+		+ "request of the plan of a request and merges it never"
+	SPEC "a project whose POLICY writes PLAN_REVIEW auto has its plan merged by brigade, as before"
+	SPEC "wiki/Waves.md and the comment of the shipped schema name ask as the default"
+	SPEC "tests/unit proves read_plan_review answering ask for a POLICY without PLAN_REVIEW and"
+		+ "auto for one that writes it; tests/cli proves a request of such a project leaving the"
+		+ "pull request of its plan open"
+	RATIONALE "read on 2026-12-26 at 830a0244: read_plan_review of"
+		+ "brigade/waves/read_plan_review.py answers auto unless the POLICY asks, and wiki/Waves.md"
+		+ "line 39 reads « PLAN_REVIEW auto (the default) … brigade opens a pull request and merges"
+		+ "it itself, squash »; the case never happened, the registry holding no REQUEST"
+	SOURCE "the user's ruling of 2026-12-26 on decision 4 of the audit of 2026-12-26: « 4) A », the"
+		+ "option « ta validation par défaut »"
+
+TASK B295
+	TITLE "brigade note --defect records a note marked defect, which the Inbox and brigade inbox"
+		+ "list tell from another note"
+	STATUS draft
+	TYPE feat
+	COMPONENT "inbox"
+	ROLE ada
+	DESC "delivers the first half of"
+		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession:"
+		+ "the mark; the click that makes a note marked defect a request is a task of the"
+		+ "dashboard, drafted once its mockup is accepted"
+		REF @DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
+	DESC "left to the refinement: whether a defect names its project always, a request needing one,"
+		+ "where --project is optional today"
+	SPEC "brigade note --defect [--project <project>] <text> records the note with the mark defect;"
+		+ "without --defect a note is recorded as today"
+	SPEC "brigade inbox list, text and --json, carries the mark of a note marked defect"
+	SPEC "brigade note --help says what the mark is for"
+	SPEC "tests/unit proves the mark recorded and listed, and the fingerprint of a note unchanged"
+		+ "by it or changed, as the refinement rules"
+	SOURCE "the user's ruling of 2026-12-26: « Ok pour étendre brigade note », on the proposal of"
+		+ "the session, a note marked defect becoming a request in one click, rather than a new"
+		+ "command"
+
+TASK B296
+	TITLE "The tick resolves a rebase conflict limited to the corpus files when each side adds"
+		+ "whole entities, and hands any other conflict to the rebase slot"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M16
+	COMPONENT "tick"
+	ROLE ada
+	DESC "delivers the line of"
+		+ "@DECISION.TheTickRebasesABranchOnlyBetweenAGreenSourceAndAGreenTargetProvenByCommit"
+		+ "amended on 2026-12-26"
+		REF @DECISION.TheTickRebasesABranchOnlyBetweenAGreenSourceAndAGreenTargetProvenByCommit
+	DESC "left to the refinement: whether the event of a rebase records the files in conflict,"
+		+ "which neither the audit nor the study could read from the ledger"
+	SPEC "a rebase of the tick stopped on a conflict whose files are all corpus files, each side"
+		+ "adding whole entities, is resolved by the tick: the entities of both sides are kept and"
+		+ "no run of the rebase slot is launched"
+	SPEC "each entity of a resolved file is proven equal to the entity of the side it comes from; a"
+		+ "file where one differs is left in conflict"
+	SPEC "the checks of the corpus, its format and its lint, pass on the resolved tree before the"
+		+ "rebase goes on; a check that fails leaves the conflict as git wrote it"
+	SPEC "a conflict naming a file outside the corpus, a side that changes or removes an entity, or"
+		+ "a conflict the tick left is handed to a run of the rebase slot, as before"
+	SPEC "the head of a rebase the tick resolved is proven green as any head is, and the task goes"
+		+ "back to its preflight, as @DECISION.ACleanRebaseSendsTheTaskBackToItsPreflight rules"
+		REF @DECISION.ACleanRebaseSendsTheTaskBackToItsPreflight
+	SPEC "tests/unit proves each case; tests/cli proves two branches each appending a decision to"
+		+ "corpus/decisions.awawa, the second rebased by the tick with both decisions kept and no"
+		+ "rebase run, and a conflict in a file of code launching the run"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C3, recounted by the"
+		+ "session on the 13 rebase runs whose streams are kept: corpus/decisions.awawa is in"
+		+ "conflict in each, the corpus files alone in 10, and most of those runs only remove the"
+		+ "conflict markers, both sides kept; AGENTS.md has every new entity appended at the end of"
+		+ "the file of its type, so two branches that each record a decision edit the same lines;"
+		+ "the repository holds no .gitattributes"
+	RATIONALE "the audit of 2026-12-26, finding A9, from the ledger: 229 rebase segments of 1,405,"
+		+ "42.5 h of the 281.8 h of runs"
+	SOURCE "the user's ruling of 2026-12-26 after the study of mechanisation: « ok pour 1A et 2A »,"
+		+ "1A being that the tick resolves a conflict of the corpus files alone, keeps both sides,"
+		+ "proves each entity intact and calls the AI only for a real conflict"
+	SOURCE "proposal 8 of the audit of 2026-12-26, « Moins de rebases », placed in M16, accepted by"
+		+ "the user: « Sur les propositions: tout est ok sauf 2 »"
+
+TASK B297
+	TITLE "Each segment records its profile in the ledger: model, tool and idle time, its acts by"
+		+ "family, and the checks it launched with their outcome"
+	STATUS draft
+	TYPE feat
+	COMPONENT "ledger"
+	ROLE ada
+	DESC "what the trend of"
+		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
+		+ "is computed from; it names no milestone, none being ruled"
+		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
+	DESC "left to the refinement: the families of acts and the table of shapes that tells them, and"
+		+ "the size of the event, 1 to 2 kB a segment in the study"
+	SPEC "when a segment ends, brigade appends one event holding its model time, its tool time and"
+		+ "its idle time"
+	SPEC "the event counts the acts of the segment by family, with the tool time and the result"
+		+ "size of each family"
+	SPEC "the event names each check the segment launched: its kind, its commit, its duration, its"
+		+ "outcome and the command that failed"
+	SPEC "the profile is computed while brigade reads the stream of the segment, through the"
+		+ "adapter of its client, and calls no model"
+	SPEC "tests/unit proves the profile of a recorded stream, and an event declared field by field"
+		+ "as @DECISION.ALedgerEventDeclaresEveryFieldBrigadeWritesAndAnUnreportedMeasureIsAbsent"
+		+ "rules"
+		REF @DECISION.ALedgerEventDeclaresEveryFieldBrigadeWritesAndAnUnreportedMeasureIsAbsent
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C13 and section 4:"
+		+ "run.finished holds duration, usage, cost and turns, no split of model and tool time, no"
+		+ "act and no check; the source is gone afterwards, the run directories being pruned and"
+		+ "the client keeping 13 of 207 transcripts"
+	SOURCE "the user's ruling of 2026-12-26: « ok pour 1A et 2A »; the study of mechanisation names"
+		+ "this record as what the trend needs, and the task itself was not put to the user"
+
+TASK B298
+	TITLE "A collector turns the profiles of the segments into findings of the Inbox, one per act"
+		+ "brigade could do itself, with no judging run"
+	STATUS draft
+	TYPE feat
+	COMPONENT "inbox"
+	ROLE ada
+	AFTER @TASK.B297
+	DESC "what makes a proposal a finding of the Inbox, as"
+		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
+		+ "rules; how the Inbox shows these findings is a task of the dashboard, drafted once its"
+		+ "mockup is accepted; it names no milestone, none being ruled"
+		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
+	DESC "left to the refinement: the floor an act passes to become a finding, three runs and 1 %"
+		+ "of the cost or one hour of the period in the study; how many proposals wait at a time,"
+		+ "three in the study"
+	SPEC "a collector reads the profiles of @TASK.B297 and records one finding per act and slot"
+		+ "past the floor, under a fingerprint of the slot and the act, its figures as evidence"
+		REF @TASK.B297
+	SPEC "no judging run is launched to group or to word these findings"
+	SPEC "a finding ratified is delivered as a wave, and goes delivered at the merge of that wave"
+	SPEC "tests/unit proves a finding recorded for an act past the floor, none under it, and none"
+		+ "twice for one fingerprint"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, section 4: the measure of what is"
+		+ "mechanical is itself mechanical; the four detectors of the miner each count inside one"
+		+ "session, none across runs"
+	SOURCE "the user's ruling of 2026-12-26: « ok pour 1A et 2A », 2A being that a proposal is a"
+		+ "finding of the Inbox; the collector itself was not put to the user"
+
+TASK B299
+	TITLE "The report of a milestone opens on what the user is to test before the merge"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M16
+	COMPONENT "report"
+	ROLE ada
+	DESC "the document of the report, the body of the pull request of the milestone; the Reports"
+		+ "page of the dashboard is a task of its own, drafted once the mockup of the dashboard is"
+		+ "accepted"
+	DESC "left to the refinement: the decisions that fix the order of the sections of a report, not"
+		+ "read when this task was written; what the audit proposes beside it, the rows restating a"
+		+ "SPEC leaving the report, and the fixes made to a milestone after its merge counted"
+		+ "beside its gate"
+	SPEC "the body of the pull request of a milestone opens, after its verdict, on the steps the"
+		+ "user is to test, each under the task it tests, named by its id and its title"
+	SPEC "brigade report show prints the sections in that order"
+	SPEC "tests/unit proves the order of the sections of a report holding tester steps, and of one"
+		+ "holding none"
+	RATIONALE "the audit of 2026-12-26, finding A5: pull request #460 of M18, 27,266 lines added"
+		+ "over 626 files, was merged 93 s after its opening, and #472, 9,277 lines added, then"
+		+ "laid every view out as its page of the mockup; finding A12: of the 26,496 characters of"
+		+ "the body of #471, the tester steps take 2,959 and come after 18,078 of rows restating a"
+		+ "SPEC"
+	SOURCE "proposal 7 of the audit of 2026-12-26, « Rapport qui s'ouvre sur ce que tu dois tester"
+		+ "», placed in M16, accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
+
+TASK B300
+	TITLE "brigade --help lists its commands in groups, the commands for agents in a group of their"
+		+ "own, and a mistyped command is answered with the closest one"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M15
+	COMPONENT "cli"
+	ROLE ada
+	DESC "left to the refinement: the groups, four in the audit, every day, setting up, looking"
+		+ "deeper and for agents, and the examples the help carries"
+	SPEC "brigade --help lists every command under a group, and the commands that serve the agents"
+		+ "and the machinery under a group of their own, after the others"
+	SPEC "brigade run with no argument prints that help"
+	SPEC "a command brigade does not know is answered with the closest command it knows"
+	SPEC "no command of the help has an empty line of help"
+	SPEC "tests/unit proves every command of the parser under one group and one alone, and the"
+		+ "suggestion for a mistyped command"
+	RATIONALE "the audit of 2026-12-26, report B, finding 9: brigade --help lists 31 commands in"
+		+ "alphabetical order, 11 of them serving agents or the machinery; brigade alone prints «"
+		+ "error: no option given », brigade stauts lists the 31 choices, and the help line of"
+		+ "report is empty"
+	SOURCE "proposal 10 of the audit of 2026-12-26, « Aide de la ligne de commande regroupée, page"
+		+ "« Première vague » », placed in M15, accepted by the user: « Sur les propositions: tout"
+		+ "est ok sauf 2 »"
+
+TASK B301
+	TITLE "The wiki holds a page First wave that takes a new user from the install to a first"
+		+ "delivered request"
+	STATUS draft
+	TYPE docs
+	MILESTONE @MILESTONE.M15
+	COMPONENT "wiki"
+	DESC "left to the refinement: the sandbox repository the page works on, and whether brigade"
+		+ "init goes on to name brigade request new and brigade serve"
+	SPEC "wiki/First-wave.md is a tutorial: from the install to a request typed with brigade"
+		+ "request new and to the report of its wave, each step with its command and what it prints"
+	SPEC "wiki/Home.md names it first under Getting started, and README.md links it"
+	SPEC "the commands of the page run as written on a new registry"
+	RATIONALE "the audit of 2026-12-26, report B, finding 11: brigade init prints four next steps"
+		+ "and stops at brigade scheduler install; a search of wiki/ and README.md for tutorial,"
+		+ "quick start and first wave prints nothing, the wiki holding 27 pages"
+	SOURCE "proposal 10 of the audit of 2026-12-26, « Aide de la ligne de commande regroupée, page"
+		+ "« Première vague » », placed in M15, accepted by the user: « Sur les propositions: tout"
+		+ "est ok sauf 2 »"
+
+TASK B302
+	TITLE "One command appends an entry to the progress file of a run and validates it, and a run"
+		+ "of a few turns keeps none"
+	STATUS draft
+	TYPE feat
+	COMPONENT "runs"
+	ROLE ada
+	DESC "not ruled: it names no milestone"
+	DESC "left to the refinement: which runs keep no progress file, the study naming the triage,"
+		+ "the rebase and the review by their messages per segment, 7, 9 and 11 at the median"
+	SPEC "one command of brigade appends an entry to the progress file of the run and refuses an"
+		+ "entry the file does not accept, in one call"
+	SPEC "the procedures name that command and ask a run to format or lint its progress file never"
+	SPEC "tests/unit proves an entry appended and an entry refused"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C4, on the 161 runs whose"
+		+ "streams are kept: 626 of 5,118 tool calls hold a progress part, 370 of them awawa fmt or"
+		+ "awawa lint of the progress file, 16.5 USD of 263"
+	SOURCE "the study of mechanisation of 2026-12-26 by max, the act ranked 2 of those to script"
+		+ "first: shown to the user on 2026-12-26 and not ruled"
+
+TASK B303
+	TITLE "brigade writes the context of a run as a file of its directory before the launch, and"
+		+ "the brief names its sections"
+	STATUS draft
+	TYPE feat
+	COMPONENT "runs"
+	ROLE ada
+	DESC "not ruled: it names no milestone"
+	DESC "left to the refinement: the wording of @DECISION.CliDoesTheMechanicalWorkAgentsOnlyJudge,"
+		+ "where an agent receives its context from one command, which its delivery would reword"
+		REF @DECISION.CliDoesTheMechanicalWorkAgentsOnlyJudge
+	SPEC "before a run is launched, brigade writes its context as a file of the run directory"
+	SPEC "the brief names that file and its sections with their line ranges, and carries the task"
+		+ "and its acceptance inline"
+	SPEC "the procedures ask a run to call the context command never"
+	SPEC "tests/unit proves the file written at the launch and the brief naming each of its"
+		+ "sections"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C5, on the 161 runs whose"
+		+ "streams are kept: the context command is sent to a scratch file in 97 runs, 427 calls"
+		+ "read such a file back, 45 results came back oversized, 15.1 USD of 263"
+	SOURCE "the study of mechanisation of 2026-12-26 by max, the act ranked 2 of those to script"
+		+ "first: shown to the user on 2026-12-26 and not ruled"
+
+TASK B304
+	TITLE "A triage whose collection is empty launches no judging run: the CLI records the empty"
+		+ "answer"
+	STATUS draft
+	TYPE feat
+	COMPONENT "studies"
+	ROLE ada
+	DESC "not ruled: it names no milestone"
+	DESC "left to the refinement: the step that tests the collection, a gate step of the recipe"
+		+ "study in the study of mechanisation"
+	SPEC "a study whose collectors collected no item launches no judging run"
+	SPEC "the CLI records its answer as empty, and the study reads done"
+	SPEC "tests/unit proves no run launched for an empty collection and one launched for a"
+		+ "collection of one item"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C6, on the 24 triage"
+		+ "segments whose streams are kept: 14 name an empty collection by its count, at least 11"
+		+ "by the strict match of the session; a search of brigade/studies, brigade/recipes and"
+		+ "brigade/orders found no test of emptiness"
+	SOURCE "the study of mechanisation of 2026-12-26 by max, the act ranked 3 of those to script"
+		+ "first: shown to the user on 2026-12-26 and not ruled"
+
+TASK B305
+	TITLE "A commit is checked in full once: the procedures ask for the gate as the one full run,"
+		+ "and the gate answers from its record on a commit already checked"
+	STATUS draft
+	TYPE feat
+	COMPONENT "build"
+	ROLE ada
+	DESC "not ruled: it names no milestone; near @TASK.B279, whose SPEC 2 sizes the caps of a"
+		+ "rebase run for one brigade build check, and @TASK.B278"
+		REF @TASK.B279
+		REF @TASK.B278
+	SPEC "no procedure asks a run for the full suite and then for brigade build check on the same"
+		+ "tree: the unit suite and the targeted tests serve while working, the gate is the one"
+		+ "full run"
+	SPEC "brigade build check run on a commit it already checked, the tree unchanged, answers from"
+		+ "its record and runs no command again"
+	SPEC "tests/unit proves the answer from the record and a new run once the tree changed"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C7, on the 161 runs whose"
+		+ "streams are kept: 123 checks run again with no edit since the last one, 2.5 h;"
+		+ "rebase-on-base.md line 42 asks for the tests of the project then for brigade build"
+		+ "check, 499 s and 501 s at the median in a segment capped at 1,140 s, and 14 of 27 rebase"
+		+ "segments hold both"
+	SOURCE "the study of mechanisation of 2026-12-26 by max, the act ranked 4 of those to script"
+		+ "first: shown to the user on 2026-12-26 and not ruled"
+
+TASK B306
+	TITLE "The review is told the proof of the head it judges and runs only what the gate did not"
+	STATUS draft
+	TYPE feat
+	COMPONENT "review"
+	ROLE ada
+	DESC "not ruled: it names no milestone"
+	DESC "what is lost: a second, independent run of the suite, red twice in the 26 suite runs of"
+		+ "the reviews read; what those two caught is not established"
+	SPEC "brigade review context states the proof of the head under review: the record of its check"
+		+ "by SHA and the check runs of the forge"
+	SPEC "the procedure of the review asks to run what that proof does not cover, and the full"
+		+ "suite never on a head it proves"
+	SPEC "tests/unit proves the proof stated for a head checked and its absence said for a head"
+		+ "with none"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max, finding C8, on the 72 review runs"
+		+ "whose streams are kept: 13 run the full suite, 455 s at the median, 1.72 h of the 5.2 h"
+		+ "of review; review-pr.md line 43 reads « run what can be run », while brigade build push"
+		+ "pushes only once a check of HEAD passed"
+	SOURCE "the study of mechanisation of 2026-12-26 by max, the act ranked 5 of those to script"
+		+ "first: shown to the user on 2026-12-26 and not ruled"

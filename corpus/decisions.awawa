@@ -464,6 +464,12 @@ DECISION TheBlueprintIsADevelopmentArtefactRetiredByTheDashboard
 	DESC "at retirement the plan is frozen as a dated document, readable, never rewritten; a SOURCE"
 		+ "naming a section of the plan reads the frozen plan"
 	DESC "the board page carries no automated test; it is checked by viewing the published page"
+	DESC "ruled on 2026-12-26: the condition is met and the Blueprint is retired, by @TASK.B291"
+		REF @TASK.B291
+	DESC "the goal and the success criteria, which the plan alone stated, live in @PROJECT.Brigade,"
+		+ "copied there before the retirement"
+		REF @PROJECT.Brigade
+	DESC "the audit of 2026-12-26 is published in an Artifact of its own, never in the Blueprint"
 	REJECTED "regular-expression tests of the page source, the tests of pull request #5: they test"
 		+ "how the code is written, not what the page shows, for a page that will be retired"
 	REJECTED "a JavaScript test runtime for the page: a runtime adopted for a page that will be"
@@ -472,11 +478,17 @@ DECISION TheBlueprintIsADevelopmentArtefactRetiredByTheDashboard
 		+ "request #4: a command written for a page that will be retired, when a republication"
 		+ "refreshes the view"
 	REJECTED "deleting the plan at retirement: the decisions cite its sections as SOURCE"
+	REJECTED "the Blueprint kept alive to carry the audit of 2026-12-26, this decision reversed,"
+		+ "option (b): the user ruled its retirement"
 	RATIONALE "ruled by the user on 2026-10-05: the Blueprint has no life beyond the implementation"
 		+ "of brigade, its board is superseded by the dashboard brigade serves itself, and its plan"
 		+ "becomes a dated document once brigade exists; the same day the tests of the board page"
 		+ "were ruled to test the wrong thing, the page being proven by looking at it"
 	SOURCE "the user's rulings of 2026-10-05, pull request #6 of the brigade repository"
+	SOURCE "the user's ruling of 2026-12-26 on decision 1 of the audit of 2026-12-26: « 1) A », the"
+		+ "option « le retirer et publier l'audit dans un nouvel Artifact de deux pages »,"
+		+ "recommended « après avoir copié l'objectif et les critères de succès dans le corpus, car"
+		+ "le plan est leur seul emplacement »"
 
 DECISION TheCorpusFolderIsDeclaredByTheProjectAndDefaultsToCorpus
 	TITLE "a project's corpus lives in the folder its PROJECT entity declares, corpus/ by default"
@@ -1154,7 +1166,13 @@ DECISION PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables
 		+ "variable"
 	DESC "config.toml is read with tomllib into one frozen record with defaults; an unknown key or"
 		+ "a wrong type is an error naming the key and the file; brigade writes it once at init"
-		+ "from the shipped template and never rewrites it; doctor reports it"
+		+ "from the shipped template and never rewrites it whole; doctor reports it"
+	DESC "brigade config get, set and unset read and change config.toml: set and unset change the"
+		+ "one line concerned, keep every comment and every other line, and check the result; binds"
+		+ "@TASK.B183"
+		REF @TASK.B183
+	DESC "the dashboard changes a setting by running that same command, never by writing"
+		+ "config.toml itself"
 	DESC "$XDG_CONFIG_HOME/brigade/ is the operational corpus repository; config.toml is in its"
 		+ ".gitignore, a machine binding not being a ratified fact, as"
 		+ "@DECISION.BrigadeInstallsFromOneFileWithFourPrerequisites rules; roles/, collectors/,"
@@ -1189,8 +1207,8 @@ DECISION PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables
 		+ "one place"
 	REJECTED "every file and directory name of brigade in one module: the names a single component"
 		+ "uses are its own and stay beside it"
-	REJECTED "a config set command rewriting the file: tomllib reads only; a writer without"
-		+ "round-trip loses the user's comments"
+	REJECTED "a config set command rewriting the whole file from the record: tomllib reads only,"
+		+ "and a writer without round-trip loses the user's comments"
 	RATIONALE "DESC 3 and 4 of @DECISION.BrigadeInstallsFromOneFileWithFourPrerequisites already"
 		+ "place the machine bindings and the custom roles, collectors, checks and recipes under"
 		+ "$XDG_CONFIG_HOME/brigade/; one module turning the variables into paths is what keeps"
@@ -1205,6 +1223,11 @@ DECISION PathsAndConfigurationAreResolvedInOnePlaceFromXdgVariables
 		REF @TASK.B77
 	SOURCE "pull request #134 of the brigade repository, delivering @TASK.B60"
 		REF @TASK.B60
+	SOURCE "the user's ruling of 2026-12-26 on the Settings page of the dashboard, which needs"
+		+ "brigade to write config.toml: « 1) ok pour A. Cette fonctionnalité ne concerne pas que"
+		+ "l'ui, mais aussi la commande config (elle existe je crois?) », the option A being that"
+		+ "brigade changes only the line concerned, keeps the comments and checks the result;"
+		+ "amends DESC 3 and REJECTED 5, which refused any config set"
 
 DECISION DocumentsCarryAnIntegerSchemaVersionAndAreValidatedOnEntry
 	TITLE "every document brigade writes or reads carries an integer schema_version per kind, an"
@@ -5850,12 +5873,16 @@ DECISION TheTickRebasesABranchOnlyBetweenAGreenSourceAndAGreenTargetProvenByComm
 		+ "its tasks wait while the run lives, and its rebase onto PROJECT.MAIN resumes once it is"
 		+ "green"
 		REF @DECISION.AMilestoneBranchRebasedOntoMainIsCheckedBeforeItsPushAndARedHeadIsRepairedByOneRebaseRun
-	DESC "a conflict of a rebase between two green heads is handed to a run of the rebase slot as"
-		+ "today; at the launch of a task without a pull request that run takes the arguments task"
-		+ "and base and no pr, as"
+	DESC "a conflict of a rebase between two green heads that is limited to the corpus files, each"
+		+ "side adding whole entities, is resolved by the tick: both sides are kept, each entity is"
+		+ "proven equal to its side and the checks of the corpus are run, which @TASK.B296"
+		+ "delivers, every conflict going to a run until then; any other conflict is handed to a"
+		+ "run of the rebase slot; at the launch of a task without a pull request that run takes"
+		+ "the arguments task and base and no pr, as"
 		+ "@DECISION.ARebaseRunOfATaskWithoutAPullRequestEndsDoneAndTheTickLaunchesItsBuild rules,"
 		+ "active again; a failure of the tests the run meets after the rebase is one of the rebase"
 		+ "itself, on which the run ends blocked"
+		REF @TASK.B296
 		REF @DECISION.ARebaseRunOfATaskWithoutAPullRequestEndsDoneAndTheTickLaunchesItsBuild
 	DESC "narrows SPEC 2 and SPEC 3 of @TASK.B210 and SPEC 1 of @TASK.B143 to a green source and a"
 		+ "green target; rewrites in place the ruling of 2026-11-02 under which the check runs of"
@@ -5889,6 +5916,11 @@ DECISION TheTickRebasesABranchOnlyBetweenAGreenSourceAndAGreenTargetProvenByComm
 	REJECTED "the tick trusting no check and running the acceptance commands itself on every head:"
 		+ "the commands run again for a head the forge or brigade task check already proved, which"
 		+ "the record by SHA spares"
+	REJECTED "every conflict handed to a run of the rebase slot, as this decision ruled until"
+		+ "2026-12-26: of the 13 rebase runs whose streams were kept on 2026-12-26, most only"
+		+ "remove the conflict markers of corpus/decisions.awawa, both sides kept"
+	REJECTED "merge=union for the corpus files in .gitattributes: two lines and no proof, a field"
+		+ "added to the last entity of a file can land in the new entity of the other side"
 	RATIONALE "run 20261102T193007Z-6cde94 of wave brigade_w22: @TASK.B232, requeued once the"
 		+ "branch of its wave had moved, held a build in progress whose own tests failed, about 138"
 		+ "of them; the tick rebased its branch at the launch, the rebase conflicted, the run of"
@@ -5940,6 +5972,9 @@ DECISION TheTickRebasesABranchOnlyBetweenAGreenSourceAndAGreenTargetProvenByComm
 		+ "Oui, même run — Une branche de milestone rouge lance un run du slot rebase qui la répare"
 		+ "sur place, sans rebase. Ses waves et ses tâches attendent pendant ce temps, et le rebase"
 		+ "sur main reprend une fois qu'elle est verte. »"
+	SOURCE "the user's ruling of 2026-12-26 after the study of mechanisation by max: « ok pour 1A"
+		+ "et 2A », 1A being that the tick resolves a conflict of the corpus files alone, keeps"
+		+ "both sides, proves each entity intact and calls the AI only for a real conflict"
 
 DECISION AResumeAfterTheQuotaResetEndsTheStopOfItsTaskAndRunsListNamesTheWaveAndTaskOfEachRun
 	TITLE "the resume of a task stopped on the quota ends its stop, a progress.awawa holding no"
@@ -9186,3 +9221,191 @@ DECISION AnOrderParkedOnItsRecipeHoldsNoRunNorStepAndStaysDueUntilItsRecipeIsAcc
 		+ "tick, and brigade tick --dry-run would announce a launch that never happens"
 	SOURCE "the delivery of @TASK.B289, whose SPEC 4 and SPEC 5 leave the form of the record open"
 		REF @TASK.B289
+
+DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	TITLE "the work is ordered: the fixes of Home and of the idle tick, then M20, M17, the"
+		+ "milestone Daily comfort, M16, a second real project, and last M15 and M19"
+	STATUS active
+	DESC "the two fixes, @TASK.B292 for Home and @TASK.B293 for the idle tick, name no milestone"
+		+ "and come before @MILESTONE.M20"
+		REF @TASK.B292
+		REF @TASK.B293
+		REF @MILESTONE.M20
+	DESC "the milestones follow by their AFTER: @MILESTONE.M17 after @MILESTONE.M20, @MILESTONE.M21"
+		+ "after @MILESTONE.M17, @MILESTONE.M16 after @MILESTONE.M21, @MILESTONE.M15 and"
+		+ "@MILESTONE.M19 after @MILESTONE.M16"
+		REF @MILESTONE.M17
+		REF @MILESTONE.M20
+		REF @MILESTONE.M21
+		REF @MILESTONE.M16
+		REF @MILESTONE.M15
+		REF @MILESTONE.M19
+	DESC "a second real project is run through brigade before @MILESTONE.M15 or @MILESTONE.M19 is"
+		+ "set active: both wait for a real need"
+		REF @MILESTONE.M15
+		REF @MILESTONE.M19
+	DESC "the content of @MILESTONE.M20 does not change"
+		REF @MILESTONE.M20
+	REJECTED "the order M20, M17, M16, M15, M19 kept and the comfort added at the end, option (a):"
+		+ "Home stays slow and wrong during the whole of M20, and nothing of that order covers"
+		+ "Home, the request or the notices"
+	RATIONALE "the audit of 2026-12-26: no request was ever typed into brigade on a real project"
+		+ "and brigade runs on one project, itself; a real request and a second project are the two"
+		+ "proofs the goal lacks, and macOS and Windows have no user yet"
+	SOURCE "the user's ruling of 2026-12-26 on decision 2 of the audit of 2026-12-26: « 2) ok pour"
+		+ "b », the option « correctifs 1 et 2, M20, M17, nouveau jalon « Confort quotidien », M16,"
+		+ "second projet, puis M15 et M19 », whose stated consequence was « M15 et M19 (macOS,"
+		+ "Windows) attendent un besoin réel. Le contenu de M20 ne change pas. »"
+	SOURCE "the user's ruling of 2026-12-26 on the proposals of the audit, proposal 4 being «"
+		+ "Essayer une vraie demande, puis un second projet »: « Sur les propositions: tout est ok"
+		+ "sauf 2 »"
+
+DECISION ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest
+	TITLE "the user states a request to a session, the session clarifies it with them then runs"
+		+ "brigade request new, and the milestone Daily comfort is the first real request"
+	STATUS active
+	DESC "a request the user states to a session is clarified with them by that session, which then"
+		+ "runs brigade request new with the request as clarified"
+	DESC "the first real request is the content of @MILESTONE.M21: no task of it is drafted by hand"
+		REF @MILESTONE.M21
+	DESC "the plan of a request waits for the user's approval before any wave, as"
+		+ "@DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge"
+		+ "rules"
+		REF @DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge
+	REJECTED "the session going on drafting the tasks by hand as before, option (b): safer, and it"
+		+ "proves nothing of the entrance of the goal, never used on a real project"
+	RATIONALE "the audit of 2026-12-26: the registry holds no REQUEST and no run of the slot plan;"
+		+ "brigade request new served once, on a sandbox, in the rehearsal of 2026-11-02"
+	SOURCE "the user's words of 2026-12-26 on decision 3 of the audit of 2026-12-26, the first real"
+		+ "request, whose option (a) was to type it into brigade request new: « 3) est-ce que ça"
+		+ "suffit si je formule mes demandes à toi, et que toi tu utilises brigade request new une"
+		+ "fois que ma demande est clarifiée ensemble? », answered yes by the session and kept by"
+		+ "the user"
+
+DECISION PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge
+	TITLE "POLICY.PLAN_REVIEW defaults to ask: the pull request of the plan of a request is merged"
+		+ "into the main branch by the user"
+	STATUS active
+	DESC "a project whose POLICY names no PLAN_REVIEW is read as ask: brigade opens the pull"
+		+ "request of the plan and the user merges it"
+	DESC "auto is the value a project writes to have brigade merge its plans itself"
+	DESC "applies @DECISION.AVerifierRunOnEveryPullRequestAndOneHumanGate to the plan of a request;"
+		+ "binds @TASK.B294, and auto stays the default until its delivery"
+		REF @DECISION.AVerifierRunOnEveryPullRequestAndOneHumanGate
+		REF @TASK.B294
+	REJECTED "auto as the default, the open decision of section 21 of the plan of the Blueprint, «"
+		+ "auto as the user asked, ask for the first waves of a new project »: brigade would merge"
+		+ "the plan into the main branch itself, against « le merge sur main est uniquement fait"
+		+ "par moi »"
+	REJECTED "auto kept as the default and the pull request of a plan written as the one exception"
+		+ "to the user's merge, option (b): the user chose their approval by default"
+	SOURCE "the user's ruling of 2026-12-26 on decision 4 of the audit of 2026-12-26, who merges"
+		+ "the plan of a request into main: « 4) A », the option « ta validation par défaut »"
+
+DECISION ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
+	TITLE "a defect the user tells a session is recorded with brigade note, marked defect, and"
+		+ "becomes a request in one click; brigade reads no interactive session"
+	STATUS active
+	DESC "brigade note is extended with a mark defect: no other command records a defect"
+	DESC "a session the user tells of a defect records it with brigade note, marked defect, once"
+		+ "the problem is clarified with them"
+	DESC "a note marked defect becomes a request in one click"
+	DESC "brigade reads no interactive session:"
+		+ "@DECISION.TheMinerReadsTheSessionsOfBrigadeRunsFromTheLedger stays as it is"
+		REF @DECISION.TheMinerReadsTheSessionsOfBrigadeRunsFromTheLedger
+	DESC "binds @TASK.B295"
+		REF @TASK.B295
+	REJECTED "the miner reading the sessions of the user on the registered projects, option (b) of"
+		+ "the audit: a cost in tokens and more proposals to sort, in an inbox whose 45 proposals"
+		+ "of 2026-12-26 are all undecided"
+	REJECTED "a new command recording a defect: brigade note already records what the user tells,"
+		+ "and is extended"
+	SOURCE "the user's words of 2026-12-26 on decision 5 of the audit of 2026-12-26, learning from"
+		+ "their corrections: « 5) ou alors on crée une commande pour permettre d'enregistrer un"
+		+ "défaut pour le fixer plus tard, comme ça si je te le dis à toi, tu peux ensuite"
+		+ "l'ajouter par toi même après avoir clarifié le problème ensemble. »"
+	SOURCE "the user's ruling of 2026-12-26 on the proposal of the session, brigade note extended,"
+		+ "a note marked defect becoming a request in one click, rather than a new command: « Ok"
+		+ "pour étendre brigade note »"
+
+DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchAnyCommandWakesItAndOneFullTickRunsADay
+	TITLE "after three ticks with nothing to do the tick sleeps: a light watch every five minutes,"
+		+ "any command wakes it, and one full tick runs a day"
+	STATUS active
+	DESC "after three ticks in a row with nothing to do, the tick sleeps"
+	DESC "asleep, a light watch runs every five minutes in place of the tick and wakes it when it"
+		+ "finds something new"
+	DESC "any command of brigade wakes the tick"
+	DESC "asleep, one full tick runs a day"
+	DESC "accepted cost: asleep, a comment or a failed check on a pull request opened by hand can"
+		+ "wait for the daily tick; narrows @DECISION.ConnectorsRunAtEachTickAndRecordAFactOnce,"
+		+ "whose connectors run at each full tick"
+		REF @DECISION.ConnectorsRunAtEachTickAndRecordAFactOnce
+	DESC "binds @TASK.B293; until its delivery the tick runs whole at every firing of the timer"
+		REF @TASK.B293
+	REJECTED "the tick kept at every firing and made lighter at rest, proposal 2 of the audit, the"
+		+ "listings of the forge read hourly while no wave is open and a failing action backing"
+		+ "off: the user asked for a pause in its place"
+	RATIONALE "the audit of 2026-12-26, on the 795 tick trails of 2026-12-19 to 2026-12-26, no wave"
+		+ "open: a tick takes 26.7 s and 370 subprocesses at the median, two thirds of the time in"
+		+ "calls to the forge; the watch proposed reads the remotes with git ls-remote, about 0.4 s"
+	SOURCE "the user's words of 2026-12-26 on proposal 2 of the audit of 2026-12-26: « tout est ok"
+		+ "sauf 2 (je pense qu'on devrait mettre brigade en pause après plusieurs ticks sans"
+		+ "contenu/tâche à réaliser, et avoir juste un watch qui vérifie si on a quelque chose de"
+		+ "nouveau pour relancer le tick automatiquement, quelque chose dans cette veine, à"
+		+ "réflechir) »"
+	SOURCE "the user's ruling of 2026-12-26 on the proposal of the session, after 3 ticks with"
+		+ "nothing to do a light watch every 5 minutes, any command waking the tick, one full tick"
+		+ "a day, its cost being that a comment or a failed check on a pull request opened by hand"
+		+ "can wait for the daily tick: « Pour la mise en sommeil, ok avec ta proposition »"
+
+DECISION MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
+	TITLE "the mechanisation has no page of its own in the dashboard: a proposal to move an act"
+		+ "from the AI to brigade is a finding of the Inbox, and its trend a block of History"
+	STATUS active
+	DESC "the dashboard holds no page of the mechanisation"
+	DESC "a proposal to have brigade do what the AI does today is a finding of the Inbox, ratified"
+		+ "or dismissed as any finding is"
+	DESC "the trend, what the AI still does that brigade could do and whether it shrinks, is a"
+		+ "block of History"
+	DESC "a ratified proposal is delivered as a wave, as"
+		+ "@DECISION.MinedConstraintsAreDeliveredAsWaves rules"
+		REF @DECISION.MinedConstraintsAreDeliveredAsWaves
+	REJECTED "a page of its own holding the measure, the table and the action: an eighth entry of"
+		+ "the rail and a word to learn, for a handful of rows"
+	RATIONALE "the study of mechanisation of 2026-12-26 by max: the Inbox already takes the"
+		+ "decisions and History already shows how time and cost change; a proposal is a pattern,"
+		+ "its fix a request, its delivery a wave, so no concept is added"
+	SOURCE "the user's words of 2026-12-26 asking for the study: « l'un des buts initiaux de"
+		+ "brigade était, il me semble, de réduire au maximum le recours à une ia pour des tâches"
+		+ "qui sont mécanisable, donc j'imagine qu'il aurait fallu qu'on puisse avoir un dashboard"
+		+ "aussi qui aide à évoluer vers plus de mécanisation, mais c'est probablement une"
+		+ "recherche plus poussée à faire? »"
+	SOURCE "the user's ruling of 2026-12-26 after the study: « ok pour 1A et 2A », 2A being no page"
+		+ "of mechanisation, a proposal a finding of the Inbox and the trend a block of History"
+
+DECISION EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow
+	TITLE "every dashboard task owes accessibility, the keyboard, the screen reader and the"
+		+ "contrast, and a correct display in a narrow window"
+	STATUS active
+	DESC "every task that delivers or changes a page of the dashboard carries among its SPEC its"
+		+ "use by the keyboard alone"
+	DESC "it carries among its SPEC its reading by a screen reader"
+	DESC "it carries among its SPEC the contrast of its texts"
+	DESC "it carries among its SPEC a correct display in a narrow window, the header of the page"
+		+ "reduced there"
+	DESC "the narrow display is owed to a window of the computer made small, not to a phone"
+	DESC "the access to the dashboard from a phone stays an idea, kept by @TASK.B290"
+		REF @TASK.B290
+	REJECTED "a display for the phone: the user needs no access from a phone, the dashboard"
+		+ "answering its loopback host alone"
+	SOURCE "the user's words of 2026-12-26 on the mockup of the dashboard: « il faut prendre en"
+		+ "compte l'accessibilité dans tous les cas. »"
+	SOURCE "the user's words of 2026-12-26 on the display in a narrow window: « pas besoin d'accès"
+		+ "mobile, après c'est bien que ça s'affiche correctement en taille réduite car l'user peut"
+		+ "toujours réduire la taille de la fenêtre. Et du coup, les bandeau doivent être réduit"
+		+ "dans la version \"mobile\" (qui est plutôt la version \"fenêtre taille réduite"
+		+ "finalement\" haha). »"
+	SOURCE "the user's words of 2026-12-26 on what matters in the dashboard: « Ce qui est super"
+		+ "important c'est qu'un humain arrive à se servir de l'interface web sans friction, facile"
+		+ "à comprendre et à utiliser, et joli pour le côté agréable »"
