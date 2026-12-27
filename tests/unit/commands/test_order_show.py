@@ -41,6 +41,7 @@ NIGHTLY_SHOWN = {
         {"run": "20261020T070000Z-bbbbbb", "started": "2026-10-20T07:00:00Z", "outcome": "parked"},
         {"run": "20261021T070000Z-cccccc", "started": "2026-10-21T07:00:00Z", "outcome": "running"},
     ],
+    "parked": None,
 }
 
 
@@ -107,6 +108,37 @@ class OrderShowTest(unittest.TestCase):
             "20261021T070000Z-cccccc  2026-10-21T07:00:00Z  running",
         )
 
+    def test_should_carry_what_parked_the_order_last(self):
+        # Arrange
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write_operational_corpus(root)
+        paths = create_test_paths(root)
+        runtime = create_test_runtime(paths, run_process=create_corpus_double({"ORDER": {"nightly": NIGHTLY_ORDER}}))
+        refused = OrderParked(
+            project="oak", kind="usage-report", order="nightly", run=None, step=None, reason="schema: refused"
+        )
+        append_event(paths, MONDAY, refused)
+
+        # Act
+        document = COMMAND.run(Namespace(name="nightly"), runtime)
+
+        # Assert
+        self.assertEqual(document["parked"], {"run": None, "step": None, "reason": "schema: refused"})
+
+    def test_should_print_what_parked_the_order_after_its_runs(self):
+        # Arrange
+        rows = [
+            ("a step", {"run": "r1", "step": "1-gate", "reason": "red"}, "parked at 1-gate: red"),
+            ("its recipe", {"run": None, "step": None, "reason": "schema: x"}, "parked on its recipe: schema: x"),
+        ]
+        for case, parked, expected_line in rows:
+            with self.subTest(case=case):
+                # Act
+                text = COMMAND.render_text({**NIGHTLY_SHOWN, "parked": parked})
+
+                # Assert
+                self.assertEqual(text.splitlines()[-1], expected_line)
+
     def test_should_print_a_machine_wide_order_on_demand_with_no_run(self):
         # Arrange
         document = {
@@ -121,6 +153,7 @@ class OrderShowTest(unittest.TestCase):
                 "status": "paused",
             },
             "runs": [],
+            "parked": None,
         }
 
         # Act

@@ -16,6 +16,7 @@ from brigade.ledger.sum_quota_usage import sum_quota_usage
 from brigade.ledger.wave_blocked import WaveBlocked
 from brigade.ledger.wave_parked import WaveParked
 from brigade.orders.convert_order import convert_order
+from brigade.orders.describe_parking import describe_parking
 from brigade.orders.read_order_facts import ORDER_EVENTS
 from brigade.registry.read_project_field import read_project_field
 from brigade.registry.read_project_forge import read_project_forge
@@ -232,7 +233,7 @@ def _render_study(study: dict) -> str:
 
 
 def _render_order(order: dict) -> str:
-    return f"order      {order['name']} of {order['project']}, parked at {order['step']}: {order['reason']}"
+    return f"order      {order['name']} of {order['project']}, {describe_parking(order['step'], order['reason'])}"
 
 
 def _render_text(document: dict) -> str:

@@ -30,6 +30,12 @@ class LaunchOrder:
 
 
 @dataclass(frozen=True)
+class ParkOrder:
+    order: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class StopOrderRun:
     order: str
     run: str

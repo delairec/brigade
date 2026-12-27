@@ -34,9 +34,11 @@ from brigade.ledger.wave_closed import WaveClosed
 from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
 from brigade.ledger.wave_started import WaveStarted
+from brigade.orders.convert_order import Order
 from brigade.orders.is_order_due import OrderFacts
 from brigade.orders.live_order_run import LiveOrderRun
 from brigade.runs.record_run_pid import record_run_pid
+from brigade.runtime import Runtime
 from brigade.system.parse_configuration import Configuration, Fallback, ReasoningRow, parse_configuration
 from brigade.system.pull_request_facts import PullRequestFacts
 from brigade.system.reset_hour import ResetHour
@@ -138,6 +140,10 @@ def answer_unreadable_tree(ref: str) -> dict:
 
 def _read_forge_environment(project: Entity, slot: str) -> dict:
     return FORGE_ENVIRONMENT
+
+
+def _refuse_no_recipe(runtime: Runtime, order: Order) -> None:
+    return None
 
 
 def _list_no_stale_branch(project: Entity) -> list[dict]:
@@ -273,7 +279,9 @@ class BuildSnapshotTestCase(unittest.TestCase):
         )
 
     def build(
-        self, read_stale_branches: Callable[[Entity], list[dict]] = _list_no_stale_branch
+        self,
+        read_stale_branches: Callable[[Entity], list[dict]] = _list_no_stale_branch,
+        find_recipe_refusal: Callable[[Runtime, Order], str | None] = _refuse_no_recipe,
     ) -> tuple[Snapshot, str]:
         self.runner = self.create_runner()
         runtime = create_test_runtime(self.paths, run_process=self.runner)
@@ -283,6 +291,7 @@ class BuildSnapshotTestCase(unittest.TestCase):
                 runtime,
                 self.configuration,
                 ForgeReaders(self.reader, _read_forge_environment, read_stale_branches),
+                find_recipe_refusal,
             )
         return snapshot, stderr.getvalue()
 
@@ -3164,6 +3173,65 @@ class BuildSnapshotOfTheDelayOfAStallTest(BuildSnapshotTestCase):
 
         # Assert
         self.assertEqual(snapshot.stall_after, 90)
+
+
+def _refuse_to_read_the_recipe(runtime: Runtime, order: Order) -> None:
+    raise BrigadeError(f"no recipe {order.recipe}")
+
+
+class BuildSnapshotOfTheRecipesOfTheOrdersTest(BuildSnapshotTestCase):
+    def setUp(self):
+        super().setUp()
+        self.write_operational_corpus()
+        hourly = [
+            {"name": "RECIPE", "atoms": ['"usage-report"']},
+            {"name": "PROJECT", "atoms": ['"@PROJECT.shop"']},
+            {"name": "EVERY", "atoms": ['"1h"']},
+            {"name": "STATUS", "atoms": ['"active"']},
+        ]
+        self.remote_answers = AWAWA_ANSWERS.answer_entities(self.paths.config_root, "ORDER", {"hourly": hourly})
+
+    def _park_for_its_recipe(self) -> None:
+        self.record(
+            25,
+            OrderParked(
+                project="shop", kind="usage-report", order="hourly", run=None, step=None, reason="schema: refused"
+            ),
+        )
+
+    def test_should_carry_the_refusal_of_the_recipe_of_a_due_order(self):
+        # Act
+        snapshot, _ = self.build(find_recipe_refusal=lambda runtime, order: "schema: refused")
+
+        # Assert
+        self.assertEqual(snapshot.orders[0].recipe_refusal, "schema: refused")
+
+    def test_should_read_no_recipe_of_an_order_that_is_not_due(self):
+        # Arrange
+        self.record(10, OrderStarted(project="shop", kind="usage-report", order="hourly", run=SECOND_RUN))
+
+        # Act
+        snapshot, _ = self.build(find_recipe_refusal=lambda runtime, order: "schema: refused")
+
+        # Assert
+        self.assertIsNone(snapshot.orders[0].recipe_refusal)
+
+    def test_should_leave_to_its_launch_a_due_order_whose_recipe_cannot_be_read(self):
+        # Act
+        snapshot, _ = self.build(find_recipe_refusal=_refuse_to_read_the_recipe)
+
+        # Assert
+        self.assertIsNone(snapshot.orders[0].recipe_refusal)
+
+    def test_should_keep_waiting_an_order_parked_for_a_recipe_that_cannot_be_read(self):
+        # Arrange
+        self._park_for_its_recipe()
+
+        # Act
+        snapshot, _ = self.build(find_recipe_refusal=_refuse_to_read_the_recipe)
+
+        # Assert
+        self.assertEqual(snapshot.orders[0].recipe_refusal, "no recipe usage-report")
 
 
 class BuildSnapshotOfTheOrdersTest(BuildSnapshotTestCase):

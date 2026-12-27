@@ -1,7 +1,10 @@
+import re
+
 from brigade.corpus.decode_atom import decode_atom
 
 DOCUMENT_KEYS = {"SCHEMA_VERSION": "schema_version", "DESC": "description", "MAX_WALL": "max_wall"}
 INTEGER_FIELDS = ("SCHEMA_VERSION", "MAX_WALL")
+INTEGER = re.compile(r"-?[0-9]+")
 PARAM_FIELD = "PARAM"
 STEP_FIELD = "STEP"
 ARGV_FIELD = "ARGV"
@@ -15,7 +18,7 @@ def _read_value(field: dict) -> str:
 
 def _read_document_value(field: dict) -> str | int:
     value = _read_value(field)
-    return int(value) if field["name"] in INTEGER_FIELDS else value
+    return int(value) if field["name"] in INTEGER_FIELDS and INTEGER.fullmatch(value) else value
 
 
 def _convert_step(step: dict) -> dict:

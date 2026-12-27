@@ -530,9 +530,6 @@ on PATH           awawa  git  the configured client  gh (optional)  brigade-clie
       <tr><td><code>gate</code></td><td>runs a check; a failure parks the order with its reason, unless the recipe says <code>skip</code>, <code>stop</code> or <code>retry:N</code></td></tr>
       <tr><td><code>judge</code></td><td>one run of a slot with a procedure and the shape of its answer, reading only the run directory through <code>brigade order context</code></td></tr>
       <tr><td><code>output</code></td><td>writes the answer to an output</td></tr>
-      <tr><td><code>order</code></td><td>places another order, a wave included</td></tr>
-      <tr><td><code>corpus</code></td><td>writes an entity through <code>fmt</code>, <code>lint --strict</code> and a commit</td></tr>
-      <tr><td><code>op</code></td><td>worktree, commit, pull-request or merge, through the adapters</td></tr>
     </tbody>
   </table></div>
   <p><b>Mechanical guarantees.</b> A judge step receives precomputed context only; it runs with its procedure's budget, counted in the slot cap; every step writes ledger events (<code>order.started</code>, <code>step.done</code>, <code>step.failed</code>, <code>order.parked</code>, <code>order.done</code>); a failed gate or command parks the order and assumes nothing; a resumed order restarts at its first undone step; a value substitutes <code>{param}</code> from the order and the project, nothing else: no expression, no loop, no fan-out; a recipe names no client and no model.</p>
@@ -574,7 +571,7 @@ template = "templates/usage-report.md"
 kind = "output"
 output = "file:docs/usage-reports/pull-requests/{pr}.md"
 branch = "pr"</pre>
-  <p>Wave stays native: its fan-out per task, its repair loops, its overlap order and its quota pause are exact code, and a recipe places a wave order instead of reimplementing them. Study is the first built-in recipe, written in M1 as steps and run by the engine from M8.</p>
+  <p>Wave stays native: its fan-out per task, its repair loops, its overlap order and its quota pause are exact code, which no recipe reimplements. Study is the first built-in recipe, written in M1 as steps and run by the engine from M8.</p>
 </section>
 
 <section id="p-miner">

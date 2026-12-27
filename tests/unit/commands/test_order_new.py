@@ -18,6 +18,18 @@ USAGE_REPORT = (
     'schema_version = 1\nname = "usage-report"\ndescription = "the usage report of a pull request"\n'
     'params = ["pull_request"]\nmax_wall = 30\nsteps = []\n'
 )
+DEPLOY = (
+    'schema_version = 1\nname = "deploy"\ndescription = "a step no order runs"\nparams = []\nmax_wall = 30\n'
+    '[[steps]]\nkind = "op"\nop = "merge"\n'
+)
+UNDECLARED = (
+    'schema_version = 1\nname = "undeclared"\ndescription = "a param no order fills"\nparams = []\nmax_wall = 30\n'
+    '[[steps]]\nkind = "command"\nargv = ["make", "{foo}"]\n'
+)
+CLIENT_NAMED = (
+    'schema_version = 1\nname = "client-named"\ndescription = "two findings"\nparams = []\nmax_wall = 30\n'
+    'client = "claude-code"\n[[steps]]\nkind = "command"\nargv = ["make", "{foo}"]\n'
+)
 SHOWN_ORDER = (
     '{"fields": [{"name": "RECIPE", "atoms": ["\\"usage-report\\""]}, {"name": "STATUS", "atoms": ["\\"active\\""]}]}'
 )
@@ -32,6 +44,10 @@ class OrderNewTest(unittest.TestCase):
         paths = create_test_paths(root)
         (paths.config_root / "recipes").mkdir()
         (paths.config_root / "recipes" / "usage-report.toml").write_text(USAGE_REPORT, encoding="utf-8")
+        (paths.config_root / "recipes" / "deploy.toml").write_text(DEPLOY, encoding="utf-8")
+        (paths.config_root / "recipes" / "undeclared.toml").write_text(UNDECLARED, encoding="utf-8")
+        (paths.config_root / "recipes" / "client-named.toml").write_text(CLIENT_NAMED, encoding="utf-8")
+        self.ledger = paths.state_root / "ledger"
         (root / "shop").mkdir()
         self.enterContext(contextlib.chdir(root / "shop"))
         shop = {"PATH": str(root / "shop"), "MODE": "none"}
@@ -120,6 +136,51 @@ class OrderNewTest(unittest.TestCase):
 
         # Assert
         self.assertRegex(str(refusal.exception), "^no recipe cleanup: ")
+
+    def test_should_refuse_a_recipe_the_lint_refuses_and_record_nothing(self):
+        # Arrange
+        for case, every in [("an order run once", None), ("an order on a schedule", "daily@07:00")]:
+            with self.subTest(case=case):
+                request = argparse.Namespace(recipe="deploy", project=None, every=every, words=[])
+
+                # Act
+                with self.assertRaises(BrigadeError) as refusal:
+                    order_new(request, self.runtime)
+
+                # Assert
+                self.assertEqual(
+                    str(refusal.exception),
+                    "brigade recipe lint refuses the recipe deploy: "
+                    "schema: steps[0].kind is 'op', not one of collect, command, gate, judge, output",
+                )
+                self.assertFalse(self.orders.exists())
+                self.assertFalse(self.ledger.exists())
+
+    def test_should_refuse_a_recipe_on_every_finding_of_the_lint(self):
+        # Arrange
+        rows = [
+            ("a param not declared", "undeclared", "steps[0]: {foo} names no param of the recipe"),
+            (
+                "a client named and a param not declared",
+                "client-named",
+                (
+                    "the key client names a client or a model, which a recipe never sets; "
+                    "steps[0]: {foo} names no param of the recipe"
+                ),
+            ),
+        ]
+        for case, recipe, findings in rows:
+            with self.subTest(case=case):
+                request = argparse.Namespace(recipe=recipe, project=None, every=None, words=[])
+
+                # Act
+                with self.assertRaises(BrigadeError) as refusal:
+                    order_new(request, self.runtime)
+
+                # Assert
+                self.assertEqual(str(refusal.exception), f"brigade recipe lint refuses the recipe {recipe}: {findings}")
+                self.assertFalse(self.orders.exists())
+                self.assertFalse(self.ledger.exists())
 
     def test_should_refuse_a_schedule_the_tick_cannot_read(self):
         # Arrange

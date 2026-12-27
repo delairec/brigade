@@ -30,6 +30,7 @@ from brigade.tick.actions import (
     MergeTaskBranch,
     NameMergeCommand,
     OpenMergeWorktree,
+    ParkOrder,
     ParkTask,
     PauseWave,
     RebaseMilestone,
@@ -4072,6 +4073,37 @@ class PlanDueOrdersTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(actions, (LaunchOrder(order="hourly"), LAUNCH_NIGHTLY))
+
+
+class PlanOrdersOfARefusedRecipeTest(unittest.TestCase):
+    def test_should_park_a_due_order_once_on_the_refusal_of_its_recipe_and_launch_it_once_accepted(self):
+        # Arrange
+        refusal = "schema: steps[0].kind is 'op'"
+        due = create_order()
+        waiting = dataclasses.replace(due, parked=True, awaits_recipe=True)
+        rows = [
+            ("due, refused", dataclasses.replace(due, recipe_refusal=refusal), (ParkOrder("nightly", refusal),)),
+            ("parked, still refused", dataclasses.replace(waiting, recipe_refusal=refusal), ()),
+            ("parked, accepted", waiting, (LAUNCH_NIGHTLY,)),
+        ]
+        for case, order, expected in rows:
+            with self.subTest(case=case):
+                # Act
+                actions = decide(Snapshot(now=NOW, orders=(order,)))
+
+                # Assert
+                self.assertEqual(actions, expected)
+
+    def test_should_park_an_order_of_a_refused_recipe_without_taking_a_study_run(self):
+        # Arrange
+        refused = dataclasses.replace(create_order(name="hourly"), recipe_refusal="schema: refused")
+        snapshot = Snapshot(now=NOW, orders=(refused, create_order()), study_runs=1)
+
+        # Act
+        actions = decide(snapshot)
+
+        # Assert
+        self.assertEqual(actions, (ParkOrder(order="hourly", reason="schema: refused"), LAUNCH_NIGHTLY))
 
 
 class PlanOrdersUnderTheStudyRunsTest(unittest.TestCase):

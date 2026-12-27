@@ -1,3 +1,4 @@
+import dataclasses
 import unittest
 
 from brigade.errors import BrigadeError
@@ -54,12 +55,7 @@ class LintRecipeTest(unittest.TestCase):
             (
                 "a step of an unknown kind",
                 create_recipe([{"kind": "shell", "line": "make"}]),
-                [
-                    (
-                        "schema: steps[0].kind is 'shell', not one of collect, command, gate, judge, output, order,"
-                        " corpus, op"
-                    )
-                ],
+                ["schema: steps[0].kind is 'shell', not one of collect, command, gate, judge, output"],
             ),
             (
                 "a command line in a string",
@@ -67,9 +63,19 @@ class LintRecipeTest(unittest.TestCase):
                 ["schema: steps[0]: argv is a string, not a list"],
             ),
             (
-                "an op brigade does not run",
-                create_recipe([{"kind": "op", "op": "deploy"}]),
-                ["schema: steps[0]: op is 'deploy', not one of worktree, commit, pull-request, merge"],
+                "a step of kind order",
+                create_recipe([{"kind": "order", "recipe": "cleanup"}]),
+                ["schema: steps[0].kind is 'order', not one of collect, command, gate, judge, output"],
+            ),
+            (
+                "a step of kind corpus",
+                create_recipe([{"kind": "corpus", "entity": "RESULT"}]),
+                ["schema: steps[0].kind is 'corpus', not one of collect, command, gate, judge, output"],
+            ),
+            (
+                "a step of kind op",
+                create_recipe([{"kind": "op", "op": "commit"}]),
+                ["schema: steps[0].kind is 'op', not one of collect, command, gate, judge, output"],
             ),
             (
                 "an on_fail outside park, skip, stop and retry:N",
@@ -140,6 +146,28 @@ class LintRecipeTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(findings, [finding])
 
+    def test_should_refuse_a_name_whose_file_cannot_be_read(self):
+        # Arrange
+        def refuse_to_decode(name: str) -> None:
+            b"\xff".decode("utf-8")
+
+        resolvers = dataclasses.replace(RESOLVERS, resolve_procedure=refuse_to_decode)
+        step = {"kind": "judge", "slot": "review", "procedure": "review-pr", "answer": "REPORT"}
+
+        # Act
+        findings = lint_recipe(create_recipe([step]), resolvers)
+
+        # Assert
+        self.assertEqual(
+            findings,
+            [
+                (
+                    "steps[0]: review-pr cannot be read: "
+                    "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+                )
+            ],
+        )
+
     def test_should_refuse_a_param_the_recipe_does_not_declare(self):
         # Arrange
         recipe = create_recipe([{"kind": "collect", "collector": "pull-request", "parameters": {"task": "{task}"}}])
@@ -164,6 +192,11 @@ class LintRecipeTest(unittest.TestCase):
                     [{"kind": "judge", "slot": "review", "procedure": "review-pr", "answer": "R", "model": "opus"}]
                 ),
                 "steps[0]: the key model names a client or a model, which a recipe never sets",
+            ),
+            (
+                "a client key of a step that is no text",
+                create_recipe([{"kind": "command", "argv": ["make"], "client": 3}]),
+                "steps[0]: the key client names a client or a model, which a recipe never sets",
             ),
         )
         for title, recipe, finding in rows:

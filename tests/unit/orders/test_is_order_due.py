@@ -82,6 +82,26 @@ class IsOrderDueTest(unittest.TestCase):
         # Assert
         self.assertFalse(due)
 
+    def test_should_keep_due_an_order_parked_for_its_recipe_while_it_is_active(self):
+        # Arrange
+        rows = [("active", True), ("paused", False), ("archived", False)]
+        for status, expected in rows:
+            with self.subTest(status=status):
+                order = OrderFacts(
+                    name="nightly",
+                    every="30m",
+                    status=status,
+                    last_started=TEN_MINUTES_AGO,
+                    parked=True,
+                    awaits_recipe=True,
+                )
+
+                # Act
+                due = is_order_due(order, NOW)
+
+                # Assert
+                self.assertEqual(due, expected)
+
     def test_should_refuse_a_schedule_it_cannot_read_naming_the_order(self):
         # Arrange
         order = OrderFacts(name="nightly", every="weekly", status="active", last_started=AN_HOUR_AGO, parked=False)

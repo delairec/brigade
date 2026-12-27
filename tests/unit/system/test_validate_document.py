@@ -1,4 +1,5 @@
 import unittest
+from datetime import date
 
 from brigade.system.validate_document import DocumentInvalid, Field, validate_document
 
@@ -58,6 +59,18 @@ class ValidateDocumentWhenTheDocumentDepartsFromItsShapeTest(unittest.TestCase):
                     "content": "",
                 },
                 "steps is a string, not an integer",
+            ),
+            (
+                "a value of a kind JSON does not hold",
+                {
+                    "schema_version": 1,
+                    "outcome": date(2026, 10, 19),
+                    "steps": 1,
+                    "argv": ["claude"],
+                    "usage": None,
+                    "content": "",
+                },
+                "outcome is a date, not a string",
             ),
             (
                 "a boolean for an integer",

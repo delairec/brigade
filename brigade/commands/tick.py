@@ -13,6 +13,7 @@ from brigade.collecting.read_stale_branches import read_stale_branches
 from brigade.command import Argument, Command, ExclusiveArguments
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
+from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._equip_registered_collector import equip_registered_collector
 from brigade.commands._launch_branch_rebase import launch_branch_rebase
 from brigade.commands._list_branch_check_runs import list_branch_check_runs
@@ -20,7 +21,7 @@ from brigade.commands._read_cli_login import read_cli_login
 from brigade.commands._read_forge_environment import FORGE_KIND, ForgeSlot, read_forge_environment
 from brigade.commands._remember_forge_logins import remember_forge_logins
 from brigade.commands._repair_red_head import repair_red_head
-from brigade.commands.order_run import resolve_order
+from brigade.commands._resolve_order import resolve_order
 from brigade.commands.run_start import run
 from brigade.corpus.prepare_project_tree import prepare_project_tree
 from brigade.corpus.read_entities import Entity
@@ -36,6 +37,7 @@ from brigade.ledger.format_instant import format_instant
 from brigade.ledger.milestone_closed import MilestoneClosed
 from brigade.ledger.milestone_pr_described import MilestonePrDescribed
 from brigade.ledger.milestone_reported import MilestoneReported
+from brigade.ledger.order_parked import OrderParked
 from brigade.ledger.pr_merged import PrMerged
 from brigade.ledger.task_parked import TaskParked
 from brigade.ledger.task_preflighted import TaskPreflighted
@@ -50,10 +52,15 @@ from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
 from brigade.orders.convert_order import Order
 from brigade.orders.detach_order_run import detach_order_run
+from brigade.orders.dismiss_recipe_signals import dismiss_recipe_signals
+from brigade.orders.park_order import park_order
+from brigade.orders.read_order import read_order
 from brigade.orders.start_order_run import start_order_run
 from brigade.orders.stop_order_run import stop_order_run
 from brigade.preflights.read_preflight_file import read_preflight_file
 from brigade.preflights.run_preflight import BUILT_IN_PREFLIGHTS, PreflightOutcome, PreflightRun, run_preflight
+from brigade.recipes.find_recipe_refusal import find_recipe_refusal
+from brigade.recipes.require_playable_recipe import require_playable_recipe
 from brigade.registry.find_project import find_project
 from brigade.registry.find_project_at import find_project_at
 from brigade.registry.is_on_a_forge import is_on_a_forge
@@ -107,6 +114,7 @@ from brigade.tick.actions import (
     MergeTaskBranch,
     NameMergeCommand,
     OpenMergeWorktree,
+    ParkOrder,
     ParkTask,
     PauseWave,
     RebaseMilestone,
@@ -468,8 +476,20 @@ def _launch_study(runtime: Runtime, action: LaunchStudy) -> None:
 
 
 def _launch_order(runtime: Runtime, action: LaunchOrder) -> None:
-    resolved = resolve_order(runtime, action.order)
+    resolved = resolve_order(runtime, read_order(runtime, action.order))
+    require_playable_recipe(resolved.order.recipe, resolved.recipe, equip_recipe_resolvers(resolved.project, runtime))
     _launch_order_run(runtime, resolved.order, resolved.recipe)
+    dismiss_recipe_signals(runtime, action.order)
+
+
+def _park_order(runtime: Runtime, action: ParkOrder) -> None:
+    order = read_order(runtime, action.order)
+    park_order(
+        runtime,
+        OrderParked(
+            project=order.project, kind=order.recipe, order=order.name, run=None, step=None, reason=action.reason
+        ),
+    )
 
 
 def _report_milestone(runtime: Runtime, configuration: Configuration, action: ReportMilestone) -> None:
@@ -865,6 +885,7 @@ def _list_recipe_executors(runtime: Runtime) -> dict:
     return {
         LaunchStudy: lambda action: _launch_study(runtime, action),
         LaunchOrder: lambda action: _launch_order(runtime, action),
+        ParkOrder: lambda action: _park_order(runtime, action),
         StopOrderRun: lambda action: stop_order_run(runtime, action, runtime.signal_process),
     }
 
@@ -953,6 +974,11 @@ def _read_the_forge(runtime: Runtime, configuration: Configuration) -> ForgeRead
     )
 
 
+def _find_order_recipe_refusal(runtime: Runtime, order: Order) -> str | None:
+    resolved = resolve_order(runtime, order)
+    return find_recipe_refusal(resolved.recipe, equip_recipe_resolvers(resolved.project, runtime))
+
+
 def _plan_registered_connectors(runtime: Runtime) -> tuple:
     if not runtime.paths.schema_file.exists():
         return ()
@@ -995,7 +1021,9 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
     )
     outcome = run_cycles(
         Cycles(
-            build_snapshot=lambda: _name_the_blocked_milestone_rebases(build_snapshot(runtime, configuration, forge)),
+            build_snapshot=lambda: _name_the_blocked_milestone_rebases(
+                build_snapshot(runtime, configuration, forge, _find_order_recipe_refusal)
+            ),
             decide=lambda snapshot: _hold_the_stall_signals(
                 stalls,
                 _name_the_merge_commands(merge_commands, decide(snapshot)),
@@ -1106,7 +1134,9 @@ def _list_waves_not_started(snapshot: Snapshot) -> list[dict]:
 
 def _plan_dry(runtime: Runtime) -> dict:
     configuration = read_configuration(runtime, CONFIGURATION_OPTIONAL)
-    snapshot = build_snapshot(runtime, configuration, _read_the_forge(runtime, configuration))
+    snapshot = build_snapshot(
+        runtime, configuration, _read_the_forge(runtime, configuration), _find_order_recipe_refusal
+    )
     list_check_runs_of = functools.cache(lambda forge_name: list_branch_check_runs(runtime, configuration, forge_name))
     actions = decide(snapshot)
     return {

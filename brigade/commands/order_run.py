@@ -1,7 +1,6 @@
 import argparse
 import dataclasses
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -10,19 +9,21 @@ from brigade.collecting.collector_environment import CollectorInputs
 from brigade.command import Argument, Command
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
+from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._equip_study import equip_study
 from brigade.commands._find_study_project import find_study_project
-from brigade.commands._locate_checkout import locate_checkout
 from brigade.commands._locate_preflights import locate_preflights
-from brigade.commands._locate_recipe_places import locate_recipe_places
+from brigade.commands._resolve_order import ResolvedOrder, resolve_order
 from brigade.commands.run_start import run as launch_run
 from brigade.corpus.read_entities import Entity
-from brigade.corpus.read_entity import read_entity
 from brigade.errors import EntityNotDefined
-from brigade.orders.convert_order import Order, convert_order
-from brigade.orders.find_parked_order_run import find_parked_order_run
+from brigade.orders.convert_order import Order
+from brigade.orders.dismiss_recipe_signals import dismiss_recipe_signals
+from brigade.orders.find_parked_order_run import NO_PARKED_RUN, find_parked_order_run
 from brigade.orders.park_order import park_order
+from brigade.orders.read_order import read_order
 from brigade.orders.read_order_run import read_order_run
+from brigade.orders.require_playable_run import require_playable_run
 from brigade.orders.start_order_run import start_order_run
 from brigade.preflights.run_preflight import PreflightOutcome, PreflightRun, run_preflight
 from brigade.recipes.create_collect_performer import create_collect_performer
@@ -32,11 +33,8 @@ from brigade.recipes.create_judge_performer import create_judge_performer
 from brigade.recipes.create_output_performer import create_output_performer
 from brigade.recipes.hand_result import ResultHandoff, hand_result
 from brigade.recipes.keep_result import keep_result
-from brigade.recipes.resolve_recipe import resolve_recipe
+from brigade.recipes.require_playable_recipe import require_playable_recipe
 from brigade.recipes.run_order import DONE, StepPerformer, run_order
-from brigade.registry.find_project import find_project
-from brigade.registry.read_project_field import read_project_field
-from brigade.registry.read_projects import read_projects
 from brigade.registry.require_operational_corpus import require_operational_corpus
 from brigade.runs.create_run_id import create_run_id
 from brigade.runs.run_locations import RUNS_DIRECTORY
@@ -49,23 +47,13 @@ from brigade.studies.run_study import run_study
 from brigade.system.collector_places import locate_collectors
 
 DOCUMENT_SCHEMA_VERSION = 1
-ENTITY_TYPE = "ORDER"
 PARKED_EXIT_CODE = 1
 PARAM_SEPARATOR = "="
 PROJECT_VALUE = "project"
-NO_PROJECT = None
 COLLECTOR_KIND = "collector"
 BEGINNING = date(1970, 1, 1)
 STUDY_KEY = "study"
 REPORTS = (MILESTONE_REPORT, TASK_REPORT)
-
-
-@dataclass(frozen=True)
-class ResolvedOrder:
-    order: Order
-    project_entity: Entity | None
-    project: Path
-    recipe: dict
 
 
 def _render_text(document: dict) -> str:
@@ -79,21 +67,10 @@ def _decide_exit_code(document: dict) -> int:
     return 0 if document["state"] == DONE else PARKED_EXIT_CODE
 
 
-def _find_order_project(order: Order, runtime: Runtime) -> Entity | None:
-    if order.project is None:
-        return NO_PROJECT
-    return find_project(read_projects(runtime), order.project)
-
-
-def _locate_project(project: Entity | None, runtime: Runtime) -> Path:
-    if project is None:
-        return locate_checkout(runtime)
-    return Path(read_project_field(project, "PATH"))
-
-
 def _start_new_run(runtime: Runtime, order: Order, recipe: dict) -> str:
     run_id = create_run_id(runtime.now)
     start_order_run(runtime, order, recipe, run_id)
+    dismiss_recipe_signals(runtime, order.name)
     return run_id
 
 
@@ -145,18 +122,16 @@ def _equip_output(order: Order, project: Entity | None, run_id: str, runtime: Ru
     )
 
 
-def resolve_order(runtime: Runtime, name: str) -> ResolvedOrder:
-    order = convert_order(read_entity(runtime.run_process, runtime.paths.config_root, ENTITY_TYPE, name))
-    project_entity = _find_order_project(order, runtime)
-    project = _locate_project(project_entity, runtime)
-    recipe = resolve_recipe(order.recipe, locate_recipe_places(project, runtime), runtime.run_process).document
-    return ResolvedOrder(order=order, project_entity=project_entity, project=project, recipe=recipe)
-
-
 def _take_run(runtime: Runtime, request: argparse.Namespace, resolved: ResolvedOrder) -> str:
     if request.run_id is not None:
         return request.run_id
-    return find_parked_order_run(runtime, resolved.order) or _start_new_run(runtime, resolved.order, resolved.recipe)
+    resolvers = equip_recipe_resolvers(resolved.project, runtime)
+    parked_run = find_parked_order_run(runtime, resolved.order)
+    if parked_run is NO_PARKED_RUN:
+        require_playable_recipe(resolved.order.recipe, resolved.recipe, resolvers)
+        return _start_new_run(runtime, resolved.order, resolved.recipe)
+    require_playable_run(runtime, resolved.order, parked_run, resolvers)
+    return parked_run
 
 
 def _read_study_of_request(request: argparse.Namespace, runtime: Runtime) -> Study:
@@ -177,7 +152,7 @@ def order_run(request: argparse.Namespace, runtime: Runtime) -> dict:
     if request.name in REPORTS:
         return _run_study_order(request, runtime)
     try:
-        resolved = resolve_order(runtime, request.name)
+        resolved = resolve_order(runtime, read_order(runtime, request.name))
     except EntityNotDefined:
         return _run_study_order(request, runtime)
     order, project_entity, project = resolved.order, resolved.project_entity, resolved.project

@@ -5,10 +5,12 @@ from pathlib import Path
 
 from brigade.corpus.decode_atom import decode_atom
 from brigade.corpus.run_awawa import run_awawa
+from brigade.errors import BrigadeError
 from brigade.preflights.name_preflight_entity import name_preflight_entity
 from brigade.system.run_process import ProcessRecord, ProcessRequest
 
 ENTITY_TYPE = "PREFLIGHT"
+TITLE_FIELD = "TITLE"
 SHOWN = 0
 NOT_SHOWN = 1
 PREFLIGHT_SCHEMA_VERSION = 1
@@ -30,8 +32,11 @@ def _read_steps(fields: list[dict], field_name: str) -> list[dict]:
     ]
 
 
-def _read_title(fields: list[dict]) -> str:
-    return next(_decode(field) for field in fields if field["name"] == "TITLE")
+def _read_title(fields: list[dict], target: str) -> str:
+    title = next((_decode(field) for field in fields if field["name"] == TITLE_FIELD), None)
+    if title is None:
+        raise BrigadeError(f"{target} lacks its {TITLE_FIELD}")
+    return title
 
 
 @dataclass(frozen=True)
@@ -52,7 +57,7 @@ def locate_preflight_entity(
     preflight = {
         "schema_version": PREFLIGHT_SCHEMA_VERSION,
         "name": name,
-        "description": _read_title(fields),
+        "description": _read_title(fields, target),
         "collectors": _read_steps(fields, "COLLECTOR"),
         "checks": _read_steps(fields, "CHECK"),
     }

@@ -585,6 +585,18 @@ class StatusTextTest(unittest.TestCase):
         # Assert
         self.assertEqual(text.splitlines()[-1], "order      nightly of oak, parked at 1-gate: the gate step failed")
 
+    def test_should_say_an_order_parked_without_a_run_waits_on_its_recipe(self):
+        # Arrange
+        waiting = {**PARKED_NIGHTLY, "run": None, "step": None, "reason": "schema: lacks the key steps"}
+
+        # Act
+        text = COMMAND.render_text({**HOME, "studies": [], "orders": [waiting]})
+
+        # Assert
+        self.assertEqual(
+            text.splitlines()[-1], "order      nightly of oak, parked on its recipe: schema: lacks the key steps"
+        )
+
     def test_should_print_one_line_per_scan_holding_new_signals_after_the_inbox(self):
         # Arrange
         document = {

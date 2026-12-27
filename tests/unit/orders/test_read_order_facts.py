@@ -81,6 +81,37 @@ class ReadOrderFactsTest(unittest.TestCase):
             (OrderFacts(name="nightly", every="24h", status="active", last_started=FIRST_START, parked=False),),
         )
 
+    def test_should_read_an_order_parked_without_a_run_as_awaiting_its_recipe(self):
+        # Arrange
+        entries = (
+            LedgerEntry(FIRST_START, OrderStarted(project="shop", kind="usage-report", order="nightly", run="r1")),
+            LedgerEntry(FIRST_START, OrderDone(project="shop", kind="usage-report", order="nightly", run="r1")),
+            LedgerEntry(
+                LATER,
+                OrderParked(
+                    project="shop", kind="usage-report", order="nightly", run=None, step=None, reason="schema: refused"
+                ),
+            ),
+        )
+
+        # Act
+        facts = read_order_facts((NIGHTLY,), entries)
+
+        # Assert
+        self.assertEqual(
+            facts,
+            (
+                OrderFacts(
+                    name="nightly",
+                    every="24h",
+                    status="active",
+                    last_started=FIRST_START,
+                    parked=True,
+                    awaits_recipe=True,
+                ),
+            ),
+        )
+
     def test_should_ignore_the_events_of_a_study_of_the_same_name(self):
         # Arrange
         entries = (

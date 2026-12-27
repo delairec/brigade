@@ -13,6 +13,7 @@ ORDER_EVENTS = (OrderStarted, OrderParked, OrderDone)
 def _describe_order_facts(order: Order, entries: tuple[LedgerEntry, ...]) -> OrderFacts:
     last_started: datetime | None = None
     parked = False
+    awaits_recipe = False
     for entry in entries:
         event = entry.event
         if not isinstance(event, ORDER_EVENTS) or (event.kind, event.order) != (order.recipe, order.name):
@@ -20,7 +21,15 @@ def _describe_order_facts(order: Order, entries: tuple[LedgerEntry, ...]) -> Ord
         if isinstance(event, OrderStarted):
             last_started = entry.instant
         parked = isinstance(event, OrderParked)
-    return OrderFacts(name=order.name, every=order.every, status=order.status, last_started=last_started, parked=parked)
+        awaits_recipe = event.run is None
+    return OrderFacts(
+        name=order.name,
+        every=order.every,
+        status=order.status,
+        last_started=last_started,
+        parked=parked,
+        awaits_recipe=awaits_recipe,
+    )
 
 
 def read_order_facts(orders: tuple[Order, ...], entries: tuple[LedgerEntry, ...]) -> tuple[OrderFacts, ...]:

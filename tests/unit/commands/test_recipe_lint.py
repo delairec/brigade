@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from brigade.commands.recipe_lint import COMMAND, recipe_lint
-from brigade.preflights.run_preflight import BUILT_IN_PREFLIGHTS
 from brigade.system.resolve_plugin import resolve_plugin
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
@@ -86,7 +85,10 @@ class RecipeLintTest(unittest.TestCase):
         self.assertEqual(
             document["findings"],
             [
-                f"steps[1]: no preflight release-readiness: no release-readiness.toml in {BUILT_IN_PREFLIGHTS}",
+                (
+                    "steps[1]: no preflight release-readiness in the project, in the machine's preflights directory"
+                    " or among the built-ins"
+                ),
                 "steps[2]: no output slack: no brigade-output-slack on PATH",
                 (
                     "steps[3]: no procedure usage-report: not shipped with brigade and no instructions corpus set"
@@ -94,6 +96,28 @@ class RecipeLintTest(unittest.TestCase):
                 ),
             ],
         )
+
+    def test_should_resolve_the_preflight_of_a_gate_where_its_run_does(self):
+        # Arrange
+        quiet = 'schema_version = 1\nname = "quiet"\ndescription = "no check"\ncollectors = []\nchecks = []\n'
+        for place, directory in (
+            ("the project", self.recipes.parent / "preflights"),
+            ("the machine", self.paths.config_root / "preflights"),
+        ):
+            with self.subTest(place):
+                directory.mkdir(parents=True)
+                (directory / "quiet.toml").write_text(quiet, encoding="utf-8")
+                (self.recipes / "gated.toml").write_text(
+                    'schema_version = 1\nname = "gated"\ndescription = "gated"\nparams = []\nmax_wall = 5\n'
+                    '[[steps]]\nkind = "gate"\npreflight = "quiet"\n'
+                )
+
+                # Act
+                document = recipe_lint(argparse.Namespace(name="gated"), self.runtime)
+
+                # Assert
+                self.assertEqual(document["findings"], [])
+                (directory / "quiet.toml").unlink()
 
     def test_should_refuse_a_command_step_running_the_binary_of_the_configured_client(self):
         # Arrange

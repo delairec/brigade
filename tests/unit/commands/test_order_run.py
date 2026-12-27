@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import dataclasses
 import functools
 import json
 import tempfile
@@ -18,6 +19,7 @@ from brigade.ledger.order_started import OrderStarted
 from brigade.ledger.read_ledger import read_ledger
 from brigade.ledger.step_done import StepDone
 from brigade.orders.convert_order import Order
+from brigade.orders.park_order import park_order
 from brigade.orders.start_order_run import start_order_run
 from brigade.system.resolve_plugin import resolve_plugin
 from tests.unit.commands.command_runtime import create_machine_double, write_operational_corpus
@@ -79,7 +81,15 @@ COLLECTED = (
 )
 JUDGED = (
     'schema_version = 1\nname = "judged"\ndescription = "a judged triage"\nparams = []\nmax_wall = 30\n'
-    '[[steps]]\nkind = "judge"\nslot = "judging"\nprocedure = "triage"\nanswer = "ANSWER"\n'
+    '[[steps]]\nkind = "judge"\nslot = "report"\nprocedure = "pr-usage-report"\nanswer = "ANSWER"\n'
+)
+DEPLOY = (
+    'schema_version = 1\nname = "deploy"\ndescription = "a step no order runs"\nparams = []\nmax_wall = 30\n'
+    '[[steps]]\nkind = "op"\nop = "merge"\n'
+)
+UNDECLARED = (
+    'schema_version = 1\nname = "undeclared"\ndescription = "a param no order fills"\nparams = []\nmax_wall = 30\n'
+    '[[steps]]\nkind = "command"\nargv = ["make", "{foo}"]\n'
 )
 KEPT = (
     'schema_version = 1\nname = "kept"\ndescription = "the open issues, kept"\nparams = []\nmax_wall = 30\n'
@@ -147,7 +157,9 @@ class OrderRunTest(unittest.TestCase):
         (self.paths.config_root / "recipes" / "gated.toml").write_text(GATED, encoding="utf-8")
         (self.paths.config_root / "recipes" / "collected.toml").write_text(COLLECTED, encoding="utf-8")
         (self.paths.config_root / "recipes" / "judged.toml").write_text(JUDGED, encoding="utf-8")
+        (self.paths.config_root / "recipes" / "deploy.toml").write_text(DEPLOY, encoding="utf-8")
         (self.paths.config_root / "recipes" / "kept.toml").write_text(KEPT, encoding="utf-8")
+        (self.paths.config_root / "recipes" / "undeclared.toml").write_text(UNDECLARED, encoding="utf-8")
         (self.paths.config_root / "preflights").mkdir()
         (self.paths.config_root / "preflights" / "quiet.toml").write_text(QUIET, encoding="utf-8")
         self.shop = root / "shop"
@@ -166,6 +178,8 @@ class OrderRunTest(unittest.TestCase):
                 ("awawa", "show", "@ORDER.gated", "--json", config): GATED_ORDER,
                 ("awawa", "show", "@ORDER.collected", "--json", config): create_order_answer("collected"),
                 ("awawa", "show", "@ORDER.judged", "--json", config): create_order_answer("judged"),
+                ("awawa", "show", "@ORDER.deploy", "--json", config): create_order_answer("deploy"),
+                ("awawa", "show", "@ORDER.undeclared", "--json", config): create_order_answer("undeclared"),
                 ("awawa", "show", "@ORDER.kept", "--json", config): KEPT_ORDER,
                 (str(collector),): ProcessAnswer(stdout=json.dumps(OPEN_ISSUES)),
             }
@@ -281,6 +295,106 @@ class OrderRunTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(select_argvs_run_in(self.runner.requests, str(self.shop)), [("make", "summary", "shop")])
+
+    def test_should_dismiss_the_signal_of_a_refused_recipe_once_a_run_starts_on_its_correction(self):
+        # Arrange
+        park_order(
+            self.runtime,
+            OrderParked(
+                project="shop", kind="usage-report", order="nightly", run=None, step=None, reason="schema: refused"
+            ),
+        )
+
+        # Act
+        order_run(argparse.Namespace(name="nightly", run_id=None), self.runtime)
+
+        # Assert
+        (signal,) = read_inbox(self.paths.state_root, FIXED_NOW)
+        self.assertEqual(signal.status, "dismissed")
+
+    def test_should_refuse_a_new_run_of_a_recipe_the_lint_refuses_and_record_nothing(self):
+        # Act
+        with self.assertRaises(BrigadeError) as refusal:
+            order_run(argparse.Namespace(name="deploy", run_id=None), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            str(refusal.exception),
+            "brigade recipe lint refuses the recipe deploy: "
+            "schema: steps[0].kind is 'op', not one of collect, command, gate, judge, output",
+        )
+        self.assertEqual(read_ledger(self.paths.state_root).entries, ())
+
+    def test_should_refuse_a_new_run_of_a_recipe_naming_a_param_it_does_not_declare(self):
+        # Act
+        with self.assertRaises(BrigadeError) as refusal:
+            order_run(argparse.Namespace(name="undeclared", run_id=None), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            str(refusal.exception),
+            "brigade recipe lint refuses the recipe undeclared: steps[0]: {foo} names no param of the recipe",
+        )
+        self.assertEqual(read_ledger(self.paths.state_root).entries, ())
+
+    def test_should_refuse_a_parked_run_whose_own_recipe_names_a_param_it_does_not_declare(self):
+        # Arrange
+        recorded = tomllib.loads(USAGE_REPORT)
+        recorded["steps"][1]["argv"] = ["make", "{foo}"]
+        self._park_after_its_first_step(recorded)
+
+        # Act
+        with self.assertRaises(BrigadeError) as refusal:
+            order_run(argparse.Namespace(name="nightly", run_id=None), self.runtime)
+
+        # Assert
+        self.assertIn(" holds it: steps[1]: {foo} names no param of the recipe;", str(refusal.exception))
+
+    def test_should_park_at_its_step_the_run_its_launcher_checked_when_a_name_resolves_no_more(self):
+        # Arrange
+        order = dataclasses.replace(NIGHTLY_ORDER, name="collected", recipe="collected", params=())
+        start_order_run(self.runtime, order, tomllib.loads(COLLECTED), "20261019T085500Z-cccccc")
+        (self.shop / ".brigade" / "collectors" / "open-issues").unlink()
+
+        # Act
+        document = order_run(argparse.Namespace(name="collected", run_id="20261019T085500Z-cccccc"), self.runtime)
+
+        # Assert
+        self.assertEqual(document["state"], "parked")
+        self.assertEqual(document["step"], "1-collect")
+
+    def test_should_refuse_a_parked_run_whose_own_recipe_the_lint_refuses_and_record_nothing(self):
+        # Arrange
+        recorded = tomllib.loads(USAGE_REPORT)
+        recorded["steps"][1] = {"kind": "op", "op": "merge"}
+        self._park_after_its_first_step(recorded)
+        events_of_the_parked_run = 3
+
+        # Act
+        with self.assertRaises(BrigadeError) as refusal:
+            order_run(argparse.Namespace(name="nightly", run_id=None), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            str(refusal.exception),
+            "brigade recipe lint refuses the recipe usage-report, as run 20261018T090000Z-aaaaaa of @ORDER.nightly"
+            " holds it: schema: steps[1].kind is 'op', not one of collect, command, gate, judge, output;"
+            " run brigade order cancel nightly, then brigade order new usage-report",
+        )
+        self.assertEqual(len(read_ledger(self.paths.state_root).entries), events_of_the_parked_run)
+
+    def test_should_resume_a_run_whose_own_recipe_is_accepted_while_the_recipe_of_today_is_refused(self):
+        # Arrange
+        self._park_after_its_first_step(tomllib.loads(USAGE_REPORT))
+        (self.paths.config_root / "recipes" / "usage-report.toml").write_text(
+            DEPLOY.replace("deploy", "usage-report"), encoding="utf-8"
+        )
+
+        # Act
+        document = order_run(argparse.Namespace(name="nightly", run_id=None), self.runtime)
+
+        # Assert
+        self.assertEqual(document, {"schema_version": 1, "order": "nightly", "run": PARKED_RUN, "state": "done"})
 
     def test_should_start_a_new_run_when_a_study_of_the_same_name_parked(self):
         # Arrange
