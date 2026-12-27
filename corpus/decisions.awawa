@@ -2692,8 +2692,7 @@ DECISION PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle
 		+ "printed"
 		REF @TASK.B10
 	DESC "ruled on 2026-12-27: an active DECISION that holds no TITLE stands in the context under"
-		+ "its entity name; @TASK.B318 delivers it, and brigade plan context refuses such a"
-		+ "decision until then"
+		+ "its entity name, delivered by @TASK.B318"
 		REF @TASK.B318
 	REJECTED "listing a TASK without a title: the planner would cut a request against an entity it"
 		+ "cannot place, and the other checks of the control mode already refuse, naming it, what"
@@ -9727,3 +9726,19 @@ DECISION ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsK
 	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
 		+ "que team on devrait la renommer Agents, le reste ok »; « le reste » held the comparison"
 		+ "from 10 delivered tasks, stated to them"
+
+DECISION TheStatusADecisionLeavesOutIsTheDefaultAwawaResolvesForItsType
+	TITLE "the status a DECISION of a project leaves out is the DEFAULT awawa context --with-schema"
+		+ "resolves for its type, and active when it resolves none"
+	STATUS active
+	DESC "brigade plan context reads it once, on the first DECISION that writes no STATUS, and"
+		+ "reads nothing more on a corpus whose decisions all write theirs"
+	DESC "awawa resolves the field over the schema of the type, the schema * and each FIELDSET"
+		+ "included; a STATUS the type declares again without DEFAULT hides the DEFAULT of *, and"
+		+ "the decision is in force"
+	DESC "binds @TASK.B318"
+		REF @TASK.B318
+	REJECTED "reading the DEFAULT from awawa show of SCHEMA DECISION, then of SCHEMA *: a second"
+		+ "resolution of the schema beside that of awawa, blind to a STATUS a FIELDSET brings"
+	SOURCE "the build run of @TASK.B318 of 2026-12-27, on awawa 2.7.0"
+		REF @TASK.B318

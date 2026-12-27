@@ -52,7 +52,7 @@ TASK_B7 = {
 TASK_SCHEMA = {"fields": [{"name": "FIELD", "atoms": ["TITLE", "string"]}, {"name": "DESC", "atoms": ['"a task"']}]}
 
 
-class AssemblePlanContextTest(unittest.TestCase):
+class AssemblePlanContextTestCase(unittest.TestCase):
     def setUp(self):
         self.documents = {
             (ROOT, ("status",)): STATUS,
@@ -75,6 +75,8 @@ class AssemblePlanContextTest(unittest.TestCase):
         self.schemas[(ROOT, "TASK")] = "SCHEMA TASK\n"
         self.documents[(ROOT, ("show", "TASK"))] = schema
 
+
+class AssemblePlanContextTest(AssemblePlanContextTestCase):
     def test_should_assemble_what_a_planning_run_needs_to_know_of_the_corpus(self):
         # Arrange
         self.documents[(ROOT, ("show", "@TASK.B2"))] = TASK_B2
@@ -137,16 +139,23 @@ class AssemblePlanContextTest(unittest.TestCase):
         self.assertEqual(context["missing"], [{"type": "TASK"}, {"type": "MILESTONE"}])
 
     def test_should_refuse_an_open_task_without_a_title(self):
-        # Arrange
-        self.documents[(ROOT, ("show", "@TASK.B2"))] = {"type": "TASK", "name": "B2", "status": "todo", "fields": []}
-        self.script_task_schema(TASK_SCHEMA)
+        for status in ["draft", "todo"]:
+            with self.subTest(status=status):
+                # Arrange
+                self.documents[(ROOT, ("show", "@TASK.B2"))] = {
+                    "type": "TASK",
+                    "name": "B2",
+                    "status": status,
+                    "fields": [],
+                }
+                self.script_task_schema(TASK_SCHEMA)
 
-        # Act
-        with self.assertRaises(BrigadeError) as refusal:
-            self.assemble()
+                # Act
+                with self.assertRaises(BrigadeError) as refusal:
+                    self.assemble()
 
-        # Assert
-        self.assertEqual(str(refusal.exception), "@TASK.B2 holds no TITLE")
+                # Assert
+                self.assertEqual(str(refusal.exception), "@TASK.B2 holds no TITLE")
 
     def test_should_count_the_schemas_among_the_types_of_the_corpus(self):
         # Arrange
@@ -211,7 +220,7 @@ class AssemblePlanContextTest(unittest.TestCase):
             },
         )
 
-    def test_should_refuse_an_active_decision_without_a_title(self):
+    def test_should_show_an_active_decision_without_a_title_by_its_entity_name(self):
         # Arrange
         self.documents[(ROOT, ("show", "@DECISION.D1"))] = {
             "type": "DECISION",
@@ -223,11 +232,33 @@ class AssemblePlanContextTest(unittest.TestCase):
         self.script_task_schema(TASK_SCHEMA)
 
         # Act
-        with self.assertRaises(BrigadeError) as refusal:
-            self.assemble()
+        context = self.assemble()
 
         # Assert
-        self.assertEqual(str(refusal.exception), "@DECISION.D1 holds no TITLE")
+        self.assertEqual(context["decisions"], [{"name": "D1", "title": "D1"}])
+
+    def test_should_hold_no_active_milestone_among_the_decisions(self):
+        # Arrange
+        self.documents[(ROOT, ("status",))] = {
+            "types": [],
+            "entities": [
+                {"type": "DECISION", "name": "D1", "target": "@DECISION.D1"},
+                {"type": "MILESTONE", "name": "M1", "target": "@MILESTONE.M1"},
+            ],
+        }
+        self.documents[(ROOT, ("show", "@MILESTONE.M1"))] = {
+            "type": "MILESTONE",
+            "name": "M1",
+            "status": "active",
+            "fields": [{"name": "TITLE", "atoms": ['"the first release"'], "fields": []}],
+        }
+        self.script_task_schema(TASK_SCHEMA)
+
+        # Act
+        context = self.assemble()
+
+        # Assert
+        self.assertEqual(context["decisions"], [{"name": "D1", "title": "one store"}])
 
     def test_should_keep_in_a_title_the_backslash_awawa_keeps(self):
         # Arrange
@@ -242,3 +273,99 @@ class AssemblePlanContextTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(context["tasks"], [{"name": "B2", "status": "draft", "title": r"the \.awawa parser"}])
+
+
+class AssemblePlanContextOfDecisionsWithoutStatusTest(AssemblePlanContextTestCase):
+    def setUp(self):
+        super().setUp()
+        self.documents = {
+            (ROOT, ("status",)): {
+                "types": [{"type": "DECISION", "total": 3, "counts": {"active": 0, "archived": 1}}],
+                "entities": [
+                    {"type": "DECISION", "name": "CartInMemory", "target": "@DECISION.CartInMemory"},
+                    {"type": "DECISION", "name": "CartInAFile", "target": "@DECISION.CartInAFile"},
+                    {"type": "DECISION", "name": "OneCurrency", "target": "@DECISION.OneCurrency"},
+                ],
+            },
+            (ROOT, ("show", "@DECISION.CartInMemory")): {
+                "type": "DECISION",
+                "name": "CartInMemory",
+                "status": None,
+                "fields": [],
+            },
+            (ROOT, ("show", "@DECISION.CartInAFile")): {
+                "type": "DECISION",
+                "name": "CartInAFile",
+                "status": "archived",
+                "fields": [],
+            },
+            (ROOT, ("show", "@DECISION.OneCurrency")): {
+                "type": "DECISION",
+                "name": "OneCurrency",
+                "status": None,
+                "fields": [],
+            },
+        }
+        self.script_task_schema(TASK_SCHEMA)
+
+    def script_resolved_schemas(self, resolved: dict) -> None:
+        arguments = ("context", "@DECISION.CartInMemory", "--depth", "0", "--with-schema")
+        self.documents[(ROOT, arguments)] = {"resolved": resolved}
+
+    def test_should_hold_every_decision_whose_status_left_out_means_in_force(self):
+        for schema, resolved in [
+            (
+                "active by default on DECISION",
+                {"DECISION": {"fields": [{"name": "STATUS", "from": None, "default": "active"}]}},
+            ),
+            (
+                "active by default on every type",
+                {
+                    "DECISION": {
+                        "fields": [
+                            {"name": "RANK", "from": None, "default": "1"},
+                            {"name": "STATUS", "from": "*", "default": "active"},
+                        ]
+                    }
+                },
+            ),
+            ("no default", {"DECISION": {"fields": [{"name": "STATUS", "from": None, "default": None}]}}),
+            ("no status", {"DECISION": {"fields": [{"name": "RANK", "from": None, "default": "1"}]}}),
+            ("no schema of a decision", {}),
+        ]:
+            with self.subTest(schema=schema):
+                # Arrange
+                self.script_resolved_schemas(resolved)
+
+                # Act
+                context = self.assemble()
+
+                # Assert
+                self.assertEqual(
+                    context["decisions"],
+                    [
+                        {"name": "CartInMemory", "title": "CartInMemory"},
+                        {"name": "OneCurrency", "title": "OneCurrency"},
+                    ],
+                )
+
+    def test_should_leave_out_a_decision_whose_status_left_out_means_another_than_active(self):
+        for schema, resolved in [
+            (
+                "archived by default on DECISION",
+                {"DECISION": {"fields": [{"name": "STATUS", "from": None, "default": "archived"}]}},
+            ),
+            (
+                "archived by default on every type",
+                {"DECISION": {"fields": [{"name": "STATUS", "from": "*", "default": "archived"}]}},
+            ),
+        ]:
+            with self.subTest(schema=schema):
+                # Arrange
+                self.script_resolved_schemas(resolved)
+
+                # Act
+                context = self.assemble()
+
+                # Assert
+                self.assertEqual(context["decisions"], [])
