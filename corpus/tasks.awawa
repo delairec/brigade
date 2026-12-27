@@ -24511,6 +24511,8 @@ TASK B342
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
+	CORRECTS 156
+	CORRECTS 420
 	DESC "delivers what @DECISION.ARateLimitOfAnyRunPausesEveryRunningWaveUntilItsReset and"
 		+ "@DECISION.AFailedPreflightWavePausesTheWaveOnTheForgeAccount gained on 2026-12-27; it"
 		+ "names no milestone, as the other fixes of the tick"
