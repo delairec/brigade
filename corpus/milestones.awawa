@@ -199,21 +199,41 @@ MILESTONE M15
 	STATUS planned
 	AFTER @MILESTONE.M8
 	AFTER @MILESTONE.M20
+	AFTER @MILESTONE.M16
 	DESC "post-MVP: every setting of brigade is read and changed through a command, no file edited"
 		+ "by hand"
 	DESC "split out of the milestone post-mvp, ADD0, by"
 		+ "@DECISION.ThePostMvpMilestoneAdd0IsSplitIntoFourMilestonesByThemeAndATaskOfNoThemeNamesNoMilestone"
 		REF @DECISION.ThePostMvpMilestoneAdd0IsSplitIntoFourMilestonesByThemeAndATaskOfNoThemeNamesNoMilestone
+	DESC "set active only once a second real project is run through brigade, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules"
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	DESC "holds the advanced settings of the dashboard; the basic ones are @MILESTONE.M21's"
+		REF @MILESTONE.M21
+	SOURCE "the user's rulings of 2026-12-26 on the audit of 2026-12-26: on the order of the work,"
+		+ "« 2) ok pour b »; on the basic settings in the milestone Daily comfort and the advanced"
+		+ "ones in M15, « 2) ok »"
 
 MILESTONE M16
 	TITLE "Maintenance"
 	STATUS planned
 	AFTER @MILESTONE.M8
 	AFTER @MILESTONE.M20
+	AFTER @MILESTONE.M21
 	DESC "post-MVP: brigade installs, upgrades and cleans itself"
 	DESC "split out of the milestone post-mvp, ADD0, by"
 		+ "@DECISION.ThePostMvpMilestoneAdd0IsSplitIntoFourMilestonesByThemeAndATaskOfNoThemeNamesNoMilestone"
 		REF @DECISION.ThePostMvpMilestoneAdd0IsSplitIntoFourMilestonesByThemeAndATaskOfNoThemeNamesNoMilestone
+	DESC "comes after @MILESTONE.M21 and before @MILESTONE.M15 and @MILESTONE.M19, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules"
+		REF @MILESTONE.M21
+		REF @MILESTONE.M15
+		REF @MILESTONE.M19
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	SOURCE "the user's ruling of 2026-12-26 on the order of the work, decision 2 of the audit of"
+		+ "2026-12-26: « 2) ok pour b »"
 
 MILESTONE M17
 	TITLE "Signals handling"
@@ -299,6 +319,7 @@ MILESTONE M19
 	STATUS planned
 	AFTER @MILESTONE.M8
 	AFTER @MILESTONE.M20
+	AFTER @MILESTONE.M16
 	DESC "post-MVP: brigade runs on Linux, on macOS and on Windows, each checked by a CI job that"
 		+ "runs on that platform, as"
 		+ "@DECISION.BrigadeSupportsLinuxMacOsAndWindowsEachCheckedByACiJobOnThatPlatform rules"
@@ -311,6 +332,10 @@ MILESTONE M19
 		+ "@DECISION.WikiPlatformsHoldsTheSupportOfEachFeaturePerPlatformAndIsUpdatedInTheChangeThatMovesIt"
 		+ "rules"
 		REF @DECISION.WikiPlatformsHoldsTheSupportOfEachFeaturePerPlatformAndIsUpdatedInTheChangeThatMovesIt
+	DESC "set active only once a second real project is run through brigade, as"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		+ "rules"
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
 	SOURCE "the user's words of 2026-11-18, answering the question of the session « brigade"
 		+ "platform target … Which platforms does brigade support, recorded as a DECISION and"
 		+ "checked by CI? »: « on va devoir créer une milestone pour ça. En attendant on tient un"
@@ -321,6 +346,8 @@ MILESTONE M19
 	SOURCE "the user's words of 2026-11-18 before it: « faut que ça soit compatible sur toutes les"
 		+ "machines, pas seulement la nôtre, donc il faut éviter le spécifique », and « oui brigade"
 		+ "», the concern being brigade's own and no general rule"
+	SOURCE "the user's ruling of 2026-12-26 on the order of the work, decision 2 of the audit of"
+		+ "2026-12-26: « 2) ok pour b »"
 
 MILESTONE M20
 	TITLE "Vocabulary"
@@ -371,3 +398,48 @@ MILESTONE M20
 	SOURCE "the user's ruling of 2026-11-24 on its place among the planned milestones, on the chain"
 		+ "of its tasks and on its activation, a question of pull request #478 of the brigade"
 		+ "repository presented with a recommendation: « pour tout le reste, on suit la reco »"
+
+MILESTONE M21
+	TITLE "Daily comfort"
+	STATUS planned
+	AFTER @MILESTONE.M17
+	DESC "« Confort quotidien » in the user's words: brigade is comfortable to use every day"
+	DESC "its scope: asking for work from Home; notices when something starts to wait, and what"
+		+ "stopped on a passing cause resumed by brigade alone; the basic settings, the global"
+		+ "pause among them; the small finishes, the contrast of the small texts, the titles of the"
+		+ "tasks and the cancelled waves shown ended"
+	DESC "holds one task, @TASK.B183, which predates the request and which its plan takes in; no"
+		+ "other task of it is drafted by hand: its content is the first real request, clarified by"
+		+ "a session with the user then given to brigade request new, as"
+		+ "@DECISION.ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest"
+		+ "rules, and its tasks are those the plan of that request writes"
+		REF @TASK.B183
+		REF @DECISION.ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest
+	DESC "the advanced settings are @MILESTONE.M15's"
+		REF @MILESTONE.M15
+	DESC "its place, after @MILESTONE.M17 and before @MILESTONE.M16, is ruled by"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		REF @MILESTONE.M17
+		REF @MILESTONE.M16
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	DESC "its pages are drawn in artifact/dashboard-kitchen/index.html, the contract"
+		+ "@DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "names: asking for work in its sections home and requests; the basic settings, the global"
+		+ "pause and the pause of a project in its section settings; the tasks of the plan cite"
+		+ "them through REFERENCE and COVERS"
+		REF @DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
+	SOURCE "the user's ruling of 2026-12-26 on decision 2 of the audit of 2026-12-26: « 2) ok pour"
+		+ "b », the option « correctifs 1 et 2, M20, M17, nouveau jalon « Confort quotidien », M16,"
+		+ "second projet, puis M15 et M19 »"
+	SOURCE "proposals 3, 6 and 11 of the audit of 2026-12-26, asking for work from Home, saying why"
+		+ "a thing stopped, resuming it alone on a passing cause and telling the user, and the"
+		+ "finishes, each placed in the new milestone: « Sur les propositions: tout est ok sauf 2 »"
+	SOURCE "the user's words of 2026-12-26 asking for the settings: « je crois qu'il manque une"
+		+ "page \"paramètres\" qui permettrait de gérer brigade: mettre en pause par exemple et"
+		+ "d'autres commandes utiles. Et la config aussi (ajouter ou changer de provider par"
+		+ "exemple, et tout ce qu'on a rendu configurable, avec peut être un mode \"avancé\" qui"
+		+ "contient tout, et un mode \"basique\" qui contient l'essentiel). », and their ruling on"
+		+ "the basic settings in this milestone and the advanced ones in M15: « 2) ok »"
+	SOURCE "the user's rulings of 2026-12-26 closing the open points: « 3) A », brigade config"
+		+ "moved forward into this milestone; « 4) ça m'a l'air pas mal », the mockup accepted with"
+		+ "the pause of a project in Settings"
