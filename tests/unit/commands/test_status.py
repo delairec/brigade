@@ -483,7 +483,16 @@ class StatusOfTheMachineTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(
-            resumed, [{"wave": "elm_w1", "project": "elm", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800}]
+            resumed,
+            [
+                {
+                    "notice": "20261019T082000Z",
+                    "wave": "elm_w1",
+                    "project": "elm",
+                    "resumed_at": "2026-10-19T08:20:00Z",
+                    "parked_s": 7800,
+                }
+            ],
         )
 
     def test_should_list_due_a_study_parked_by_a_rate_limit_whose_reset_has_passed(self):
@@ -767,16 +776,25 @@ class StatusTextTest(unittest.TestCase):
                     text,
                 )
 
-    def test_should_say_after_the_open_waves_which_wave_resumed_by_itself_and_how_long_it_was_parked(self):
+    def test_should_say_after_the_open_waves_which_waves_resumed_by_themselves_and_the_command_dismissing_it(self):
         # Arrange
-        resumed = {"wave": "elm_w1", "project": "elm", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800}
+        elm_w1 = {
+            "notice": "20261019T082000Z",
+            "wave": "elm_w1",
+            "project": "elm",
+            "resumed_at": "2026-10-19T08:20:00Z",
+            "parked_s": 7800,
+        }
+        oak_w2 = {**elm_w1, "wave": "oak_w2", "project": "oak", "parked_s": 600}
 
         # Act
-        text = COMMAND.render_text({**HOME, "self_resumed_waves": [resumed]})
+        text = COMMAND.render_text({**HOME, "self_resumed_waves": [elm_w1, oak_w2]})
 
         # Assert
         self.assertIn(
             "\nresumed    elm_w1 of elm, by itself at 2026-10-19T08:20:00Z, after 2h10m parked on the forge account"
+            "\nresumed    oak_w2 of oak, by itself at 2026-10-19T08:20:00Z, after 0h10m parked on the forge account"
+            "\ndismiss    brigade notice dismiss 20261019T082000Z"
             "\ninbox ",
             text,
         )

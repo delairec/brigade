@@ -98,8 +98,9 @@ The procedure of each run is the one brigade ships, or the one the key of its sl
 The tick launches no run of a parked or blocked wave.
 
 A wave parked on the forge account resumes by itself once the account answers: there is nothing to run. Home, under
-Needs you, and `brigade status` say which login does not answer, since when and why; for 24 hours after the resume
-they say how long the wave was parked and that it resumed by itself.
+Needs you, and `brigade status` say which login does not answer, since when and why. After the resume they say how long
+the wave was parked and that it resumed by itself, until you dismiss that notice: the button Dismiss of Home, or
+`brigade notice dismiss <notice>`, the command `brigade status` names.
 
 > **Watch out:** a token the forge refuses is never sent again: repair that login (`gh auth login`), then run
 > `brigade wave resume <wave>`, the command the stderr of the tick, Home and `brigade status` give. Sending it again
@@ -347,6 +348,9 @@ dies before it records a `run.finished` does.
   login, and names each on stderr.
 - Once every login answers, it records `wave.resumed` with the reason `forge_account` and `by_tick` for each wave so
   parked, and plans their tasks in the same tick. A wave started afterwards is not parked for what came before.
+- The waves one tick resumes stand in one notice, named after the instant of the resume, `20261227T141500Z`.
+  `brigade notice dismiss <notice>` records `notice.dismissed`, and the notice is shown no more; a later park and its
+  resume make a notice of their own. A notice that is not shown exits 1 naming it.
 - What the last tick found, and how many `forge_account.unavailable` the account has answered since, are held in
   `forge-account.json` at the state root: no clock is compared, so an event dated in the future parks nothing for good.
   `brigade tick --dry-run` reads that file and asks the account nothing.

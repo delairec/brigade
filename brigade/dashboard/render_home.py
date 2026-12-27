@@ -11,15 +11,16 @@ from brigade.dashboard.render_empty_state import render_empty_state
 from brigade.dashboard.render_html_table import render_html_table
 from brigade.dashboard.render_needs_you_row import NeedsYou, render_needs_you_row
 from brigade.dashboard.render_page_head import PageHead, render_page_head
+from brigade.dashboard.render_resume_notice import render_resume_notice
 from brigade.dashboard.render_segment_strip import Segment, render_segment_strip
 from brigade.dashboard.render_stat_tile import StatTile, render_stat_tile
 from brigade.dashboard.render_status_pill import render_status_pill
 from brigade.dashboard.render_verdict import Verdict, VerdictLink, render_verdict
 from brigade.inbox.render_age import render_age
-from brigade.ledger.format_duration import format_duration
 from brigade.orders.describe_parking import describe_parking
 from brigade.system.instant_formats import COMPACT_INSTANT_FORMAT
 from brigade.waves.describe_account_park_document import describe_account_park_document
+from brigade.waves.group_resume_notices import group_resume_notices
 from brigade.waves.unanswered_login import REFUSED
 
 HOME_HEAD = PageHead("Home", "Whether brigade is working, what waits for you, and what it will do next.")
@@ -42,12 +43,12 @@ STALE_MARK = "~"
 NO_COMMAND = ""
 NO_LINK = None
 FORGE_ACCOUNT_REASON = "forge_account"
-MILLISECONDS_PER_SECOND = 1000
 INBOX_LINK = "#inbox"
 NOTHING = "\u2013"
 RUN_ID_SEPARATOR = "-"
 LAST_RUN_FORMAT = "%m-%d %H:%MZ"
 NEEDS_YOU_LEDE = "What stays stopped until you act, most blocking first."
+RESUMED_LEDE = "What waited for the forge account and works again: nothing to do but dismiss it."
 AT_WORK_LEDE = "Open waves and live runs."
 STUDIES_LEDE = "The studies that are due or stopped, and the scans holding new signals."
 NO_LEDE = ""
@@ -405,19 +406,17 @@ def _render_last_day_line(home: HomeDocuments, counts: tuple[LastDayCount, ...])
     return f"<li>{', '.join(_render_last_day_count(home, count) for count in counts)}</li>"
 
 
-def _render_self_resumed_wave(resumed: dict) -> str:
-    parked_for = format_duration(resumed["parked_s"] * MILLISECONDS_PER_SECOND)
-    return (
-        f"<li>{_render_link('waves', resumed['wave'])} was parked on the forge account for {parked_for}"
-        f" and resumed by itself {format_short_instant(resumed['resumed_at'])}</li>"
-    )
+def _render_resume_notices(status: dict) -> str:
+    notices = group_resume_notices(status["self_resumed_waves"])
+    if not notices:
+        return ""
+    rows = "".join(render_resume_notice(waves) for waves in notices)
+    return _render_section("Resumed by itself", RESUMED_LEDE, f'<ul class="needs-you-list">{rows}</ul>')
 
 
 def _render_last_day(home: HomeDocuments) -> str:
     ledger = home.ledger
-    counts_of_the_day = [_render_last_day_line(home, counts) for counts in LAST_DAY_LINES]
-    resumes = [_render_self_resumed_wave(resumed) for resumed in home.status["self_resumed_waves"]]
-    lines = "".join([*counts_of_the_day, *resumes])
+    lines = "".join(_render_last_day_line(home, counts) for counts in LAST_DAY_LINES)
     lede = f"Since {format_short_instant(ledger['since'])}."
     return _render_section("Last 24 hours", lede, f'<ul class="lines">{lines}</ul>')
 
@@ -509,6 +508,7 @@ def render_home(home: HomeDocuments) -> str:
             ),
             _render_tiles(home, needs_you),
             _render_needs_you(status, needs_you),
+            _render_resume_notices(status),
             _render_at_work(status, home.dry_run),
             _render_last_day(home),
             _render_projects(status),

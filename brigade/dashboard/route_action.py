@@ -1,7 +1,17 @@
-from brigade.dashboard.route_command import OPTION_PREFIX, PATH_SEPARATOR, PROJECT_LISTING, WAVE_LISTING, CommandRoute
+from brigade.dashboard.route_command import (
+    HOME_ROUTE,
+    OPTION_PREFIX,
+    PATH_SEPARATOR,
+    PROJECT_LISTING,
+    WAVE_LISTING,
+    CommandRoute,
+    Listing,
+)
 
 PROJECT_ACTIONS = ("pause", "resume")
 WAVE_RESUME = "resume"
+NOTICE_DISMISSAL = ("notices", "dismiss")
+NOTICE_LISTING = Listing(arguments=HOME_ROUTE.arguments, names=(("self_resumed_waves", "notice"),))
 TASKS_SEGMENT = "tasks"
 TASK_REQUEUE = "requeue"
 
@@ -35,4 +45,8 @@ def route_action(target: str) -> CommandRoute | None:
         return _route_project_action(identifier, rest[0])
     if collection == "waves":
         return _route_wave_action(identifier, rest)
+    if (collection, *rest) == NOTICE_DISMISSAL:
+        return CommandRoute(
+            arguments=("notice", "dismiss", "--json", identifier), identifier=identifier, listing=NOTICE_LISTING
+        )
     return None

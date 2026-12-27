@@ -77,13 +77,14 @@ Its seven views:
   command to run once the login is repaired, the proposed patterns of the
   inbox as one row with their count, the scans holding new signals as one row, a pull request of a milestone waiting
   for the user's merge and a parked order, or says nothing needs the user; the stall signals whose task merged since
-  close the list as one faint row. **At work** is a table of the open waves, each with its project, its state as a
+  close the list as one faint row. **Resumed by itself**, shown only while it holds a notice, names the waves a tick
+  resumed once the forge account answered, with how long each was parked; the waves one tick resumed stand in one
+  notice, which its button Dismiss takes off Home and `brigade status` for good. **At work** is a table of the open waves, each with its project, its state as a
   pill, a strip of its tasks by state with how many merged, its live run, and why nothing runs: each queued or parked
   task the next tick does not launch with its cause, read from the `tasks_not_launched` of
   `brigade tick --dry-run --json`; **Last 24 hours** counts the waves
   started and closed, the pull requests opened and merged, the milestones reported with a link to the report of the
-  last one when it falls in the window, the run segments finished and the failed tick actions, then names each wave
-  that was parked on the forge account and resumed by itself, with how long it was parked; **Projects** is a
+  last one when it falls in the window, the run segments finished and the failed tick actions; **Projects** is a
   table of the projects with their state, their forge and its remote, their open waves, the link to their corpus when
   they hold one and their pause or resume button; **Studies**, after it, is a table of the studies, their period, their
   last run, its outcome and what comes next; a parked order is a row of Needs you.
@@ -226,6 +227,7 @@ no project holds one, or no registry exists, it starts none. Stopping `brigade s
 | `/api/inbox/ratify/<pattern>?kind=<kind>` | `brigade inbox ratify <pattern> --kind=<kind>`, the kind optional |
 | `/api/inbox/dismiss/<id>`             | `brigade inbox dismiss <id>`, a signal or a pattern |
 | `/api/inbox/dismiss-all/<pattern>`    | `brigade inbox dismiss --with-repeats <pattern>` |
+| `/api/notices/<notice>/dismiss`       | `brigade notice dismiss <notice>`  |
 | `/api/projects/<project>/pause`       | `brigade project pause <project>`  |
 | `/api/projects/<project>/resume`      | `brigade project resume <project>` |
 | `/api/waves/<id>/resume`              | `brigade wave resume <id>`         |

@@ -630,19 +630,33 @@ class RenderHomeAtWorkTest(unittest.TestCase):
             fragment,
         )
 
-    def test_should_say_in_the_last_24_hours_which_wave_resumed_by_itself_and_how_long_it_was_parked(self):
+    def test_should_hold_one_notice_per_tick_that_resumed_waves_right_after_what_needs_the_user(self):
         # Arrange
-        resumed = {"wave": "oak_w2", "project": "oak", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800}
+        oak_w2 = {
+            "notice": "20261019T082000Z",
+            "wave": "oak_w2",
+            "project": "oak",
+            "resumed_at": "2026-10-19T08:20:00Z",
+            "parked_s": 7800,
+        }
+        elm_w1 = {**oak_w2, "wave": "elm_w1", "project": "elm"}
+        oak_w3 = {**oak_w2, "notice": "20261019T084000Z", "wave": "oak_w3", "resumed_at": "2026-10-19T08:40:00Z"}
 
         # Act
-        fragment = render_home(create_home({"self_resumed_waves": [resumed]}))
+        fragment = render_home(create_home({"self_resumed_waves": [oak_w2, elm_w1, oak_w3]}))
 
         # Assert
-        self.assertIn(
-            '<li><a href="#waves/oak_w2">oak_w2</a> was parked on the forge account for 2h10m'
-            " and resumed by itself 2026-10-19 08:20Z</li></ul></section>",
-            fragment,
-        )
+        section = fragment.partition("<h2>Resumed by itself</h2>")[2].partition("<h2>At work</h2>")[0]
+        self.assertEqual(section.count("<li "), 2)
+        self.assertEqual(section.count('data-post="/api/notices/20261019T082000Z/dismiss"'), 1)
+        self.assertEqual(section.count('data-post="/api/notices/20261019T084000Z/dismiss"'), 1)
+
+    def test_should_hold_no_section_of_resumed_waves_without_a_notice(self):
+        # Act
+        fragment = render_home(HOME)
+
+        # Assert
+        self.assertNotIn("Resumed by itself", fragment)
 
     def test_should_lay_the_projects_in_a_table_with_their_state_their_open_waves_and_their_button(self):
         # Act

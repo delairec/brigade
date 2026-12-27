@@ -9835,3 +9835,26 @@ DECISION AResumeOfTheTickFromTheForgeAccountCarriesByTickInItsEvent
 	SOURCE "the delivery of @TASK.B342, whose SPEC ask Home and brigade status to say the wave"
 		+ "resumed by itself"
 		REF @TASK.B342
+
+DECISION TheNoticeOfAResumeIsNamedAfterItsInstantAndDismissedByAnEventOfTheLedger
+	TITLE "the waves one tick resumes stand in one notice named after the instant of the resume,"
+		+ "and brigade notice dismiss records notice.dismissed with that name"
+	STATUS active
+	DESC "binds @TASK.B342: every resume of one tick carries the instant of that tick, so the name,"
+		+ "20261227T141500Z, holds them all, and a dismissal hides no other resume whatever the"
+		+ "order of the ledger files"
+		REF @TASK.B342
+	DESC "Home shows the notices in a block of their own, Resumed by itself, after Needs you, and"
+		+ "only while there is one"
+	REJECTED "the dismissal held in forge-account.json: that file is what the last tick found,"
+		+ "rewritten by the tick, and a dismissal is an act of the user the ledger records as"
+		+ "inbox.dismissed"
+	REJECTED "every resume up to the dismissal hidden: a resume the page did not show yet would be"
+		+ "dismissed unseen"
+	REJECTED "the notice kept in Last 24 hours: it stays until dismissed, longer than what that"
+		+ "block holds"
+	REJECTED "the group brigade wave for the command: what it dismisses is a notice of several"
+		+ "waves, never a wave"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B342: « au lieu de 24h on peut juste ajouter"
+		+ "un bouton dismiss dessus? »"
+		REF @TASK.B342

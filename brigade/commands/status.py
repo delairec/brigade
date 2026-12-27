@@ -41,6 +41,7 @@ from brigade.tick.record_stall import SIGNAL_KIND as STALL_KIND
 from brigade.waves.describe_account_park_document import describe_account_park_document
 from brigade.waves.describe_last_closed_wave import describe_last_closed_wave
 from brigade.waves.forge_account_record import ForgeAccountRecord
+from brigade.waves.group_resume_notices import group_resume_notices
 from brigade.waves.list_self_resumed_waves import list_self_resumed_waves
 from brigade.waves.list_unanswered_logins import list_unanswered_logins
 from brigade.waves.read_forge_account_record import read_forge_account_record
@@ -242,6 +243,15 @@ def _render_self_resumed_wave(resumed: dict) -> str:
     )
 
 
+def _render_resume_notice(waves: list[dict]) -> str:
+    return "\n".join(
+        [
+            *(_render_self_resumed_wave(wave) for wave in waves),
+            f"dismiss    brigade notice dismiss {waves[0]['notice']}",
+        ]
+    )
+
+
 def _render_quota(quota: dict) -> str:
     usage = ", ".join(f"{measure} {tokens}" for measure, tokens in quota["usage"].items())
     return f"quota      over {quota['window_hours']} hours: {usage}; {quota['runs_without_usage']} runs without usage"
@@ -273,7 +283,7 @@ def _render_text(document: dict) -> str:
                 for project in document["projects"]
             ),
             *(_render_wave(wave) for wave in document["waves"]),
-            *(_render_self_resumed_wave(resumed) for resumed in document["self_resumed_waves"]),
+            *(_render_resume_notice(waves) for waves in group_resume_notices(document["self_resumed_waves"])),
             f"inbox      {document['inbox']['new_signals']} new signals",
             *(_render_scan(scan) for scan in document["inbox"]["scans"]),
             _render_quota(document["quota"]),
@@ -295,7 +305,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "projects": [_describe_project(project) for project in read_projects(runtime)],
         "waves": waves,
-        "self_resumed_waves": list_self_resumed_waves(entries, runtime.now),
+        "self_resumed_waves": list_self_resumed_waves(entries),
         "live_runs": _list_live_runs(runtime),
         "awaiting_merge": _list_awaiting_merge(runtime, entries),
         "inbox": {

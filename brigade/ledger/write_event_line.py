@@ -9,6 +9,7 @@ from brigade.ledger.inbox_dismissed import InboxDismissed
 from brigade.ledger.inbox_recorded import InboxRecorded
 from brigade.ledger.ledger_locations import LEDGER_DIRECTORY
 from brigade.ledger.milestone_created import MilestoneCreated
+from brigade.ledger.notice_dismissed import NoticeDismissed
 from brigade.ledger.order_done import OrderDone
 from brigade.ledger.order_parked import OrderParked
 from brigade.ledger.order_started import OrderStarted
@@ -47,6 +48,7 @@ WrittenEvent = (
     | TaskPreflighted
     | InboxRecorded
     | InboxDismissed
+    | NoticeDismissed
 )
 
 
