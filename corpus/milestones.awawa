@@ -416,12 +416,17 @@ MILESTONE M21
 		+ "stopped on a passing cause resumed by brigade alone; the basic settings, the global"
 		+ "pause among them; the small finishes, the contrast of the small texts, the titles of the"
 		+ "tasks and the cancelled waves shown ended"
-	DESC "holds one task, @TASK.B183, which predates the request and which its plan takes in; no"
-		+ "other task of it is drafted by hand: its content is the first real request, clarified by"
-		+ "a session with the user then given to brigade request new, as"
+	DESC "holds three tasks that predate the request and that its plan takes in: @TASK.B183 and,"
+		+ "moved from @MILESTONE.M22 on 2026-12-27 with the pages Requests and Settings they"
+		+ "complete, @TASK.B324, the life of a request, and @TASK.B326, adding a project; no other"
+		+ "task of it is drafted by hand: its content is the first real request, clarified by a"
+		+ "session with the user then given to brigade request new, as"
 		+ "@DECISION.ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest"
 		+ "rules, and its tasks are those the plan of that request writes"
 		REF @TASK.B183
+		REF @MILESTONE.M22
+		REF @TASK.B324
+		REF @TASK.B326
 		REF @DECISION.ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest
 	DESC "the advanced settings are @MILESTONE.M15's"
 		REF @MILESTONE.M15
@@ -431,10 +436,11 @@ MILESTONE M21
 		REF @MILESTONE.M16
 		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
 	DESC "its pages are drawn in artifact/dashboard-kitchen/index.html, the contract"
-		+ "@DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
-		+ "names: asking for work in its sections home and requests; the basic settings, the global"
-		+ "pause and the pause of a project in its section settings; the tasks of the plan cite"
-		+ "them through REFERENCE and COVERS"
+		+ "@DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "names: asking for work in its sections home and requests; the life of a request in its"
+		+ "sections requests and request; the basic settings, the global pause, the pause of a"
+		+ "project and adding a project in its section settings; the tasks of the plan cite them"
+		+ "through REFERENCE and COVERS"
 		REF @DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
 	DESC "the text of the request field of Home follows PLAN_REVIEW: it promises that the plan"
 		+ "waits for an approval where the project asks for one, and says that work starts without"
@@ -462,13 +468,20 @@ MILESTONE M21
 	SOURCE "the user's rulings of 2026-12-26 closing the open points: « 3) A », brigade config"
 		+ "moved forward into this milestone; « 4) ça m'a l'air pas mal », the mockup accepted with"
 		+ "the pause of a project in Settings"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B324 and @TASK.B326, which complete the pages"
+		+ "Requests and Settings of @MILESTONE.M21, between their move to that milestone, option A,"
+		+ "and their stay in @MILESTONE.M22, option B: « 2) A »"
+		REF @TASK.B324
+		REF @TASK.B326
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
 
 MILESTONE M22
 	TITLE "Dashboard look and pages"
 	STATUS planned
 	AFTER @MILESTONE.M20
 	DESC "the dashboard takes the look and the pages of the mockup"
-		+ "@DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "@DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
 		+ "makes the contract of its tasks"
 		REF @DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
 	DESC "its place, after @MILESTONE.M20 and just before @MILESTONE.M17, which names it in AFTER,"
@@ -496,11 +509,23 @@ MILESTONE M22
 		REF @TASK.B311
 		REF @TASK.B317
 	DESC "holds since 2026-12-27 the pages of detail and the states the mockup gained, @TASK.B319"
-		+ "to @TASK.B326: one run, the past waves and one wave, the past reports and one report,"
-		+ "the result of a study, one task, the life of a request, a page loading and the"
-		+ "connection lost, adding a project"
+		+ "to @TASK.B323 and @TASK.B325: one run, the past waves and one wave, the past reports and"
+		+ "one report, the result of a study, one task, a page loading and the connection lost"
 		REF @TASK.B319
+		REF @TASK.B323
+		REF @TASK.B325
+	DESC "ruled on 2026-12-27: @TASK.B324, the life of a request, and @TASK.B326, adding a project,"
+		+ "drafted with them, are @MILESTONE.M21's, with the pages Requests and Settings they"
+		+ "complete"
+		REF @TASK.B324
 		REF @TASK.B326
+		REF @MILESTONE.M21
+	DESC "ruled on 2026-12-27: @TASK.B321 stays here and does not wait for @TASK.B299 of"
+		+ "@MILESTONE.M16; a past report shows What there was to try, which @TASK.B299 writes, only"
+		+ "when it holds it"
+		REF @TASK.B321
+		REF @TASK.B299
+		REF @MILESTONE.M16
 	DESC "the model its pages show or choose, and the page Agents, are @MILESTONE.M23's: its tasks"
 		+ "deliver none of it"
 		REF @MILESTONE.M23
@@ -513,6 +538,21 @@ MILESTONE M22
 	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
 		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
 		+ "renommer Agents, le reste ok »"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B324 and @TASK.B326, which complete the pages"
+		+ "Requests and Settings of @MILESTONE.M21, between their move to that milestone, option A,"
+		+ "and their stay in @MILESTONE.M22, option B: « 2) A »"
+		REF @TASK.B324
+		REF @TASK.B326
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B321, whose section What there was to try"
+		+ "@TASK.B299 of @MILESTONE.M16 writes, between its stay in @MILESTONE.M22, that section"
+		+ "shown only when the report holds it, option A, and its wait for @TASK.B299 in"
+		+ "@MILESTONE.M16, option B: « 4) A »"
+		REF @TASK.B321
+		REF @TASK.B299
+		REF @MILESTONE.M16
+		REF @MILESTONE.M22
 
 MILESTONE M23
 	TITLE "Model profiles"

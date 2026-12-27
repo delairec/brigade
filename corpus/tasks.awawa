@@ -23395,10 +23395,10 @@ TASK B319
 	AFTER @TASK.B313
 	DESC "takes over the page of one run of today; left to the refinement: what it keeps of its"
 		+ "timeline and its segments"
-	DESC "left to the refinement, a question returned to the user: the button Stop this run changes"
-		+ "something under Behind the scenes, whose pages Runs, History and Corpus"
+	DESC "ruled on 2026-12-27: its button Stop this run is the one exception to the read-only of"
+		+ "Behind the scenes, as"
 		+ "@DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
-		+ "rules read-only"
+		+ "rules"
 		REF @DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
 	DESC "the model it shows, drawn in the section, is @TASK.B338's of @MILESTONE.M23"
 		REF @TASK.B338
@@ -23432,6 +23432,9 @@ TASK B319
 	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
 		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
 		+ "renommer Agents, le reste ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the button Stop this run of the page of one run,"
+		+ "between kept there, the one exception to the read-only of Behind the scenes, option A,"
+		+ "and moved to the page of the task, option B: « 3) A »"
 
 TASK B320
 	TITLE "Past waves lists the waves that ended, the latest first, and each opens on its figures"
@@ -23477,17 +23480,17 @@ TASK B320
 
 TASK B321
 	TITLE "Past reports lists the deliveries merged and the regular studies, and a past report"
-		+ "opens on what there was to try"
+		+ "opens on what there was to try, where it holds it"
 	STATUS draft
 	TYPE feat
 	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "left to the refinement: whether it waits for @TASK.B299, which orders the report it"
-		+ "reads, as @TASK.B316 of @MILESTONE.M16 does"
+	DESC "ruled on 2026-12-27: it stays in @MILESTONE.M22 and does not wait for @TASK.B299 of"
+		+ "@MILESTONE.M16, which writes the section What there was to try of a report"
+		REF @MILESTONE.M22
 		REF @TASK.B299
-		REF @TASK.B316
 		REF @MILESTONE.M16
 	DESC "left to the refinement: Home opens the report of the last delivery under Lately, a page"
 		+ "of @MILESTONE.M21"
@@ -23504,7 +23507,9 @@ TASK B321
 	SPEC "with no delivery, and with no study run, each list says so"
 	SPEC "the page of a past report is titled by the delivery; three facts follow: the tasks"
 		+ "delivered of their total, the time from start to finish, and what was spent"
-	SPEC "What there was to try lists the steps as text, with no box to tick"
+	SPEC "a past report that holds What there was to try lists its steps as text, with no box to"
+		+ "tick"
+	SPEC "a past report that holds none shows no such section"
 	SPEC "What went less well says it in sentences, and What each task changed lists the tasks,"
 		+ "each marked merged"
 	SPEC "a button opens the wave of the report"
@@ -23518,10 +23523,19 @@ TASK B321
 		+ "3:1, in both themes"
 	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
 		+ "reduced"
-	SPEC "tests/unit proves the two lists, each empty, and the page of a past report"
+	SPEC "tests/unit proves the two lists, each empty, and the page of a past report with What"
+		+ "there was to try and without"
 	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
 		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
 		+ "renommer Agents, le reste ok »"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B321, whose section What there was to try"
+		+ "@TASK.B299 of @MILESTONE.M16 writes, between its stay in @MILESTONE.M22, that section"
+		+ "shown only when the report holds it, option A, and its wait for @TASK.B299 in"
+		+ "@MILESTONE.M16, option B: « 4) A »"
+		REF @TASK.B321
+		REF @TASK.B299
+		REF @MILESTONE.M16
+		REF @MILESTONE.M22
 
 TASK B322
 	TITLE "The result of a regular study says what it found, each line opening its finding in the"
@@ -23608,16 +23622,17 @@ TASK B324
 		+ "asked of its plan, and the past requests"
 	STATUS draft
 	TYPE feat
-	MILESTONE @MILESTONE.M22
+	MILESTONE @MILESTONE.M21
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "left to the refinement, a question returned to the user: the page it completes, Requests,"
-		+ "where a request is asked and its plan approved, is @MILESTONE.M21's, whose tasks the"
-		+ "plan of the first real request writes and which comes after @MILESTONE.M22; whether this"
-		+ "task stays here or goes to that plan"
-		REF @MILESTONE.M21
+	DESC "moved from @MILESTONE.M22 to @MILESTONE.M21 on 2026-12-27, with the page Requests it"
+		+ "completes, where a request is asked and its plan approved; it predates the first real"
+		+ "request, whose plan takes it in"
 		REF @MILESTONE.M22
+		REF @MILESTONE.M21
+	DESC "left to the refinement: the task that delivers the page Requests, which the plan of the"
+		+ "first real request writes, is not written yet, and no AFTER names it"
 	DESC "the model proposed for each task of a plan, drawn in the section requests, is"
 		+ "@TASK.B341's of @MILESTONE.M23"
 		REF @TASK.B341
@@ -23662,6 +23677,13 @@ TASK B324
 	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
 		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
 		+ "renommer Agents, le reste ok »"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B324 and @TASK.B326, which complete the pages"
+		+ "Requests and Settings of @MILESTONE.M21, between their move to that milestone, option A,"
+		+ "and their stay in @MILESTONE.M22, option B: « 2) A »"
+		REF @TASK.B324
+		REF @TASK.B326
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
 
 TASK B325
 	TITLE "A page being read says so, and a lost connection keeps the last reading, greyed and"
@@ -23704,16 +23726,17 @@ TASK B326
 		+ "without a corpus gets one by a pull request brigade opens"
 	STATUS draft
 	TYPE feat
-	MILESTONE @MILESTONE.M22
+	MILESTONE @MILESTONE.M21
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "left to the refinement, a question returned to the user: the page it completes, Settings"
-		+ "and its part Projects, is @MILESTONE.M21's, whose tasks the plan of the first real"
-		+ "request writes and which comes after @MILESTONE.M22; whether this task stays here or"
-		+ "goes to that plan"
-		REF @MILESTONE.M21
+	DESC "moved from @MILESTONE.M22 to @MILESTONE.M21 on 2026-12-27, with the page Settings and its"
+		+ "part Projects, which it completes; it predates the first real request, whose plan takes"
+		+ "it in"
 		REF @MILESTONE.M22
+		REF @MILESTONE.M21
+	DESC "left to the refinement: the task that delivers the page Settings, which the plan of the"
+		+ "first real request writes, is not written yet, and no AFTER names it"
 	DESC "left to the refinement:"
 		+ "@DECISION.ProjectAddInitCorpusCommitsTheSchemaAloneOnABranchOfADetachedWorktree has"
 		+ "brigade project add commit the schema on a branch; opening the pull request of that"
@@ -23747,6 +23770,13 @@ TASK B326
 	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
 		+ "que team on devrait la renommer Agents, le reste ok »; « le reste » held the corpus a"
 		+ "project without one gets by a pull request of brigade, stated to them"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B324 and @TASK.B326, which complete the pages"
+		+ "Requests and Settings of @MILESTONE.M21, between their move to that milestone, option A,"
+		+ "and their stay in @MILESTONE.M22, option B: « 2) A »"
+		REF @TASK.B324
+		REF @TASK.B326
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
 
 TASK B327
 	TITLE "config.toml holds the model profiles: each a name bound to a client, a model, an effort"
@@ -23783,7 +23813,8 @@ TASK B327
 
 TASK B328
 	TITLE "A task names a profile in PROFILE, and its build and its corrections run on the client,"
-		+ "the model and the effort of that profile, its review on those of the configuration"
+		+ "the model and the effort of that profile, its review and its rebase on those of the"
+		+ "configuration, unless a key names a profile for the rebase"
 	STATUS draft
 	TYPE feat
 	MILESTONE @MILESTONE.M23
@@ -23793,29 +23824,55 @@ TASK B328
 	DESC "the run half of"
 		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
 		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
-	DESC "left to the refinement, a question returned to the user: whether a rebase run of the task"
-		+ "is one of its corrections, the ruling naming the build and the corrections"
+	DESC "ruled on 2026-12-27: a rebase run of the task is none of its corrections; it runs on the"
+		+ "configuration, or on the profile one key names for the rebase of every task"
+	DESC "the key is named as [slot_clients] and [procedures] are, a table of its own keyed by the"
+		+ "slot, taking the slot rebase alone as [procedures] takes build: a name of the session,"
+		+ "the user having ruled the field and not its name; rebase_profile, the key the mockup"
+		+ "writes, is a name of the mockup alone"
+	DESC "left to the refinement: whether the key holds too for the rebase run of a milestone"
+		+ "branch, which is of no task"
+	DESC "its field on the page Agents is @TASK.B335's, and the hold of a rebase whose key names an"
+		+ "unknown profile @TASK.B329's"
+		REF @TASK.B335
+		REF @TASK.B329
 	SPEC "the TASK schema brigade ships declares a field PROFILE, optional, holding one name"
 	SPEC "a launch of the build slot or of the remediate slot for a task naming a profile runs on"
 		+ "the client of that profile, with its model and its effort, whatever [slot_clients], the"
 		+ "CLIENT of the project and the reasoning of the role say"
 	SPEC "the review of that task runs as the configuration says without the profile, and so does"
 		+ "every launch that is neither its build nor a correction"
+	SPEC "a launch of the rebase slot for a task runs as the configuration says without a profile,"
+		+ "whatever the PROFILE of the task"
+	SPEC "config.toml holds a table [slot_profiles] taking one key, rebase, which names a profile;"
+		+ "absent, the default, it names none"
+	SPEC "where [slot_profiles] names a profile for rebase, every launch of the rebase slot for a"
+		+ "task runs on the client of that profile, with its model and its effort, whatever the"
+		+ "PROFILE of the task, [slot_clients], the CLIENT of the project and the reasoning of the"
+		+ "role say"
+	SPEC "a key of [slot_profiles] other than rebase, and a value that is no string, stop the"
+		+ "reading of config.toml, the message naming the key"
+	SPEC "the wiki page of the configuration describes [slot_profiles]"
 	SPEC "a task naming no profile runs as before"
 	SPEC "a handover and a resume of such a run keep its profile"
 	SPEC "where the client of the profile reached its quota and the configuration names a fallback,"
 		+ "the run uses the fallback, as a run without a profile does"
 	SPEC "tests/unit proves the client, the model and the effort of a build, of a correction and of"
-		+ "a review of a task naming a profile, and of a task naming none"
+		+ "a review of a task naming a profile, and of a task naming none; of a rebase of each with"
+		+ "[slot_profiles] naming a profile and naming none; and each refusal of [slot_profiles]"
 	RATIONALE "read on 2026-12-27 at ee39d47c: read_run_setting of brigade/runs/read_run_setting.py"
 		+ "answers the client [slot_clients] binds to the slot, else the CLIENT of the project,"
 		+ "else the key client; nothing of a task reaches it"
 	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
 		+ "them: « oui ok on part là dessus »"
+	SOURCE "the user's ruling of 2026-12-27 on the rebase run of a task, between the general"
+		+ "setting, option A, and the profile of the task, option B: « 1) On peut mettre par défaut"
+		+ "le profil général et proposer un champ pour configurer un autre profil pour ce cas. »"
 
 TASK B329
 	TITLE "A task naming a profile config.toml does not hold is not launched, runs on no other"
-		+ "model, and is signalled until the user chooses"
+		+ "model, and is signalled until the user chooses; so is the rebase of a task whose key"
+		+ "names such a profile"
 	STATUS draft
 	TYPE feat
 	MILESTONE @MILESTONE.M23
@@ -23827,6 +23884,11 @@ TASK B329
 		+ "rules; its finding and its line of Home are @TASK.B340's"
 		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
 		REF @TASK.B340
+	DESC "the hold of a rebase on the profile [slot_profiles] of @TASK.B328 names is the session's"
+		+ "reading of the hold ruled for a task, which the user has not ruled in words"
+		REF @TASK.B328
+	DESC "left to the refinement: whether the hold of the rebases is one finding, of the key, or"
+		+ "one for each task held"
 	SPEC "the tick launches no run for a task whose PROFILE names no profile of config.toml, and"
 		+ "the other tasks of its wave go on"
 	SPEC "no run of that task starts on another model in its place"
@@ -23840,8 +23902,19 @@ TASK B329
 	SPEC "the task is launched at the next tick once config.toml holds the profile, or once its"
 		+ "PROFILE names another profile or none"
 	SPEC "the hold spends no repair round and no handover"
+	SPEC "the tick launches no run of the rebase slot for a task while [slot_profiles] names for"
+		+ "rebase a profile config.toml does not hold, and no rebase run starts on another model in"
+		+ "its place"
+	SPEC "a task whose rebase is so held stands among the tasks the next tick does not launch, its"
+		+ "reason naming the key and the profile, and brigade status and brigade tick --dry-run"
+		+ "name both"
+	SPEC "that hold is recorded once in the ledger, not at each tick, and is a finding brigade"
+		+ "inbox list names until it ends"
+	SPEC "the rebase is launched at the next tick once config.toml holds the profile, or once"
+		+ "[slot_profiles] names another profile or none"
 	SPEC "tests/unit proves the task held, its neighbours launched, the one record of the hold, and"
-		+ "the launch once the profile exists"
+		+ "the launch once the profile exists; and a rebase held on the profile of [slot_profiles],"
+		+ "its one record, and its launch once the profile exists"
 	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
 		+ "them: « oui ok on part là dessus »"
 
@@ -23995,14 +24068,16 @@ TASK B334
 		+ "them: « oui ok on part là dessus »"
 
 TASK B335
-	TITLE "The page Agents holds the providers and the model profiles, which leave Settings, and a"
-		+ "profile is added, changed and removed there"
+	TITLE "The page Agents holds the providers and the model profiles, which leave Settings; a"
+		+ "profile is added, changed and removed there, and the profile that brings a task up to"
+		+ "date is chosen there"
 	STATUS draft
 	TYPE feat
 	MILESTONE @MILESTONE.M23
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B327
+	AFTER @TASK.B328
 	AFTER @TASK.B308
 	AFTER @TASK.B183
 	DESC "the first of the three tasks of the page"
@@ -24012,6 +24087,14 @@ TASK B335
 		REF @TASK.B336
 		REF @TASK.B337
 	DESC "a change of the page runs brigade config set, as the Settings page does"
+	DESC "the selector Profile that brings a task up to date writes [slot_profiles], which"
+		+ "@TASK.B328 declares; rebase_profile, the key the mockup writes, is a name of the mockup"
+		+ "alone"
+		REF @TASK.B328
+	DESC "that selector is drawn since version 1798379626-6865 of the mockup: the user asked for"
+		+ "the field on 2026-12-27 and has not seen it drawn"
+	DESC "left to the refinement: what removing the profile that selector names does, the dialog"
+		+ "saying what it does to the tasks alone"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "agents"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
@@ -24032,6 +24115,16 @@ TASK B335
 		+ "alert that keeps the focus in the field"
 	SPEC "the dialog of an existing profile says how many tasks to come ask for it, and that"
 		+ "removing it leaves them waiting for another choice; Remove deletes it"
+	SPEC "under the profiles and the button Add a profile, a selector labelled Profile that brings"
+		+ "a task up to date says under its label: Used when main has moved and a conflict must be"
+		+ "settled, whatever the profile of the task."
+	SPEC "its first choice, General setting, names the provider and the model of the configuration"
+		+ "and is selected while [slot_profiles] names no profile for rebase; its other choices are"
+		+ "the profiles, each with its provider, its model and its effort where it has one"
+	SPEC "choosing a profile writes its name in [slot_profiles], and choosing General setting"
+		+ "leaves the table naming none"
+	SPEC "a profile [slot_profiles] names that config.toml does not hold is the choice selected,"
+		+ "marked not found"
 	SPEC "each change is written to config.toml, and a message offers Undo"
 	SPEC "Settings holds the providers and the profiles no more: it holds a line that opens Agents,"
 		+ "in Basic and in Advanced, which the search of the settings finds"
@@ -24043,8 +24136,10 @@ TASK B335
 		+ "3:1, in both themes"
 	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
 		+ "reduced"
-	SPEC "tests/unit proves the rail, the two lists and the line of Settings; tests/cli proves a"
-		+ "profile added, changed and removed from the page, read back from config.toml"
+	SPEC "tests/unit proves the rail, the two lists, the selector of the rebase on General setting,"
+		+ "on a profile and on one not found, and the line of Settings; tests/cli proves a profile"
+		+ "added, changed and removed from the page, and the profile of the rebase chosen there,"
+		+ "each read back from config.toml"
 	SOURCE "the user's words of 2026-12-27: « Je pense que les profils d'ia et tout ça, on devrait"
 		+ "leur dédié une page de type \"team\" mais finalement c'est ça notre brigade, alors"
 		+ "j'hésite à l'appeler brigade, mais je ne sais pas si ça serait confusant... Les"
@@ -24055,6 +24150,9 @@ TASK B335
 		+ "of the mockup, 3: « 1 A; 2 A; 3 ok »"
 	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
 		+ "que team on devrait la renommer Agents, le reste ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the rebase run of a task, between the general"
+		+ "setting, option A, and the profile of the task, option B: « 1) On peut mettre par défaut"
+		+ "le profil général et proposer un champ pour configurer un autre profil pour ce cas. »"
 
 TASK B336
 	TITLE "The page Agents holds, folded under Finer choices, who does each step and the model for"
@@ -24070,6 +24168,9 @@ TASK B336
 		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
 		+ "rules"
 		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+	DESC "left to the refinement: what the row of the step rebase says once [slot_profiles] of"
+		+ "@TASK.B328 names a profile for it, that profile coming before the provider of the row"
+		REF @TASK.B328
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "agents"
 	SPEC "Finer choices is folded when the page opens, its line saying what it holds, and stays as"
@@ -24268,6 +24369,12 @@ TASK B340
 		+ "rules, on the pages; @TASK.B329 holds the task"
 		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
 		REF @TASK.B329
+	DESC "left to the refinement: how Home and the Inbox name a rebase held on the profile"
+		+ "[slot_profiles] of @TASK.B328 names, which @TASK.B329 holds; the mockup draws it on the"
+		+ "page Agents alone, in the selector of @TASK.B335"
+		REF @TASK.B328
+		REF @TASK.B329
+		REF @TASK.B335
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "inbox"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
