@@ -18,7 +18,8 @@ class ReadForgeAccountRecordTest(unittest.TestCase):
         # Arrange
         self.path.write_text(
             '{"schema_version": 1, "unavailabilities_answered": 2,'
-            ' "unanswered": [{"login": "octo-bot", "finding": "token_refused"}]}',
+            ' "unanswered": [{"login": "octo-bot", "finding": "token_refused"}],'
+            ' "refused_tokens": ["digest-of-a-token"]}',
             encoding="utf-8",
         )
 
@@ -29,7 +30,9 @@ class ReadForgeAccountRecordTest(unittest.TestCase):
         self.assertEqual(
             record,
             ForgeAccountRecord(
-                unavailabilities_answered=2, unanswered=(UnansweredLogin(login="octo-bot", finding="token_refused"),)
+                unavailabilities_answered=2,
+                unanswered=(UnansweredLogin(login="octo-bot", finding="token_refused"),),
+                refused_tokens=("digest-of-a-token",),
             ),
         )
 
@@ -38,7 +41,7 @@ class ReadForgeAccountRecordTest(unittest.TestCase):
         record = read_forge_account_record(self.path)
 
         # Assert
-        self.assertEqual(record, ForgeAccountRecord(unavailabilities_answered=0, unanswered=()))
+        self.assertEqual(record, ForgeAccountRecord(unavailabilities_answered=0, unanswered=(), refused_tokens=()))
 
     def test_should_refuse_a_file_holding_no_such_record(self):
         # Arrange
@@ -48,9 +51,14 @@ class ReadForgeAccountRecordTest(unittest.TestCase):
                 "an unknown finding",
                 (
                     '{"schema_version": 1, "unavailabilities_answered": 0,'
-                    ' "unanswered": [{"login": "octo-bot", "finding": "asleep"}]}'
+                    ' "unanswered": [{"login": "octo-bot", "finding": "asleep"}], "refused_tokens": []}'
                 ),
                 "finding",
+            ),
+            (
+                "no list of the refused tokens",
+                '{"schema_version": 1, "unavailabilities_answered": 0, "unanswered": []}',
+                "lacks the key refused_tokens",
             ),
         ]
         for name, content, problem in rows:

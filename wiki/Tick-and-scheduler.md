@@ -102,11 +102,11 @@ Needs you, and `brigade status` say which login does not answer, since when and 
 the wave was parked and that it resumed by itself, until you dismiss that notice: the button Dismiss of Home, or
 `brigade notice dismiss <notice>`, the command `brigade status` names.
 
-> **Watch out:** while a wave is parked, a token the forge refuses is never sent again: repair that login (`gh auth
-> login`), then run `brigade wave resume <wave>`, the command the stderr of the tick, Home and `brigade status` give.
-> Sending it again and again would make GitHub refuse every authentication of the account for a while. With no wave
-> parked, there is nothing to run: each tick asks the forge once per login, and serves the projects again once the
-> login is repaired.
+> **Watch out:** no tick sends again a token the forge refused: repair that login (`gh auth login`), then run
+> `brigade wave resume <wave>`, the command the stderr of the tick, Home and `brigade status` give. Sending it again
+> and again would make GitHub refuse every authentication of the account for a while. With no wave parked, repairing
+> the login is enough: it gives another token, which the next tick asks the forge about, and the projects are served
+> again once it answers. If the forge accepts the same token again, run `brigade wave resume` with no wave named.
 
 > **Watch out:** a wave parked on the client login stays parked until you sign in to the client again (`claude auth
 > login`, or `claude setup-token` and `CLAUDE_CODE_OAUTH_TOKEN` for unattended jobs) and run `brigade wave resume
@@ -343,7 +343,8 @@ dies before it records a `run.finished` does.
   every token is given, it asks the forge, once per login, which account the token is of.
 - What it finds of a login that does not answer is one of three: its token is not given, or not in time; the forge is
   out of reach; the forge refuses the token, by an HTTP 401, by an HTTP 403 that names no rate limit, or by naming
-  another account. The first two are asked again at the next tick, the third by no tick before `brigade wave resume`.
+  another account. The first two are asked again at the next tick. A refused token is sent by no tick before `brigade
+  wave resume`; while a wave is parked, its login is not asked either, whatever token it gives.
 - While a login does not answer, the tick launches no run of the waves parked, asks for the token of that login no more,
   records no further `forge_account.unavailable` nor `wave.parked` for a wave already parked, and goes on with the rest
   of its work. When that login is the one of the key `cli`, it skips the projects on a forge, which it reads as that
@@ -353,8 +354,9 @@ dies before it records a `run.finished` does.
 - The waves one tick resumes stand in one notice, named after the instant of the resume, `20261227T141500Z`.
   `brigade notice dismiss <notice>` records `notice.dismissed`, and the notice is shown no more; a later park and its
   resume make a notice of their own. A notice that is not shown exits 1 naming it.
-- What the last tick found, and how many `forge_account.unavailable` the account has answered since, are held in
-  `forge-account.json` at the state root: no clock is compared, so an event dated in the future parks nothing for good.
+- What the last tick found, how many `forge_account.unavailable` the account has answered since, and a SHA-256 digest
+  of each token refused, never the token, are held in `forge-account.json` at the state root: no clock is compared, so
+  an event dated in the future parks nothing for good.
   `brigade tick --dry-run` reads that file and asks the account nothing.
 
 </details>

@@ -9,7 +9,7 @@ from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
 from brigade.runtime import Runtime
-from brigade.waves.ask_bound_logins import BoundLogins, ask_bound_logins
+from brigade.waves.ask_bound_logins import AskedLogins, BoundLogins, ask_bound_logins
 from brigade.waves.forge_account_record import ForgeAccountRecord
 from brigade.waves.is_forge_account_unavailable import is_forge_account_unavailable
 from brigade.waves.read_forge_account_record import read_forge_account_record
@@ -21,7 +21,7 @@ from brigade.waves.write_forge_account_record import write_forge_account_record
 
 FORGE_ACCOUNT_REASON = "forge_account"
 NOT_PAUSED = None
-NO_LOGIN_REFUSED = frozenset()
+NO_LOGIN_HELD = frozenset()
 
 
 @dataclass(frozen=True)
@@ -62,20 +62,22 @@ def _forget_the_findings(runtime: Runtime, record: ForgeAccountRecord) -> None:
         write_forge_account_record(runtime.paths.forge_account_file, dataclasses.replace(record, unanswered=()))
 
 
-def _keep_parked(runtime: Runtime, standing: _Standing, unanswered: tuple[UnansweredLogin, ...]) -> SettledForgeAccount:
+def _keep_parked(runtime: Runtime, standing: _Standing, asked: AskedLogins) -> SettledForgeAccount:
     write_forge_account_record(
-        runtime.paths.forge_account_file, dataclasses.replace(standing.record, unanswered=unanswered)
+        runtime.paths.forge_account_file,
+        dataclasses.replace(standing.record, unanswered=asked.unanswered, refused_tokens=asked.refused_tokens),
     )
     for wave in standing.to_park:
         append_event(runtime.paths, runtime.now, WaveParked(wave=wave, reason=FORGE_ACCOUNT_REASON))
     for wave in (*standing.parked, *standing.to_park):
-        report_forge_account_park(wave, unanswered)
-    return SettledForgeAccount(unanswered=unanswered, recorded=len(standing.to_park))
+        report_forge_account_park(wave, asked.unanswered)
+    return SettledForgeAccount(unanswered=asked.unanswered, recorded=len(standing.to_park))
 
 
 def _resume(runtime: Runtime, standing: _Standing) -> SettledForgeAccount:
     write_forge_account_record(
-        runtime.paths.forge_account_file, ForgeAccountRecord(unavailabilities_answered=standing.unavailabilities)
+        runtime.paths.forge_account_file,
+        dataclasses.replace(standing.record, unavailabilities_answered=standing.unavailabilities, unanswered=()),
     )
     for wave in standing.parked:
         append_event(runtime.paths, runtime.now, WaveResumed(wave=wave, reason=FORGE_ACCOUNT_REASON, by_tick=True))
@@ -91,11 +93,12 @@ def settle_forge_account(runtime: Runtime, demand: ForgeAccountDemand) -> Settle
     if not parked and not unavailable:
         _forget_the_findings(runtime, record)
         return SettledForgeAccount()
-    unanswered = ask_bound_logins(
+    asked = ask_bound_logins(
         BoundLogins(
             logins=demand.logins,
             forges=demand.resolve_forges(),
-            refused=_list_refused_logins(record) if parked else NO_LOGIN_REFUSED,
+            held_logins=_list_refused_logins(record) if parked else NO_LOGIN_HELD,
+            refused_tokens=record.refused_tokens,
         ),
         runtime,
     )
@@ -105,4 +108,4 @@ def settle_forge_account(runtime: Runtime, demand: ForgeAccountDemand) -> Settle
         parked=parked,
         to_park=_list_open_waves_paused_on(entries, NOT_PAUSED) if unavailable else (),
     )
-    return _keep_parked(runtime, standing, unanswered) if unanswered else _resume(runtime, standing)
+    return _keep_parked(runtime, standing, asked) if asked.unanswered else _resume(runtime, standing)

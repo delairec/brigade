@@ -41,7 +41,9 @@ def _find_wave_pause(entries: tuple, wave: str) -> list[tuple[str, str]]:
 
 
 def _let_the_next_tick_ask_every_login(path: Path) -> None:
-    write_forge_account_record(path, dataclasses.replace(read_forge_account_record(path), unanswered=()))
+    write_forge_account_record(
+        path, dataclasses.replace(read_forge_account_record(path), unanswered=(), refused_tokens=())
+    )
 
 
 def wave_resume(request: argparse.Namespace, runtime: Runtime) -> dict:
@@ -52,7 +54,7 @@ def wave_resume(request: argparse.Namespace, runtime: Runtime) -> dict:
         paused = _find_wave_pause(entries, request.wave)
     for wave, reason in paused:
         append_event(runtime.paths, runtime.now, WaveResumed(wave=wave, reason=reason))
-    if any(reason == FORGE_ACCOUNT_REASON for _, reason in paused):
+    if request.wave is None or any(reason == FORGE_ACCOUNT_REASON for _, reason in paused):
         _let_the_next_tick_ask_every_login(runtime.paths.forge_account_file)
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,

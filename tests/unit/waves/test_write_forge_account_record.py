@@ -14,10 +14,12 @@ class WriteForgeAccountRecordTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / "forge-account.json"
 
-    def test_should_write_the_logins_that_did_not_answer_and_the_unavailabilities_answered(self):
+    def test_should_write_what_the_tick_found_of_the_forge_account(self):
         # Arrange
         record = ForgeAccountRecord(
-            unavailabilities_answered=2, unanswered=(UnansweredLogin(login="octo-bot", finding="token_not_given"),)
+            unavailabilities_answered=2,
+            unanswered=(UnansweredLogin(login="octo-bot", finding="token_not_given"),),
+            refused_tokens=("digest-of-a-token",),
         )
 
         # Act
@@ -30,5 +32,6 @@ class WriteForgeAccountRecordTest(unittest.TestCase):
                 "schema_version": 1,
                 "unavailabilities_answered": 2,
                 "unanswered": [{"login": "octo-bot", "finding": "token_not_given"}],
+                "refused_tokens": ["digest-of-a-token"],
             },
         )

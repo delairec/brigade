@@ -179,7 +179,7 @@ already closed or cancelled exits 1 naming that event.
 `wave resume` records `wave.resumed` for the wave named, whatever the reason of its pause, or, without one, for every
 wave parked on the forge account, the tick resuming by itself a wave blocked on the quota, and one parked on the forge
 account once every login of `[forge_accounts]` answers. It lifts a park on the forge account at once, and the next tick
-asks again a login whose token the forge refused. It prints each wave it resumed; a wave no `wave.started` names, or one that is not paused, exits 1 naming it.
+asks again a login whose token the forge refused; without a wave named, it does so even when none is parked. It prints each wave it resumed; a wave no `wave.started` names, or one that is not paused, exits 1 naming it.
 
 A wave parked on the client login, the reason `client_login`, is resumed by naming it, once you have signed in to the
 AI client again: the next tick launches its task again from the state it holds, as

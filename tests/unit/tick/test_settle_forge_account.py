@@ -30,6 +30,8 @@ PARKED = WaveParked(wave="shop_w1", reason="forge_account")
 ANSWERING = {"login": "octo-cli"}
 SILENT = {"login": None}
 REFUSING = {"login": None, "refused": True}
+NO_TOKEN_REFUSED = ()
+DIGEST_OF_WHAT_THE_FORGE_REFUSED = "f7892a11f155da2b69da4bde2796fd8e7b2ad11ab03b0e2fd751ea537c876778"
 
 
 def at(hour: int, minute: int) -> datetime:
@@ -131,12 +133,19 @@ class SettleForgeAccountTest(unittest.TestCase):
     def test_should_keep_the_wave_parked_with_no_new_event_while_a_login_does_not_answer(self):
         # Arrange
         rows = [
-            ("a token not given", None, ANSWERING, ["token"], TOKENLESS),
-            ("a forge out of reach", "token-of-cli", SILENT, ["token", "account"], UNREACHED),
-            ("a refused token", "token-of-cli", REFUSING, ["token", "account"], REFUSED),
+            ("a token not given", None, ANSWERING, ["token"], TOKENLESS, NO_TOKEN_REFUSED),
+            ("a forge out of reach", "token-of-cli", SILENT, ["token", "account"], UNREACHED, NO_TOKEN_REFUSED),
+            (
+                "a refused token",
+                "token-of-cli",
+                REFUSING,
+                ["token", "account"],
+                REFUSED,
+                (DIGEST_OF_WHAT_THE_FORGE_REFUSED,),
+            ),
         ]
         self.record((at(5, 0), start_wave("shop_w1")), (at(6, 0), UNAVAILABLE), (at(6, 5), PARKED))
-        for name, token, account, asked, finding in rows:
+        for name, token, account, asked, finding, refused_tokens in rows:
             with self.subTest(name):
                 forge = CliForgeDouble(token, account)
 
@@ -146,7 +155,9 @@ class SettleForgeAccountTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(settled, SettledForgeAccount(unanswered=(finding,), recorded=0))
                 self.assertEqual(self.read_events(), [start_wave("shop_w1"), UNAVAILABLE, PARKED])
-                self.assertEqual(self.read_record(), ForgeAccountRecord(unanswered=(finding,)))
+                self.assertEqual(
+                    self.read_record(), ForgeAccountRecord(unanswered=(finding,), refused_tokens=refused_tokens)
+                )
                 self.assertEqual(forge.asked, asked)
 
     def test_should_ask_again_at_the_next_tick_a_forge_out_of_reach_and_never_a_refused_token(self):
@@ -259,19 +270,29 @@ class SettleForgeAccountTest(unittest.TestCase):
                 self.assertEqual(self.read_events(), events)
                 self.assertFalse(self.paths.forge_account_file.exists())
 
-    def test_should_forget_the_refused_token_once_no_wave_is_parked_on_the_account(self):
+    def test_should_forget_the_refused_login_and_hold_back_its_token_once_no_wave_is_parked_on_the_account(self):
         # Arrange
         write_forge_account_record(
-            self.paths.forge_account_file, ForgeAccountRecord(unavailabilities_answered=3, unanswered=(REFUSED,))
+            self.paths.forge_account_file,
+            ForgeAccountRecord(
+                unavailabilities_answered=3,
+                unanswered=(REFUSED,),
+                refused_tokens=(DIGEST_OF_WHAT_THE_FORGE_REFUSED,),
+            ),
         )
 
         # Act
         self.settle(_refuse_to_resolve_forges)
 
         # Assert
-        self.assertEqual(self.read_record(), ForgeAccountRecord(unavailabilities_answered=3, unanswered=()))
+        self.assertEqual(
+            self.read_record(),
+            ForgeAccountRecord(
+                unavailabilities_answered=3, unanswered=(), refused_tokens=(DIGEST_OF_WHAT_THE_FORGE_REFUSED,)
+            ),
+        )
 
-    def test_should_ask_again_a_refused_token_while_no_wave_is_parked_on_an_unavailable_account(self):
+    def test_should_send_once_a_refused_token_and_ask_the_token_of_the_repaired_login_with_no_wave_parked(self):
         # Arrange
         rows = [
             ("no wave open", ()),
@@ -289,11 +310,67 @@ class SettleForgeAccountTest(unittest.TestCase):
                 self.paths = create_test_paths(Path(directory))
                 self.runtime = create_test_runtime(self.paths)
                 self.record((at(4, 0), UNAVAILABLE), *events)
-                self.settle(lambda: {"github": CliForgeDouble("token-of-cli", REFUSING)})
+                refusing_forge = CliForgeDouble("token-of-cli", REFUSING)
+                repaired_forge = CliForgeDouble("token-of-the-repaired-cli", ANSWERING)
 
                 # Act
-                settled = self.settle(lambda: {"github": CliForgeDouble("token-of-cli", ANSWERING)})
+                refused = self.settle(lambda forge=refusing_forge: {"github": forge})
+                held_back = self.settle(lambda forge=refusing_forge: {"github": forge})
+                repaired = self.settle(lambda forge=repaired_forge: {"github": forge})
 
                 # Assert
-                self.assertEqual(settled, SettledForgeAccount(unanswered=(), recorded=0))
-                self.assertEqual(self.read_record(), ForgeAccountRecord(unavailabilities_answered=1, unanswered=()))
+                self.assertEqual(refused, SettledForgeAccount(unanswered=(REFUSED,), recorded=0))
+                self.assertEqual(held_back, SettledForgeAccount(unanswered=(REFUSED,), recorded=0))
+                self.assertEqual(refusing_forge.asked, ["token", "account", "token"])
+                self.assertEqual(repaired, SettledForgeAccount(unanswered=(), recorded=0))
+
+    def test_should_never_send_again_a_refused_token_given_back_after_another_finding(self):
+        # Arrange
+        rows = [
+            ("a token not given in between", CliForgeDouble(None, ANSWERING)),
+            ("another token, the forge out of reach", CliForgeDouble("token-of-the-repaired-cli", SILENT)),
+            ("another token, refused too", CliForgeDouble("token-of-the-repaired-cli", REFUSING)),
+        ]
+        for name, forge_in_between in rows:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                self.paths = create_test_paths(Path(directory))
+                self.runtime = create_test_runtime(self.paths)
+                self.record((at(4, 0), UNAVAILABLE))
+                self.settle(lambda: {"github": CliForgeDouble("token-of-cli", REFUSING)})
+                self.settle(lambda forge=forge_in_between: {"github": forge})
+                forge = CliForgeDouble("token-of-cli", REFUSING)
+
+                # Act
+                settled = self.settle(lambda forge=forge: {"github": forge})
+
+                # Assert
+                self.assertEqual(settled, SettledForgeAccount(unanswered=(REFUSED,), recorded=0))
+                self.assertEqual(forge.asked, ["token"])
+
+    def test_should_never_send_a_refused_token_for_an_unavailability_recorded_after_an_answer(self):
+        # Arrange
+        self.record((at(4, 0), UNAVAILABLE))
+        self.settle(lambda: {"github": CliForgeDouble("token-of-cli", REFUSING)})
+        self.settle(lambda: {"github": CliForgeDouble("token-of-the-repaired-cli", ANSWERING)})
+        self.record((at(7, 0), UNAVAILABLE))
+        forge = CliForgeDouble("token-of-cli", REFUSING)
+
+        # Act
+        settled = self.settle(lambda: {"github": forge})
+
+        # Assert
+        self.assertEqual(settled, SettledForgeAccount(unanswered=(REFUSED,), recorded=0))
+        self.assertEqual(forge.asked, ["token"])
+
+    def test_should_keep_a_wave_parked_until_it_is_resumed_by_hand_though_its_refused_login_gives_another_token(self):
+        # Arrange
+        self.record((at(5, 0), start_wave("shop_w1")), (at(6, 0), UNAVAILABLE), (at(6, 5), PARKED))
+        self.settle(lambda: {"github": CliForgeDouble("token-of-cli", REFUSING)})
+        forge = CliForgeDouble("token-of-the-repaired-cli", ANSWERING)
+
+        # Act
+        settled = self.settle(lambda: {"github": forge})
+
+        # Assert
+        self.assertEqual(settled, SettledForgeAccount(unanswered=(REFUSED,), recorded=0))
+        self.assertEqual(forge.asked, ["token"])

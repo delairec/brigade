@@ -117,15 +117,17 @@ class WaveResumeOfThePausedWavesTest(unittest.TestCase):
     def test_should_let_the_next_tick_ask_again_the_token_the_forge_refused(self):
         # Arrange
         rows = [
-            ("a wave of the forge account", "forge_account", ()),
-            ("a wave of the client login", "client_login", (REFUSED,)),
+            ("a wave of the forge account", "forge_account", (), ()),
+            ("a wave of the client login", "client_login", (REFUSED,), ("digest-of-a-token",)),
         ]
-        for case, reason, unanswered in rows:
+        for case, reason, unanswered, refused_tokens in rows:
             with self.subTest(case=case):
                 write_ledger(self.root, [WAVE_STARTED, _pause("tidepool_w16", reason)])
                 write_forge_account_record(
                     self.runtime.paths.forge_account_file,
-                    ForgeAccountRecord(unavailabilities_answered=2, unanswered=(REFUSED,)),
+                    ForgeAccountRecord(
+                        unavailabilities_answered=2, unanswered=(REFUSED,), refused_tokens=("digest-of-a-token",)
+                    ),
                 )
 
                 # Act
@@ -134,8 +136,27 @@ class WaveResumeOfThePausedWavesTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(
                     read_forge_account_record(self.runtime.paths.forge_account_file),
-                    ForgeAccountRecord(unavailabilities_answered=2, unanswered=unanswered),
+                    ForgeAccountRecord(
+                        unavailabilities_answered=2, unanswered=unanswered, refused_tokens=refused_tokens
+                    ),
                 )
+
+    def test_should_let_the_next_tick_ask_again_a_refused_token_when_no_wave_is_parked_and_none_is_named(self):
+        # Arrange
+        write_ledger(self.root, [WAVE_STARTED])
+        write_forge_account_record(
+            self.runtime.paths.forge_account_file,
+            ForgeAccountRecord(unanswered=(REFUSED,), refused_tokens=("digest-of-a-token",)),
+        )
+
+        # Act
+        COMMAND.run(Namespace(wave=EVERY_PAUSE), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            read_forge_account_record(self.runtime.paths.forge_account_file),
+            ForgeAccountRecord(unanswered=(), refused_tokens=()),
+        )
 
     def test_should_resume_the_wave_named_whatever_its_pause(self):
         # Arrange
