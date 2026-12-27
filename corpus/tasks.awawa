@@ -23338,7 +23338,8 @@ TASK B317
 TASK B318
 	TITLE "The context of the planner holds every decision in force of a project whose decisions"
 		+ "write no STATUS, where it left them all out without a word"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 496
 	TYPE fix
 	COMPONENT "planning"
 	ROLE ada
