@@ -72,7 +72,9 @@ Its seven views:
   reported and whether it reached main, and when the tick last ran; then four tiles: the open waves and how many are halted, the live runs, what waits for
   the user with the age of the oldest, and the quota tokens of the window, with thousands separators, with the waves
   it blocks. **Needs you** lists what waits for the user, one row each with a mark, a title, why, and one action, a
-  link to the view to act in or the command to copy: a halted wave with its reason, the proposed patterns of the
+  link to the view to act in or the command to copy: a halted wave with its reason, one parked on the forge account
+  saying which login does not answer, since when, why, and that it resumes by itself or, for a refused token, the
+  command to run once the login is repaired, the proposed patterns of the
   inbox as one row with their count, the scans holding new signals as one row, a pull request of a milestone waiting
   for the user's merge and a parked order, or says nothing needs the user; the stall signals whose task merged since
   close the list as one faint row. **At work** is a table of the open waves, each with its project, its state as a
@@ -80,7 +82,8 @@ Its seven views:
   task the next tick does not launch with its cause, read from the `tasks_not_launched` of
   `brigade tick --dry-run --json`; **Last 24 hours** counts the waves
   started and closed, the pull requests opened and merged, the milestones reported with a link to the report of the
-  last one when it falls in the window, the run segments finished and the failed tick actions; **Projects** is a
+  last one when it falls in the window, the run segments finished and the failed tick actions, then names each wave
+  that was parked on the forge account and resumed by itself, with how long it was parked; **Projects** is a
   table of the projects with their state, their forge and its remote, their open waves, the link to their corpus when
   they hold one and their pause or resume button; **Studies**, after it, is a table of the studies, their period, their
   last run, its outcome and what comes next; a parked order is a row of Needs you.

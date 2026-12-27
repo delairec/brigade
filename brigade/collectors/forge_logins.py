@@ -3,6 +3,7 @@ from brigade.collecting.describe_collection import describe_collection
 from brigade.registry.read_project_forge import NO_FORGE
 from brigade.runtime import Runtime
 from brigade.system.ask_login_environment import ask_login_environment
+from brigade.system.login_silenced import LoginSilenced
 
 NAME = "forge-logins"
 FRESH_AT_EACH_CALL = False
@@ -17,12 +18,19 @@ def _group_keys_by_login(forge_accounts: dict) -> dict:
     return keys_by_login
 
 
+def _gives_token(equipment: CollectorEquipment, login: str, runtime: Runtime) -> bool:
+    try:
+        return ask_login_environment(equipment.forge, equipment.forge_name, login, runtime) is not None
+    except LoginSilenced:
+        return False
+
+
 def _describe_logins(equipment: CollectorEquipment, runtime: Runtime) -> list[dict]:
     return [
         {
             "login": login,
             "keys": keys,
-            "token": ask_login_environment(equipment.forge, equipment.forge_name, login, runtime) is not None,
+            "token": _gives_token(equipment, login, runtime),
         }
         for login, keys in _group_keys_by_login(equipment.configuration.forge_accounts).items()
     ]

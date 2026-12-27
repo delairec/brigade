@@ -9751,3 +9751,87 @@ DECISION TheStatusADecisionLeavesOutIsTheDefaultAwawaResolvesForItsType
 		+ "resolution of the schema beside that of awawa, blind to a STATUS a FIELDSET brings"
 	SOURCE "the build run of @TASK.B318 of 2026-12-27, on awawa 2.7.0"
 		REF @TASK.B318
+
+DECISION TheTickAsksTheForgeAccountAnswerFirstAndParksAWaveOnlyWhileALoginDoesNotAnswer
+	TITLE "an unavailability of the forge account is settled by asking the account at the start of"
+		+ "the tick, before any wave is parked for it"
+	STATUS active
+	DESC "binds @TASK.B342: while a wave is parked on forge_account, or a forge_account.unavailable"
+		+ "no answer and no resume followed is in the ledger, the tick asks every login"
+		+ "[forge_accounts] binds, then parks the running waves when one does not answer, or"
+		+ "resumes the parked ones when all do"
+		REF @TASK.B342
+	DESC "every login answering stands for the preflight wave passing again, which checks the token"
+		+ "of the same logins: the tick does not run that preflight a second time"
+	REJECTED "the running waves parked on the unavailable event, then resumed by a later tick: an"
+		+ "account that already answers would cost each wave one tick and two events for nothing"
+	REJECTED "the preflight wave run again to resume the wave it parked: it would ask for each"
+		+ "token twice in one tick, against the bound of one attempt"
+	SOURCE "the delivery of @TASK.B342, whose SPEC leave the order open"
+		REF @TASK.B342
+
+DECISION WhatTheForgeAccountAnsweredIsHeldInAFileOfTheStateRootThatCountsAndComparesNoClock
+	TITLE "forge-account.json of the state root holds the logins the last tick found unanswered,"
+		+ "with why, and how many forge_account.unavailable the account answered since"
+	STATUS active
+	DESC "binds @TASK.B342: an unavailability is in force while the ledger holds another count of"
+		+ "forge_account.unavailable than the file, unless a wave.resumed on forge_account follows"
+		+ "it"
+		REF @TASK.B342
+	DESC "a refused token stays in the file, and so is sent by no tick, until brigade wave resume"
+		+ "lifts a park on forge_account or no wave is parked on it any more; the file is written"
+		+ "by the tick and by brigade wave resume alone"
+	REJECTED "the instant of the answer compared with the ts of the event: the clock of the machine"
+		+ "went back after its start on 2026-11-18, and an event dated in the future parked the"
+		+ "wave again after each resume"
+	REJECTED "a new ledger event for each answer or refusal: while an account does not answer,"
+		+ "every tick would record one"
+	SOURCE "the delivery of @TASK.B342, whose SPEC ask for a resume whatever the ts of the event"
+		+ "and leave its means open"
+		REF @TASK.B342
+
+DECISION AForgeTokenIsRefusedOnA401OnA403NamingNoRateLimitOrWhenItIsOfAnotherAccount
+	TITLE "a token counts as refused when the forge answers HTTP 401, HTTP 403 naming no rate"
+		+ "limit, or names another account than the login; any other failure is a forge out of"
+		+ "reach"
+	STATUS active
+	DESC "binds @TASK.B342: a refused token waits for the user, a forge out of reach is asked again"
+		+ "at the next tick; the login the forge names is compared whatever its case"
+		REF @TASK.B342
+	REJECTED "every HTTP 403 counted as a refusal: a rate limit ends by itself, and the wave would"
+		+ "wait for the user for nothing"
+	REJECTED "an unknown error counted as a refusal: a network cut would need the user"
+	SOURCE "the delivery of @TASK.B342, whose SPEC tell a refusal from a forge out of reach without"
+		+ "saying how"
+		REF @TASK.B342
+
+DECISION ALoginThatDoesNotAnswerIsAskedNoMoreInTheTickAndTheProjectsReadAsItAreSkipped
+	TITLE "a login found unanswered at the start of the tick is not asked again in that tick, nor"
+		+ "by a dry run, and the projects on a forge are skipped while it is the login of the key"
+		+ "cli"
+	STATUS active
+	DESC "binds @TASK.B342: a run or a merge that needs that login fails as it does for a token not"
+		+ "given, with no attempt; the projects skipped are named on stderr, and those on no forge"
+		+ "are served"
+		REF @TASK.B342
+	DESC "brigade tick --dry-run reads what the last tick found and asks the account nothing"
+	REJECTED "the login asked again by each reading that needs it: forge_attempts would multiply"
+		+ "the attempts the user bounded, and each failure would record a forge_account.unavailable"
+	REJECTED "the whole tick stopped, as an unanswered login of the key cli did before: the"
+		+ "projects on no forge, the studies and the inbox need no account"
+	SOURCE "the user's ruling of 2026-12-27 ratifying @TASK.B342: « il faut faire attention à ne"
+		+ "pas me le verrouiller avec trop d'essais infructueux »"
+		REF @TASK.B342
+
+DECISION AResumeOfTheTickFromTheForgeAccountCarriesByTickInItsEvent
+	TITLE "the wave.resumed the tick records once the forge account answers carries by_tick, which"
+		+ "Home and brigade status read to say the wave resumed by itself"
+	STATUS active
+	DESC "binds @TASK.B342: a resume by brigade wave resume, and a resume of the tick at the end of"
+		+ "a quota block, carry no by_tick; an event without it reads as a resume by hand"
+		REF @TASK.B342
+	REJECTED "the reason forge_account taken as proof of a resume by the tick: brigade wave resume"
+		+ "records the same reason"
+	SOURCE "the delivery of @TASK.B342, whose SPEC ask Home and brigade status to say the wave"
+		+ "resumed by itself"
+		REF @TASK.B342

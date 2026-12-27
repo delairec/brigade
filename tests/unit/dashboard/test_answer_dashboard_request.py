@@ -431,7 +431,7 @@ INBOX_HOLDING_A_NOTE_AND_A_PATTERN = (
 )
 
 HOME = (
-    '{"schema_version": 1, "projects": [{"name": "oak", "paused": false, "forge": "none", "remote": null, "corpus": false}], "waves": [], "live_runs": [],'
+    '{"schema_version": 1, "projects": [{"name": "oak", "paused": false, "forge": "none", "remote": null, "corpus": false}], "waves": [], "self_resumed_waves": [], "live_runs": [],'
     ' "awaiting_merge": [], "inbox": {"new_signals": 0, "scans": [], "stalls": []},'
     ' "quota": {"window_hours": 5, "usage": {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 0,'
     ' "cache_read_input_tokens": 0}, "runs_without_usage": 0, "blocked_waves": []}, "last_tick": null, "studies": [], "orders": [],'
@@ -1255,6 +1255,22 @@ class AnswerDashboardRequestOfAViewOfOneProjectTest(unittest.TestCase):
         # Assert
         self.assertNotIn(b"elm", response.body)
         self.assertIn(b"blocking oak_w2", response.body)
+
+    def test_should_leave_out_of_home_the_waves_of_the_others_that_resumed_by_themselves(self):
+        # Arrange
+        home = json.loads(HOME)
+        home["self_resumed_waves"] = [
+            {"wave": "oak_w2", "project": "oak", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800},
+            {"wave": "elm_w1", "project": "elm", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800},
+        ]
+        runner = create_home_runner(json.dumps(home))
+
+        # Act
+        response = answer_get("/views/status?project=oak", create_test_runtime(run_process=runner.run))
+
+        # Assert
+        self.assertIn(b"oak_w2", response.body)
+        self.assertNotIn(b"elm_w1", response.body)
 
     def test_should_leave_out_of_home_the_tasks_waiting_in_the_waves_of_the_others(self):
         # Arrange

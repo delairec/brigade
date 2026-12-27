@@ -7,11 +7,16 @@ from brigade.commands.wave_resume import COMMAND
 from brigade.errors import BrigadeError
 from brigade.ledger.read_ledger import read_ledger
 from brigade.ledger.wave_resumed import WaveResumed
+from brigade.waves.forge_account_record import ForgeAccountRecord
+from brigade.waves.read_forge_account_record import read_forge_account_record
+from brigade.waves.unanswered_login import UnansweredLogin
+from brigade.waves.write_forge_account_record import write_forge_account_record
 from tests.unit.commands.command_runtime import write_ledger
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
 
 EVERY_PAUSE = None
+REFUSED = UnansweredLogin(login="tidepool-cli", finding="token_refused")
 WAVE_STARTED = {
     "schema_version": 2,
     "ts": "2026-09-30T22:00:00Z",
@@ -108,6 +113,29 @@ class WaveResumeOfThePausedWavesTest(unittest.TestCase):
             read_ledger(self.root / "state").entries[-1].event,
             WaveResumed(wave="tidepool_w16", reason="forge_account"),
         )
+
+    def test_should_let_the_next_tick_ask_again_the_token_the_forge_refused(self):
+        # Arrange
+        rows = [
+            ("a wave of the forge account", "forge_account", ()),
+            ("a wave of the client login", "client_login", (REFUSED,)),
+        ]
+        for case, reason, unanswered in rows:
+            with self.subTest(case=case):
+                write_ledger(self.root, [WAVE_STARTED, _pause("tidepool_w16", reason)])
+                write_forge_account_record(
+                    self.runtime.paths.forge_account_file,
+                    ForgeAccountRecord(unavailabilities_answered=2, unanswered=(REFUSED,)),
+                )
+
+                # Act
+                COMMAND.run(Namespace(wave="tidepool_w16"), self.runtime)
+
+                # Assert
+                self.assertEqual(
+                    read_forge_account_record(self.runtime.paths.forge_account_file),
+                    ForgeAccountRecord(unavailabilities_answered=2, unanswered=unanswered),
+                )
 
     def test_should_resume_the_wave_named_whatever_its_pause(self):
         # Arrange

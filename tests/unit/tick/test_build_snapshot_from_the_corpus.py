@@ -64,7 +64,9 @@ from brigade.tick.build_snapshot import (
 from brigade.tick.decide import decide
 from brigade.tick.read_integration_branches import IntegrationBranchFacts
 from brigade.tick.read_leftovers import LeftoverFacts
+from brigade.waves.forge_account_record import ForgeAccountRecord
 from brigade.waves.list_candidate_waves import CandidateWave
+from brigade.waves.write_forge_account_record import write_forge_account_record
 from tests.unit.commands.run_directories import FIRST_RUN, SECOND_RUN, create_run_record, create_run_result, write_run
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import FIXED_NOW, create_test_runtime
@@ -192,6 +194,7 @@ class BuildSnapshotTestCase(unittest.TestCase):
         self.shop_forge = "none"
         self.remote_answers = {}
         self.configuration = Configuration()
+        self.silenced_projects = frozenset()
 
     def write_operational_corpus(self) -> None:
         self.paths.config_root.mkdir(parents=True)
@@ -290,7 +293,7 @@ class BuildSnapshotTestCase(unittest.TestCase):
             snapshot = build_snapshot(
                 runtime,
                 self.configuration,
-                ForgeReaders(self.reader, _read_forge_environment, read_stale_branches),
+                ForgeReaders(self.reader, _read_forge_environment, read_stale_branches, self.silenced_projects),
                 find_recipe_refusal,
             )
         return snapshot, stderr.getvalue()
@@ -1972,6 +1975,36 @@ class BuildSnapshotOfAWaveStartedAfterTheForgeAccountBecameUnavailableTest(Build
                     forge_account_unavailable=True,
                 ),
             ),
+        )
+
+    def test_should_read_the_forge_account_available_once_it_answered_a_tick(self):
+        # Arrange
+        self.write_operational_corpus()
+        self.record(90, ForgeAccountUnavailable(login="octo-builder", key="build"))
+        self.record(60, WaveStarted(wave="w1", project="shop", tasks=("B1",)))
+        write_forge_account_record(self.paths.forge_account_file, ForgeAccountRecord(unavailabilities_answered=1))
+
+        # Act
+        snapshot, _ = self.build()
+
+        # Assert
+        self.assertEqual(snapshot.waves[0].forge_account_unavailable, False)
+
+    def test_should_skip_a_project_whose_forge_account_does_not_answer(self):
+        # Arrange
+        self.write_operational_corpus()
+        self.record(60, WaveStarted(wave="w1", project="shop", tasks=("B1",)))
+        self.silenced_projects = frozenset({"shop"})
+
+        # Act
+        snapshot, stderr = self.build()
+
+        # Assert
+        self.assertEqual(len(snapshot.projects), 1)
+        self.assertEqual(snapshot.projects[0].name, "depot")
+        self.assertEqual(snapshot.waves, ())
+        self.assertIn(
+            "brigade tick: the project shop skipped: the login of its forge account does not answer\n", stderr
         )
 
     def test_should_read_the_forge_account_available_once_another_wave_was_resumed_from_it(self):

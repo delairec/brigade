@@ -19,10 +19,14 @@ from brigade.ledger.task_state import TaskState
 from brigade.ledger.wave_blocked import WaveBlocked
 from brigade.ledger.wave_closed import WaveClosed
 from brigade.ledger.wave_parked import WaveParked
+from brigade.ledger.wave_resumed import WaveResumed
 from brigade.ledger.wave_started import WaveStarted
 from brigade.runs.record_run_pid import record_run_pid
 from brigade.system.reset_hour import ResetHour
 from brigade.system.token_usage import TokenUsage
+from brigade.waves.forge_account_record import ForgeAccountRecord
+from brigade.waves.unanswered_login import UnansweredLogin
+from brigade.waves.write_forge_account_record import write_forge_account_record
 from tests.unit.commands.command_runtime import create_corpus_double, write_operational_corpus
 from tests.unit.commands.inbox_lines import NOTE_ON_OAK_RECORDED, THREAD_DISMISSED, THREAD_RECORDED
 from tests.unit.commands.run_directories import FIRST_RUN, SECOND_RUN, create_run_record, write_run
@@ -84,7 +88,13 @@ HOME = {
             "last_event": "wave.blocked",
             "tasks": 2,
             "task_states": {"queued": 2},
-            "halt": {"reason": "quota", "resume_at": "2026-10-19T10:00:00Z", "age_s": 6000},
+            "halt": {
+                "reason": "quota",
+                "resume_at": "2026-10-19T10:00:00Z",
+                "since": "2026-10-19T07:20:00Z",
+                "age_s": 6000,
+                "unanswered_logins": [],
+            },
         },
         {
             "wave": "elm_w1",
@@ -96,6 +106,7 @@ HOME = {
             "halt": None,
         },
     ],
+    "self_resumed_waves": [],
     "live_runs": [],
     "awaiting_merge": [],
     "inbox": {"new_signals": 1, "scans": [], "stalls": []},
@@ -419,6 +430,62 @@ class StatusOfTheMachineTest(unittest.TestCase):
             [{"wave": "oak_w2", "project": "oak", "resume_at": "2026-10-19T10:00:00Z"}],
         )
 
+    def test_should_tell_since_when_a_wave_is_parked_on_the_forge_account_and_what_the_last_tick_found(self):
+        # Arrange
+        self.write_machine()
+        append_event(self.paths, at(8, 20), WaveParked(wave="elm_w1", reason="forge_account"))
+        write_forge_account_record(
+            self.paths.forge_account_file,
+            ForgeAccountRecord(unanswered=(UnansweredLogin(login="octo-cli", finding="forge_out_of_reach"),)),
+        )
+        runtime = create_test_runtime(self.paths, run_process=create_corpus_double(CORPUS))
+
+        # Act
+        waves = COMMAND.run(Namespace(), runtime)["waves"]
+
+        # Assert
+        self.assertEqual(
+            waves[1]["halt"],
+            {
+                "reason": "forge_account",
+                "resume_at": None,
+                "since": "2026-10-19T08:20:00Z",
+                "age_s": 2400,
+                "unanswered_logins": [{"login": "octo-cli", "finding": "forge_out_of_reach"}],
+            },
+        )
+
+    def test_should_name_no_login_unanswered_for_a_wave_parked_on_the_client_login(self):
+        # Arrange
+        self.write_machine()
+        append_event(self.paths, at(8, 20), WaveParked(wave="elm_w1", reason="client_login"))
+        write_forge_account_record(
+            self.paths.forge_account_file,
+            ForgeAccountRecord(unanswered=(UnansweredLogin(login="octo-cli", finding="forge_out_of_reach"),)),
+        )
+        runtime = create_test_runtime(self.paths, run_process=create_corpus_double(CORPUS))
+
+        # Act
+        waves = COMMAND.run(Namespace(), runtime)["waves"]
+
+        # Assert
+        self.assertEqual(waves[1]["halt"]["unanswered_logins"], [])
+
+    def test_should_list_the_waves_that_resumed_by_themselves_from_the_forge_account(self):
+        # Arrange
+        self.write_machine()
+        append_event(self.paths, at(6, 10), WaveParked(wave="elm_w1", reason="forge_account"))
+        append_event(self.paths, at(8, 20), WaveResumed(wave="elm_w1", reason="forge_account", by_tick=True))
+        runtime = create_test_runtime(self.paths, run_process=create_corpus_double(CORPUS))
+
+        # Act
+        resumed = COMMAND.run(Namespace(), runtime)["self_resumed_waves"]
+
+        # Assert
+        self.assertEqual(
+            resumed, [{"wave": "elm_w1", "project": "elm", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800}]
+        )
+
     def test_should_list_due_a_study_parked_by_a_rate_limit_whose_reset_has_passed(self):
         # Arrange
         self.write_machine()
@@ -643,7 +710,7 @@ class StatusTextTest(unittest.TestCase):
                     "branch": "integration/elm_w1",
                     "last_event": "wave.parked",
                     "tasks": 1,
-                    "halt": {"reason": "forge_account", "resume_at": None},
+                    "halt": {"reason": "client_login", "resume_at": None},
                 }
             ],
         }
@@ -652,4 +719,64 @@ class StatusTextTest(unittest.TestCase):
         text = COMMAND.render_text(document)
 
         # Assert
-        self.assertIn("\nwave       elm_w1 of elm, wave.parked, parked on forge_account\n", text)
+        self.assertIn("\nwave       elm_w1 of elm, wave.parked, parked on client_login\n", text)
+
+    def test_should_say_why_a_wave_is_parked_on_the_forge_account_and_how_the_park_ends(self):
+        # Arrange
+        rows = [
+            (
+                "token_not_given",
+                (
+                    "the keyring of this machine did not give the token of the login octo-cli;"
+                    " it resumes by itself once the account answers"
+                ),
+            ),
+            (
+                "forge_out_of_reach",
+                (
+                    "the forge could not be reached to check the login octo-cli;"
+                    " it resumes by itself once the account answers"
+                ),
+            ),
+            (
+                "token_refused",
+                (
+                    "the token of the login octo-cli is refused by the forge;"
+                    " repair the login octo-cli, then run brigade wave resume elm_w1"
+                ),
+            ),
+        ]
+        for finding, expected in rows:
+            with self.subTest(finding):
+                halt = {
+                    "reason": "forge_account",
+                    "resume_at": None,
+                    "since": "2026-10-19T08:20:00Z",
+                    "age_s": 2400,
+                    "unanswered_logins": [{"login": "octo-cli", "finding": finding}],
+                }
+                wave = {**HOME["waves"][1], "last_event": "wave.parked", "halt": halt}
+
+                # Act
+                text = COMMAND.render_text({**HOME, "waves": [wave]})
+
+                # Assert
+                self.assertIn(
+                    "\nwave       elm_w1 of elm, wave.parked, parked since 2026-10-19T08:20:00Z:"
+                    f" the forge account does not answer: {expected}\n",
+                    text,
+                )
+
+    def test_should_say_after_the_open_waves_which_wave_resumed_by_itself_and_how_long_it_was_parked(self):
+        # Arrange
+        resumed = {"wave": "elm_w1", "project": "elm", "resumed_at": "2026-10-19T08:20:00Z", "parked_s": 7800}
+
+        # Act
+        text = COMMAND.render_text({**HOME, "self_resumed_waves": [resumed]})
+
+        # Assert
+        self.assertIn(
+            "\nresumed    elm_w1 of elm, by itself at 2026-10-19T08:20:00Z, after 2h10m parked on the forge account"
+            "\ninbox ",
+            text,
+        )

@@ -7,7 +7,11 @@ from pathlib import Path
 from brigade.ledger.read_ledger import read_ledger
 from brigade.ledger.wave_parked import WaveParked
 from brigade.preflights.run_preflight import PreflightOutcome
+from brigade.waves.forge_account_record import ForgeAccountRecord
+from brigade.waves.read_forge_account_record import read_forge_account_record
 from brigade.waves.start_preflighted_wave import PreflightedWaveStart, start_preflighted_wave
+from brigade.waves.unanswered_login import UnansweredLogin
+from brigade.waves.write_forge_account_record import write_forge_account_record
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
 
@@ -20,8 +24,18 @@ FAILED_PREFLIGHT = PreflightOutcome(
             "findings": ["gh printed no token for the login prudence-bot, bound to review"],
         }
     ],
-    collected={},
+    collected={
+        "forge-logins": {
+            "summary": {
+                "logins": [
+                    {"login": "octo-cli", "keys": ["cli"], "token": True},
+                    {"login": "prudence-bot", "keys": ["review"], "token": False},
+                ]
+            }
+        }
+    },
 )
+REFUSED = UnansweredLogin(login="prudence-bot", finding="token_refused")
 PASSED_PREFLIGHT = PreflightOutcome(
     result="ok", checks=[{"name": "forge_logins", "result": "ok", "findings": []}], collected={}
 )
@@ -73,7 +87,35 @@ class StartPreflightedWaveTest(unittest.TestCase):
         self.assertEqual(
             stderr,
             "brigade tick: the wave shop_w3 parked before any run: gh printed no token for the login prudence-bot,"
-            " bound to review; repair the login, then run brigade wave resume shop_w3\n",
+            " bound to review; it resumes by itself once the account answers\n",
+        )
+
+    def test_should_keep_for_the_next_tick_the_logins_that_gave_no_token(self):
+        # Act
+        self.start_wave(FAILED_PREFLIGHT)
+
+        # Assert
+        self.assertEqual(
+            read_forge_account_record(self.paths.forge_account_file),
+            ForgeAccountRecord(unanswered=(UnansweredLogin(login="prudence-bot", finding="token_not_given"),)),
+        )
+
+    def test_should_keep_refused_a_login_whose_token_the_forge_refused(self):
+        # Arrange
+        write_forge_account_record(
+            self.paths.forge_account_file, ForgeAccountRecord(unavailabilities_answered=2, unanswered=(REFUSED,))
+        )
+
+        # Act
+        stderr = self.start_wave(FAILED_PREFLIGHT)
+
+        # Assert
+        self.assertEqual(
+            read_forge_account_record(self.paths.forge_account_file),
+            ForgeAccountRecord(unavailabilities_answered=2, unanswered=(REFUSED,)),
+        )
+        self.assertTrue(
+            stderr.endswith("; repair the login prudence-bot, then run brigade wave resume shop_w3\n"), stderr
         )
 
     def test_should_leave_the_wave_running_when_its_preflight_passes(self):

@@ -16,7 +16,6 @@ from brigade.git.describe_merge_command import describe_merge_command
 from brigade.git.has_uncommitted_changes import has_uncommitted_changes
 from brigade.git.resolve_commit import resolve_commit
 from brigade.ledger.branch_kept import BranchKept
-from brigade.ledger.forge_account_unavailable import ForgeAccountUnavailable
 from brigade.ledger.format_instant import format_instant
 from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.milestone_branch_cut import MilestoneBranchCut
@@ -83,6 +82,7 @@ from brigade.tick.study_facts import StudyFacts
 from brigade.waves.count_repair_rounds import count_repair_rounds
 from brigade.waves.describe_milestone_merge import describe_milestone_merge
 from brigade.waves.find_milestone_branch import find_milestone_branch
+from brigade.waves.is_forge_account_unavailable import is_forge_account_unavailable
 from brigade.waves.is_requeue import is_requeue
 from brigade.waves.list_candidate_waves import CandidateWave, list_candidate_waves
 from brigade.waves.list_tasks_of_reached_milestones import list_tasks_of_reached_milestones
@@ -92,6 +92,7 @@ from brigade.waves.locate_merge_worktree import locate_merge_worktree
 from brigade.waves.name_milestone_branch import name_milestone_branch
 from brigade.waves.prepare_wave_tree import WaveTreeReading, locate_wave_branch_base, prepare_wave_tree
 from brigade.waves.read_active_milestones import read_active_milestones
+from brigade.waves.read_forge_account_record import read_forge_account_record
 from brigade.waves.read_parked_reason import read_parked_reason
 from brigade.waves.read_project_tasks import ProjectTasks, ProjectTasksReading, read_project_tasks
 from brigade.waves.read_served_milestones import read_served_milestones
@@ -126,7 +127,6 @@ REBASE_SLOT = "rebase"
 BLOCKED_OUTCOME = "blocked"
 HANDED_OVER_OUTCOME = "handed_over"
 DONE_OUTCOME = "done"
-FORGE_ACCOUNT_REASON = "forge_account"
 CLIENT_LOGIN_REASON = "client_login"
 QUOTA_REASON = "quota"
 PROJECT_STATUS_FIELD = "STATUS"
@@ -495,6 +495,7 @@ class ForgeReaders:
     read_pull_request: Callable[[str, str], PullRequestFacts | None]
     read_environment: Callable[[Entity, str], dict]
     read_stale_branches: Callable[[Entity], list[dict]]
+    silenced_projects: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -568,16 +569,6 @@ def _read_rate_limits(reading: WaveReading, now: datetime) -> tuple[RateLimit, .
         and entry.event.run not in reading.live_runs
         and decide_resume_at(entry.instant, entry.event.reset) > now
     )
-
-
-def _is_forge_account_unavailable(entries: tuple[LedgerEntry, ...]) -> bool:
-    unavailable = [entry.instant for entry in entries if isinstance(entry.event, ForgeAccountUnavailable)]
-    cleared = [
-        entry.instant
-        for entry in entries
-        if isinstance(entry.event, WaveResumed) and entry.event.reason == FORGE_ACCOUNT_REASON
-    ]
-    return bool(unavailable) and max(unavailable) > max(cleared, default=BEFORE_ANY_EVENT)
 
 
 def _is_client_login_lost(entries: tuple[LedgerEntry, ...], wave: str) -> bool:
@@ -901,7 +892,9 @@ def _collect_wave_facts(runtime: Runtime, reading: WaveReading, started: WaveSta
         states=open_wave.followed.states,
         implemented=open_wave.implemented,
         pause=read_wave_pause(reading.events, started.wave),
-        forge_account_unavailable=_is_forge_account_unavailable(reading.entries),
+        forge_account_unavailable=is_forge_account_unavailable(
+            reading.entries, read_forge_account_record(runtime.paths.forge_account_file)
+        ),
         client_login_lost=_is_client_login_lost(reading.entries, started.wave),
         milestone_branch=milestone_branch,
         blocked_rebase=_read_blocked_rebase(reading, started.wave),
@@ -1014,6 +1007,11 @@ def _read_project_facts(runtime: Runtime, reading: WaveReading, project: Entity,
 def _read_readable_project_facts(
     runtime: Runtime, reading: WaveReading, project: Entity, runs: list[dict]
 ) -> ProjectFacts | None:
+    if project.name in reading.forge.silenced_projects:
+        sys.stderr.write(
+            f"brigade tick: the project {project.name} skipped: the login of its forge account does not answer\n"
+        )
+        return None
     try:
         return _read_project_facts(runtime, reading, project, runs)
     except ToolFailure as failure:

@@ -7,6 +7,8 @@ from brigade.corpus.read_entities import Entity, read_entities
 from brigade.inbox.read_inbox import NEW_STATUS, Signal, read_inbox
 from brigade.inbox.render_age import render_age
 from brigade.ledger.describe_last_milestone_reported import describe_last_milestone_reported
+from brigade.ledger.format_duration import format_duration
+from brigade.ledger.format_instant import format_instant
 from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.milestone_closed import MilestoneClosed
 from brigade.ledger.milestone_pr_opened import MilestonePrOpened
@@ -36,7 +38,12 @@ from brigade.tick.describe_study_facts import describe_study_facts
 from brigade.tick.is_study_due import is_study_due
 from brigade.tick.read_heartbeat import read_heartbeat
 from brigade.tick.record_stall import SIGNAL_KIND as STALL_KIND
+from brigade.waves.describe_account_park_document import describe_account_park_document
 from brigade.waves.describe_last_closed_wave import describe_last_closed_wave
+from brigade.waves.forge_account_record import ForgeAccountRecord
+from brigade.waves.list_self_resumed_waves import list_self_resumed_waves
+from brigade.waves.list_unanswered_logins import list_unanswered_logins
+from brigade.waves.read_forge_account_record import read_forge_account_record
 from brigade.waves.read_task_states import read_task_states
 from brigade.waves.read_wave_pause import read_wave_pause
 from brigade.waves.summarize_waves import summarize_waves
@@ -45,6 +52,8 @@ DOCUMENT_SCHEMA_VERSION = 1
 PAUSED_STATUS = "paused"
 ACTIVE_STATUS = "active"
 QUOTA_REASON = "quota"
+FORGE_ACCOUNT_REASON = "forge_account"
+MILLISECONDS_PER_SECOND = 1000
 DUE = "due"
 NEVER = "never"
 FINGERPRINT_SEPARATOR = ":"
@@ -71,7 +80,9 @@ def _measure_age(instant: datetime, now: datetime) -> int:
     return int((now - instant).total_seconds())
 
 
-def _describe_wave_halt(entries: tuple[LedgerEntry, ...], wave: str, now: datetime) -> dict | None:
+def _describe_wave_halt(
+    entries: tuple[LedgerEntry, ...], wave: str, runtime: Runtime, record: ForgeAccountRecord
+) -> dict | None:
     pause = read_wave_pause(tuple(entry.event for entry in entries), wave)
     if pause is None:
         return None
@@ -80,10 +91,18 @@ def _describe_wave_halt(entries: tuple[LedgerEntry, ...], wave: str, now: dateti
         for entry in entries
         if isinstance(entry.event, (WaveParked, WaveBlocked)) and entry.event.wave == wave
     ]
-    return {**pause.to_document(), "age_s": _measure_age(halted[-1], now)}
+    is_on_the_account = pause.reason == FORGE_ACCOUNT_REASON
+    unanswered = list_unanswered_logins(entries, record) if is_on_the_account else ()
+    return {
+        **pause.to_document(),
+        "since": format_instant(halted[-1]),
+        "age_s": _measure_age(halted[-1], runtime.now),
+        "unanswered_logins": [login.to_document() for login in unanswered],
+    }
 
 
-def _list_open_waves(entries: tuple[LedgerEntry, ...], now: datetime) -> list[dict]:
+def _list_open_waves(entries: tuple[LedgerEntry, ...], runtime: Runtime) -> list[dict]:
+    record = read_forge_account_record(runtime.paths.forge_account_file)
     waves = []
     for summary in summarize_waves(entries):
         if not summary.is_open:
@@ -97,7 +116,7 @@ def _list_open_waves(entries: tuple[LedgerEntry, ...], now: datetime) -> list[di
                 "last_event": summary.last_event,
                 "tasks": len(summary.started.tasks),
                 "task_states": dict(Counter(states.get(task, QUEUED_STATE) for task in summary.started.tasks)),
-                "halt": _describe_wave_halt(entries, summary.started.wave, now),
+                "halt": _describe_wave_halt(entries, summary.started.wave, runtime, record),
             }
         )
     return waves
@@ -202,7 +221,9 @@ def _list_stalls(new_signals: list[Signal], entries: tuple[LedgerEntry, ...]) ->
     return stalls
 
 
-def _describe_halt(pause: dict) -> str:
+def _describe_halt(wave: str, pause: dict) -> str:
+    if pause["reason"] == FORGE_ACCOUNT_REASON:
+        return describe_account_park_document(wave, pause, pause["since"])
     if pause["resume_at"] is None:
         return f"parked on {pause['reason']}"
     return f"blocked on {pause['reason']} until {pause['resume_at']}"
@@ -210,7 +231,15 @@ def _describe_halt(pause: dict) -> str:
 
 def _render_wave(wave: dict) -> str:
     line = f"wave       {wave['wave']} of {wave['project']}, {wave['last_event']}"
-    return line if wave["halt"] is None else f"{line}, {_describe_halt(wave['halt'])}"
+    return line if wave["halt"] is None else f"{line}, {_describe_halt(wave['wave'], wave['halt'])}"
+
+
+def _render_self_resumed_wave(resumed: dict) -> str:
+    parked_for = format_duration(resumed["parked_s"] * MILLISECONDS_PER_SECOND)
+    return (
+        f"resumed    {resumed['wave']} of {resumed['project']}, by itself at {resumed['resumed_at']},"
+        f" after {parked_for} parked on the forge account"
+    )
 
 
 def _render_quota(quota: dict) -> str:
@@ -244,6 +273,7 @@ def _render_text(document: dict) -> str:
                 for project in document["projects"]
             ),
             *(_render_wave(wave) for wave in document["waves"]),
+            *(_render_self_resumed_wave(resumed) for resumed in document["self_resumed_waves"]),
             f"inbox      {document['inbox']['new_signals']} new signals",
             *(_render_scan(scan) for scan in document["inbox"]["scans"]),
             _render_quota(document["quota"]),
@@ -257,7 +287,7 @@ def _render_text(document: dict) -> str:
 def status(request: argparse.Namespace, runtime: Runtime) -> dict:
     require_operational_corpus(runtime.paths)
     entries = read_ledger(runtime.paths.state_root).entries
-    waves = _list_open_waves(entries, runtime.now)
+    waves = _list_open_waves(entries, runtime)
     new_signals = [
         signal for signal in read_inbox(runtime.paths.state_root, runtime.now) if signal.status == NEW_STATUS
     ]
@@ -265,6 +295,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "projects": [_describe_project(project) for project in read_projects(runtime)],
         "waves": waves,
+        "self_resumed_waves": list_self_resumed_waves(entries, runtime.now),
         "live_runs": _list_live_runs(runtime),
         "awaiting_merge": _list_awaiting_merge(runtime, entries),
         "inbox": {
@@ -283,7 +314,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
 
 COMMAND = Command(
     path=("status",),
-    help="print the Home document: the projects, the open waves, the inbox and the scans holding new signals, the quota, the last tick, the studies, the parked orders, the last wave closed and the last milestone reported",
+    help="print the Home document: the projects, the open waves, the waves resumed by themselves, the inbox and the scans holding new signals, the quota, the last tick, the studies, the parked orders, the last wave closed and the last milestone reported",
     run=status,
     render_text=_render_text,
 )

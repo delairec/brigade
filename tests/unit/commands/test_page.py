@@ -225,6 +225,7 @@ class PageHomeTest(unittest.TestCase):
             "schema_version": 1,
             "projects": [],
             "waves": [],
+            "self_resumed_waves": [],
             "live_runs": [],
             "awaiting_merge": [],
             "inbox": {"new_signals": 0, "scans": [], "stalls": []},

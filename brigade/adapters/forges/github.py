@@ -16,6 +16,9 @@ PROBE_DIRECTORY = "/"
 PROBE_TIMEOUT_S = 10.0
 DOCUMENT_SCHEMA_VERSION = 1
 AUTHENTICATION_VARIABLE = "GH_TOKEN"
+NO_ACCOUNT = {}
+REFUSED_TOKEN_ERRORS = ("HTTP 401", "HTTP 403")
+RATE_LIMIT_ERROR = "rate limit"
 PUBLICATION_TIMEOUT_S = 60.0
 BODY_FROM_STDIN = "-"
 PUBLIC_VISIBILITY = "PUBLIC"
@@ -86,12 +89,16 @@ THREAD_REPLY_MUTATION = """mutation($thread: ID!, $body: String!) {
 }"""
 
 
-def _read_active_login(hosts_document: str):
+def _read_active_account(hosts_document: str) -> dict:
     try:
         accounts = json.loads(hosts_document)["hosts"][HOST]
     except (ValueError, KeyError, TypeError):
-        return None
-    return next((account.get("login") for account in accounts if account.get("active")), None)
+        return NO_ACCOUNT
+    return next((account for account in accounts if account.get("active")), NO_ACCOUNT)
+
+
+def _is_token_refused(error: str) -> bool:
+    return error.startswith(REFUSED_TOKEN_ERRORS) and RATE_LIMIT_ERROR not in error
 
 
 def read_login_environment(request: dict, runtime: Runtime) -> dict:
@@ -120,8 +127,12 @@ def describe_account(request: dict, runtime: Runtime) -> dict:
             environment=request["environment"],
         )
     )
-    login = _read_active_login(record.stdout) if record.exit_code == 0 else None
-    return {"schema_version": DOCUMENT_SCHEMA_VERSION, "login": login}
+    account = _read_active_account(record.stdout) if record.exit_code == 0 else NO_ACCOUNT
+    return {
+        "schema_version": DOCUMENT_SCHEMA_VERSION,
+        "login": account.get("login") or None,
+        "refused": _is_token_refused(account.get("error", "")),
+    }
 
 
 def _publish(request: dict, runtime: Runtime, argv: tuple[str, ...], environment: dict) -> str:

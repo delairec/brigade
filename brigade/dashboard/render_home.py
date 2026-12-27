@@ -16,8 +16,11 @@ from brigade.dashboard.render_stat_tile import StatTile, render_stat_tile
 from brigade.dashboard.render_status_pill import render_status_pill
 from brigade.dashboard.render_verdict import Verdict, VerdictLink, render_verdict
 from brigade.inbox.render_age import render_age
+from brigade.ledger.format_duration import format_duration
 from brigade.orders.describe_parking import describe_parking
 from brigade.system.instant_formats import COMPACT_INSTANT_FORMAT
+from brigade.waves.describe_account_park_document import describe_account_park_document
+from brigade.waves.unanswered_login import REFUSED
 
 HOME_HEAD = PageHead("Home", "Whether brigade is working, what waits for you, and what it will do next.")
 STOPPED = "brigade is stopped: the scheduler reports the tick stale."
@@ -37,6 +40,9 @@ HALTED_MARK = "II"
 QUESTION_MARK = "?"
 STALE_MARK = "~"
 NO_COMMAND = ""
+NO_LINK = None
+FORGE_ACCOUNT_REASON = "forge_account"
+MILLISECONDS_PER_SECOND = 1000
 INBOX_LINK = "#inbox"
 NOTHING = "\u2013"
 RUN_ID_SEPARATOR = "-"
@@ -82,7 +88,9 @@ class HomeDocuments:
     dry_run: dict
 
 
-def _describe_halt(halt: dict) -> str:
+def _describe_halt(wave: str, halt: dict) -> str:
+    if halt["reason"] == FORGE_ACCOUNT_REASON:
+        return describe_account_park_document(wave, halt, format_short_instant(halt["since"]))
     if halt["resume_at"] is None:
         return f"parked on {halt['reason']}"
     return f"blocked on {halt['reason']} until {halt['resume_at']}"
@@ -227,18 +235,27 @@ def _list_merges_and_orders(status: dict) -> list[NeedsYou]:
     return [*merges, *orders]
 
 
+def _is_resumed_by_itself(halt: dict) -> bool:
+    return halt["reason"] == FORGE_ACCOUNT_REASON and all(
+        login["finding"] != REFUSED for login in halt["unanswered_logins"]
+    )
+
+
+def _describe_halted_wave(wave: dict) -> NeedsYou:
+    name, halt = wave["wave"], wave["halt"]
+    return NeedsYou(
+        f"Wave {name} is halted",
+        _describe_halt(name, halt),
+        f"brigade wave resume {name}",
+        halt["age_s"],
+        HALTED_MARK,
+        _read_wave_state(wave),
+        (f"Open wave {name}", f"#waves/{quote(name, safe='')}") if _is_resumed_by_itself(halt) else NO_LINK,
+    )
+
+
 def _list_needs_you(home: HomeDocuments) -> list[NeedsYou]:
-    halted = [
-        NeedsYou(
-            f"Wave {wave['wave']} is halted",
-            _describe_halt(wave["halt"]),
-            f"brigade wave resume {wave['wave']}",
-            wave["halt"]["age_s"],
-            HALTED_MARK,
-            _read_wave_state(wave),
-        )
-        for wave in _halted_waves(home.status)
-    ]
+    halted = [_describe_halted_wave(wave) for wave in _halted_waves(home.status)]
     return [*halted, *_list_inbox_rows(home), *_list_merges_and_orders(home.status)]
 
 
@@ -388,9 +405,19 @@ def _render_last_day_line(home: HomeDocuments, counts: tuple[LastDayCount, ...])
     return f"<li>{', '.join(_render_last_day_count(home, count) for count in counts)}</li>"
 
 
+def _render_self_resumed_wave(resumed: dict) -> str:
+    parked_for = format_duration(resumed["parked_s"] * MILLISECONDS_PER_SECOND)
+    return (
+        f"<li>{_render_link('waves', resumed['wave'])} was parked on the forge account for {parked_for}"
+        f" and resumed by itself {format_short_instant(resumed['resumed_at'])}</li>"
+    )
+
+
 def _render_last_day(home: HomeDocuments) -> str:
     ledger = home.ledger
-    lines = "".join(_render_last_day_line(home, counts) for counts in LAST_DAY_LINES)
+    counts_of_the_day = [_render_last_day_line(home, counts) for counts in LAST_DAY_LINES]
+    resumes = [_render_self_resumed_wave(resumed) for resumed in home.status["self_resumed_waves"]]
+    lines = "".join([*counts_of_the_day, *resumes])
     lede = f"Since {format_short_instant(ledger['since'])}."
     return _render_section("Last 24 hours", lede, f'<ul class="lines">{lines}</ul>')
 

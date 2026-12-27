@@ -48,7 +48,7 @@ from tests.unit.create_preflight_plugins import resolve_preflight_kinds_or
 from tests.unit.create_recipe_outputs import create_recipe_outputs
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import FIXED_NOW, create_test_runtime
-from tests.unit.forge_double import ForgeDouble
+from tests.unit.forge_double import ForgeDouble, ForgeRequest
 from tests.unit.ledger_reader_double import LedgerReaderDouble
 from tests.unit.plugin_double import PluginDouble
 from tests.unit.select_argvs_opening_on import select_argvs_opening_on
@@ -833,6 +833,25 @@ def create_forge(found: dict | None, details: dict | None, tails: dict | None = 
             "find_pull_request": lambda request: {"schema_version": 1, "pull_request": found},
             "read_pull_request": lambda request: {"schema_version": 1, "pull_request": details},
             "read_check_logs": CheckLogsReaderDouble(tails).read_check_logs,
+            "list_check_runs": lambda request: {"schema_version": 1, "check_runs": []},
+            "list_review_threads": lambda request: {"schema_version": 1, "threads": []},
+            "list_pull_requests": lambda request: {"schema_version": 1, "pull_requests": []},
+        }
+    )
+
+
+NO_TOKEN_GIVEN = None
+TOKEN_OF_THE_CLI = {"GH_TOKEN": "t0k3n"}
+ACCOUNT_OF_THE_CLI = {"schema_version": 1, "login": "tidepool-cli"}
+REFUSED_ACCOUNT = {"schema_version": 1, "login": None, "refused": True}
+
+
+def create_account_forge(environment: dict | None, account: dict) -> ForgeDouble:
+    return ForgeDouble(
+        {
+            "read_login_environment": lambda request: {"schema_version": 1, "environment": environment},
+            "describe_account": lambda request: account,
+            "find_pull_request": lambda request: {"schema_version": 1, "pull_request": None},
             "list_check_runs": lambda request: {"schema_version": 1, "check_runs": []},
             "list_review_threads": lambda request: {"schema_version": 1, "threads": []},
             "list_pull_requests": lambda request: {"schema_version": 1, "pull_requests": []},
@@ -2567,7 +2586,11 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
         # Arrange
         self.worktree.mkdir(parents=True)
         write_ledger(self.root, [WAVE_STARTED, FORGE_ACCOUNT_UNAVAILABLE])
-        runtime = self._create_runtime(TASK_TO_DELIVER, create_forge(NO_PULL_REQUEST, NO_DETAILS_ASKED))
+        configuration = self.root / "config" / "config.toml"
+        configuration.write_text(
+            configuration.read_text(encoding="utf-8") + '[forge_accounts]\nbuild = "octo-bot"\n', encoding="utf-8"
+        )
+        runtime = self._create_runtime(TASK_TO_DELIVER, create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI))
         no_launch = []
 
         # Act
@@ -8220,7 +8243,10 @@ PARKED_T7 = {
     "reason": "its run ended blocked",
     "blockers": [],
 }
-PARKED_WAVE_LINE = "wave tidepool_w16 parked: forge_account; it waits for brigade wave resume tidepool_w16"
+PARKED_WAVE_LINE = (
+    "wave tidepool_w16 parked: forge_account; it resumes by itself once the forge account answers,"
+    " or by brigade wave resume tidepool_w16"
+)
 
 
 class TickDryRunOfAParkedWaveTest(unittest.TestCase):
@@ -8262,3 +8288,198 @@ class TickDryRunOfAParkedWaveTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(document["halted_waves"], [{"wave": "tidepool_w16", "halt": PARKED_WAVE_LINE}])
+
+
+UNAVAILABLE_LATER_TODAY = {**FORGE_ACCOUNT_UNAVAILABLE, "ts": "2026-10-19T23:00:00Z", "login": "tidepool-cli"}
+THREE_FORGE_ATTEMPTS = "forge_attempts = 3\n"
+BUILD_AND_CLI_BOUND_TO_ONE_ACCOUNT = '[forge_accounts]\nbuild = "tidepool-cli"\ncli = "tidepool-cli"\n'
+
+
+NO_OTHER_PROJECT = {}
+TOKEN_REQUEST_OF_THE_CLI = {"schema_version": 1, "login": "tidepool-cli"}
+
+
+class TickOfAWaveParkedOnTheForgeAccountTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write_operational_corpus(self.root)
+        (self.root / "config" / "config.toml").write_text(
+            CLIENT_AND_DOCUMENT_CONFIGURATION + THREE_FORGE_ATTEMPTS + BUILD_AND_CLI_BOUND_TO_ONE_ACCOUNT,
+            encoding="utf-8",
+        )
+        (self.root / "cache" / "refs" / "tidepool" / WAVE_HEAD).mkdir(parents=True)
+        (self.root / "tidepool" / ".brigade" / "worktrees" / "T7").mkdir(parents=True)
+        self.spawn = SpawnRecorderDouble()
+        self.stderr = io.StringIO()
+
+    def _park_the_wave(self, park: dict = PAUSED_ON_THE_FORGE_ACCOUNT) -> None:
+        create_test_paths(self.root).forge_account_file.unlink(missing_ok=True)
+        write_ledger(self.root, [CUT_OF_M4_ON_THE_WAVE_BRANCH, WAVE_STARTED, UNAVAILABLE_LATER_TODAY, park])
+
+    def _run(self, forge: ForgeDouble, mode: str = "once", other_projects: dict = NO_OTHER_PROJECT) -> dict:
+        corpus = {
+            "STUDY": PAUSED_BUILT_IN_STUDIES,
+            "PROJECT": {
+                "tidepool": (("PATH", str(self.root / "tidepool")), ("MAIN", "main"), ("FORGE", "github")),
+                **other_projects,
+            },
+            "TASK": {"T7": TASK_TO_DELIVER},
+        }
+        runtime = create_test_runtime(
+            create_test_paths(self.root),
+            run_process=create_machine_double(corpus, MACHINE_OUTPUTS),
+            spawn_process=self.spawn.spawn,
+            resolve_plugin=_resolve_the_collectors_beside(
+                create_plugin_resolution(TURN_COUNTING_PROBE, forge), self.root
+            ),
+        )
+        with redirect_stderr(self.stderr):
+            return COMMAND.run(Namespace(log_file=None, mode=mode), runtime)
+
+    def _read_events(self) -> list[dict]:
+        lines = (self.root / "state" / "ledger" / "2026-10.jsonl").read_text(encoding="utf-8").splitlines()
+        return list(map(json.loads, lines))
+
+    def test_should_resume_the_wave_and_launch_its_task_in_the_tick_to_which_the_account_answers(self):
+        # Arrange
+        self._park_the_wave()
+
+        # Act
+        ticked = self._run(create_account_forge(TOKEN_OF_THE_CLI, ACCOUNT_OF_THE_CLI))
+
+        # Assert
+        self.assertEqual(
+            self._read_events()[4:],
+            [
+                {
+                    "schema_version": 1,
+                    "ts": "2026-10-19T09:00:00Z",
+                    "event": "wave.resumed",
+                    "wave": "tidepool_w16",
+                    "reason": "forge_account",
+                    "by_tick": True,
+                },
+                {
+                    "schema_version": 1,
+                    "ts": "2026-10-19T09:00:00Z",
+                    "event": "task.state",
+                    "wave": "tidepool_w16",
+                    "task": "T7",
+                    "state": "running",
+                },
+            ],
+        )
+        self.assertEqual(len(self.spawn.argvs), 1)
+        self.assertIn("task=@TASK.T7", self.spawn.argvs[0])
+        self.assertEqual(ticked["actions_applied"], 4)
+
+    def test_should_ask_the_account_once_per_login_in_the_tick(self):
+        # Arrange
+        rows = [
+            ("a token not given", NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI, 0),
+            ("a refused token", TOKEN_OF_THE_CLI, REFUSED_ACCOUNT, 1),
+            ("an answering account", TOKEN_OF_THE_CLI, ACCOUNT_OF_THE_CLI, 1),
+        ]
+        for name, environment, account, sent in rows:
+            with self.subTest(name):
+                self._park_the_wave()
+                forge = create_account_forge(environment, account)
+
+                # Act
+                self._run(forge)
+
+                # Assert
+                self.assertEqual(forge.list_requests("read_login_environment"), [TOKEN_REQUEST_OF_THE_CLI])
+                self.assertEqual(len(forge.list_requests("describe_account")), sent)
+
+    def test_should_keep_the_wave_parked_and_end_the_tick_with_no_event_while_the_account_does_not_answer(self):
+        # Arrange
+        self._park_the_wave()
+
+        # Act
+        ticked = self._run(create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI))
+
+        # Assert
+        self.assertEqual(self._read_events()[4:], [])
+        self.assertEqual(self.spawn.argvs, [])
+        self.assertEqual(ticked["actions_applied"], 0)
+        self.assertEqual(ticked["actions_failed"], 0)
+        self.assertIn(
+            "brigade tick: the project tidepool skipped: the login of its forge account does not answer\n",
+            self.stderr.getvalue(),
+        )
+
+    def test_should_go_on_with_a_project_on_no_forge_while_the_account_does_not_answer(self):
+        # Arrange
+        self._park_the_wave()
+        meadow = {
+            "meadow": (("PATH", str(self.root / "meadow")), ("MAIN", "main"), ("FORGE", "none"), ("STATUS", "paused"))
+        }
+
+        # Act
+        self._run(create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI), "dry-run", meadow)
+
+        # Assert
+        self.assertNotIn("the project meadow skipped", self.stderr.getvalue())
+
+    def test_should_ask_the_account_of_the_forges_alone_beside_a_project_on_no_forge(self):
+        # Arrange
+        self._park_the_wave()
+        meadow = {
+            "meadow": (("PATH", str(self.root / "meadow")), ("MAIN", "main"), ("FORGE", "none"), ("STATUS", "paused"))
+        }
+        forge = create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI)
+
+        # Act
+        self._run(forge, other_projects=meadow)
+
+        # Assert
+        self.assertEqual(forge.requests, [ForgeRequest("read_login_environment", TOKEN_REQUEST_OF_THE_CLI)])
+
+    def test_should_ask_nothing_on_a_dry_run_while_the_account_does_not_answer(self):
+        # Arrange
+        self._park_the_wave()
+        forge = create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI)
+
+        # Act
+        document = self._run(forge, mode="dry-run")
+
+        # Assert
+        self.assertEqual(forge.requests, [])
+        self.assertEqual(document["decisions"], [])
+        self.assertEqual(self._read_events()[4:], [])
+
+    def test_should_leave_parked_a_wave_parked_on_the_client_login(self):
+        # Arrange
+        write_ledger(self.root, [CUT_OF_M4_ON_THE_WAVE_BRANCH, WAVE_STARTED, PAUSED_ON_THE_CLIENT_LOGIN])
+
+        # Act
+        self._run(create_account_forge(TOKEN_OF_THE_CLI, ACCOUNT_OF_THE_CLI))
+
+        # Assert
+        self.assertEqual(
+            self._read_events()[3:],
+            [
+                {
+                    "schema_version": 1,
+                    "ts": "2026-10-19T09:00:00Z",
+                    "event": "inbox.recorded",
+                    "kind": "stall",
+                    "fingerprint": "stall:tidepool:tidepool_w16:T7",
+                    "project": "tidepool",
+                }
+            ],
+        )
+        self.assertEqual(self.spawn.argvs, [])
+
+    def test_should_ask_nothing_before_the_operational_corpus_is_written(self):
+        # Arrange
+        self._park_the_wave()
+        (self.root / "config" / "_schema.awawa").unlink()
+        forge = create_account_forge(TOKEN_OF_THE_CLI, ACCOUNT_OF_THE_CLI)
+
+        # Act
+        self._run(forge)
+
+        # Assert
+        self.assertEqual(forge.requests, [])
