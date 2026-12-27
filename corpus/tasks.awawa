@@ -22842,14 +22842,10 @@ TASK B308
 		+ "headers, the tickets, the narrow window and both themes, with the page Behind the scenes"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
-	DESC "comes before every task that delivers a page of the mockup, each naming it in AFTER; it"
-		+ "names no milestone, none being ruled"
-	DESC "left to the refinement: the typeface, Sofia Sans, which the mockup loads from"
-		+ "fonts.googleapis.com, where @TASK.B264 delivered system font stacks alone; the dashboard"
-		+ "asks no host but its own"
-		REF @TASK.B264
+	DESC "comes before every task that delivers a page of the mockup, each naming it in AFTER"
 	DESC "left to the refinement: the entries of the rail whose page is not delivered yet, Requests"
 		+ "and Settings, and the pages delivered before theirs is redrawn"
 	DESC "left to the refinement: brigade page serves no page more, so"
@@ -22860,6 +22856,9 @@ TASK B308
 		COVERS "more"
 	SPEC "every page of the dashboard wears the stylesheet of the mockup, its colours, its type"
 		+ "sizes and its drawings, in the light theme and in the dark one"
+	SPEC "every page is set in a system font, the stacks @TASK.B264 delivered: brigade ships no"
+		+ "typeface and the page loads none from another host"
+		REF @TASK.B264
 	SPEC "the rail lists Home, Requests, Inbox, Waves, Reports, Behind the scenes and Settings, in"
 		+ "that order, the current page marked, with the count of what waits beside Requests, Inbox"
 		+ "and Reports"
@@ -22882,26 +22881,31 @@ TASK B308
 		+ "3:1, in both themes"
 	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
 		+ "reduced"
-	SPEC "tests/unit proves the rail, the foot and the header of each page; the review judges the"
-		+ "page against the section more of the mockup, in both themes"
+	SPEC "tests/unit proves the rail, the foot and the header of each page, and that the stylesheet"
+		+ "names no font file and no other host; the review judges the page against the section"
+		+ "more of the mockup, in both themes, its typeface apart"
 	SOURCE "the user's rulings of 2026-12-26 on the mockup of the dashboard: « Maquette validée, on"
 		+ "peut partir là dessus. », then on its last version: « 4) ça m'a l'air pas mal »"
 	SOURCE "the user's words of 2026-12-26 on its look: « Sur les autres pages,je pense que le"
 		+ "bandeau devrait être réduit en hauteur. On peut reprendre l'idée du \"bon\" pour la page"
 		+ "inbox, et faire de chaque item un bon sur une cordelette peut être? simplifié en mode"
 		+ "mobile. », and « les bandeau doivent être réduit dans la version \"mobile\" »"
+	SOURCE "the user's ruling of 2026-12-27 on the typeface, a system font and not Sofia Sans"
+		+ "shipped by brigade, the rendering differing slightly from the mockup: « 1a, 2b, 3b, 4a."
+		+ "»"
 
 TASK B309
 	TITLE "A menu of checkboxes chooses the projects the dashboard shows, All active projects by"
 		+ "default, and each item names its project when several are shown"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
 	DESC "delivers what"
 		+ "@DECISION.TheProjectChosenInTheDashboardIsAParameterOfThePageAndEachViewKeepsTheRowsNamingIt"
-		+ "gained on 2026-12-26; it names no milestone, none being ruled"
+		+ "gained on 2026-12-26"
 		REF @DECISION.TheProjectChosenInTheDashboardIsAParameterOfThePageAndEachViewKeepsTheRowsNamingIt
 	DESC "left to the refinement: how the address of the page carries several projects; the entry"
 		+ "Pause or add a project opens the Projects part of Settings, a page of @MILESTONE.M21"
@@ -22993,8 +22997,13 @@ TASK B311
 	AFTER @TASK.B310
 	DESC "the Inbox half of"
 		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory;"
-		+ "it names no milestone, none being ruled"
+		+ "it names no milestone: it waits for @TASK.B310, a task of @MILESTONE.M17, which comes"
+		+ "after @MILESTONE.M22, the milestone of the dashboard; the user rules where @TASK.B310"
+		+ "goes, and this task with it"
 		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
+		REF @TASK.B310
+		REF @MILESTONE.M17
+		REF @MILESTONE.M22
 	DESC "left to the refinement: whether these findings stand in a group of their own, as the"
 		+ "study proposed, or in the one list, as the section draws them"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
@@ -23023,13 +23032,14 @@ TASK B312
 		+ "most"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
 	AFTER @TASK.B297
 	DESC "holds the block of the trend"
 		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
-		+ "rules; it names no milestone, none being ruled"
+		+ "rules"
 		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
 	DESC "read-only, as every page under Behind the scenes"
 	DESC "left to the refinement: what the page keeps of the Ledger view of today, its budgets and"
@@ -23074,10 +23084,11 @@ TASK B313
 		+ "each run opening on what happened"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "read-only, as every page under Behind the scenes; it names no milestone, none being ruled"
+	DESC "read-only, as every page under Behind the scenes"
 	DESC "left to the refinement: what the page keeps of the Runs view of today and of the page of"
 		+ "one run, its timeline and its segments"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
@@ -23109,14 +23120,17 @@ TASK B314
 		+ "state, with a search"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "read-only, as every page under Behind the scenes; it names no milestone, none being ruled"
-	DESC "left to the refinement: whether this page replaces the awawa tab, which"
-		+ "@DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView put in the"
-		+ "place of the Corpus view, or stands beside it; a question for the user"
+	DESC "read-only, as every page under Behind the scenes"
+	DESC "stands beside the awawa tab, which stays and is opened from this page, as"
+		+ "@DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView rules since"
+		+ "2026-12-27"
 		REF @DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView
+	DESC "left to the refinement: where the control that opens the awawa tab stands on the page,"
+		+ "the section corpus drawing none"
 	DESC "left to the refinement: brigade page serves no page corpus, so"
 		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
 		+ "leaves this task without a capture until it does"
@@ -23131,6 +23145,7 @@ TASK B314
 	SPEC "a field finds a task or a decision as the words are typed, every group opening on what"
 		+ "matches, and says when nothing matches"
 	SPEC "the page changes nothing; a corpus with no entity says what will appear and when"
+	SPEC "a control of the page opens the awawa tab, which stays served"
 	SPEC "a link goes back to Behind the scenes"
 	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
 		+ "and kept on the control acted on once the page is drawn again"
@@ -23140,20 +23155,23 @@ TASK B314
 		+ "3:1, in both themes"
 	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
 		+ "reduced"
-	SPEC "tests/unit proves the groups with their counts, the search and the empty corpus"
+	SPEC "tests/unit proves the groups with their counts, the search, the empty corpus and the"
+		+ "control that opens the awawa tab"
 	SOURCE "the user's question of 2026-12-26 on the mockup: « il nous reste des pages à maquetter?"
 		+ "»; Runs, History and Corpus were drawn then, and the mockup accepted: « 4) ça m'a l'air"
 		+ "pas mal »"
+	SOURCE "the user's ruling of 2026-12-27 on this page against the awawa tab, both, the tab"
+		+ "opened from the page: « 1a, 2b, 3b, 4a. »"
 
 TASK B315
 	TITLE "The page Waves follows the wave under way: where it stands in one sentence, why it"
 		+ "stopped and the button that restarts it, and each task with its step"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "it names no milestone, none being ruled"
 	DESC "left to the refinement: where the list of the past waves and the page of one of them are"
 		+ "read, the section drawing the wave under way alone"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
@@ -23238,8 +23256,13 @@ TASK B317
 	AFTER @TASK.B310
 	DESC "the page half of"
 		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession;"
-		+ "it names no milestone, none being ruled"
+		+ "it names no milestone: it waits for @TASK.B310, a task of @MILESTONE.M17, which comes"
+		+ "after @MILESTONE.M22, the milestone of the dashboard; the user rules where @TASK.B310"
+		+ "goes, and this task with it"
 		REF @DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
+		REF @TASK.B310
+		REF @MILESTONE.M17
+		REF @MILESTONE.M22
 	DESC "left to the refinement: the project of a problem reported while several projects are"
 		+ "shown"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
@@ -23280,18 +23303,21 @@ TASK B318
 		+ "places after @MILESTONE.M16"
 		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
 		REF @MILESTONE.M16
-	DESC "its criterion on TITLE contradicts"
-		+ "@DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle, under which"
-		+ "brigade plan context exits 1 on an active DECISION without TITLE, and whose REJECTED 1"
-		+ "refuses to list one: the user rules which holds before this task is ratified"
+	DESC "its criterion on TITLE delivers what"
+		+ "@DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle gained on"
+		+ "2026-12-27: an active DECISION that holds no TITLE is shown by its entity name"
 		REF @DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle
 	DESC "left to the refinement, proposed by the session that reported the defect and not ruled: a"
-		+ "STATUS left out takes the default the schema of the project declares; a DECISION without"
-		+ "TITLE is presented by its entity name"
+		+ "STATUS left out takes the default the schema of the project declares"
 	SPEC "on a corpus whose decisions write neither STATUS nor TITLE, the context of the planner"
 		+ "holds every decision not archived, and none archived"
-	SPEC "tests/unit proves the context of such a corpus, and the context of a corpus whose"
-		+ "decisions write STATUS unchanged"
+	SPEC "a decision that holds no TITLE stands in that context under its entity name, where"
+		+ "brigade plan context exited 1"
+	SPEC "a draft or todo TASK that holds no TITLE still stops brigade plan context, exit 1, the"
+		+ "message naming it"
+	SPEC "tests/unit proves the context of such a corpus, each decision under its entity name, the"
+		+ "context of a corpus whose decisions write STATUS unchanged, and the exit 1 of a TASK"
+		+ "without TITLE"
 	RATIONALE "read on 2026-12-26 at 830a0244: assemble_plan_context of"
 		+ "brigade/planning/assemble_plan_context.py keeps a DECISION only when its status is"
 		+ "active; awawa answers a null status for a decision that writes none, so in a corpus"
@@ -23301,5 +23327,6 @@ TASK B318
 		+ "schema of a project declares none, a decision once kept would stop the plan"
 	RATIONALE "read in the code, not reproduced by a run of brigade"
 	SOURCE "reported on 2026-12-26 by another session of the user, at work on a second project, and"
-		+ "checked in the code by the session that had this task written; the user has not ruled on"
-		+ "it"
+		+ "checked in the code by the session that had this task written"
+	SOURCE "the user's ruling of 2026-12-27 on a DECISION without TITLE, shown by its entity name:"
+		+ "« 1a, 2b, 3b, 4a. »; the default of a STATUS left out is not ruled"
