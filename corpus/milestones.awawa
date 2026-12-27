@@ -240,6 +240,7 @@ MILESTONE M17
 	STATUS planned
 	AFTER @MILESTONE.M8
 	AFTER @MILESTONE.M20
+	AFTER @MILESTONE.M22
 	DESC "closes the loop of"
 		+ "@DECISION.ASignalIsClosedOnceItsDefectIsCorrectedAndReopensWhenItComesBack: a signal is"
 		+ "closed once its defect is corrected, and its return reopens it and the pattern whose"
@@ -443,3 +444,42 @@ MILESTONE M21
 	SOURCE "the user's rulings of 2026-12-26 closing the open points: « 3) A », brigade config"
 		+ "moved forward into this milestone; « 4) ça m'a l'air pas mal », the mockup accepted with"
 		+ "the pause of a project in Settings"
+
+MILESTONE M22
+	TITLE "Dashboard look and pages"
+	STATUS planned
+	AFTER @MILESTONE.M20
+	DESC "the dashboard takes the look and the pages of the mockup"
+		+ "@DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "makes the contract of its tasks"
+		REF @DECISION.TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
+	DESC "its place, after @MILESTONE.M20 and just before @MILESTONE.M17, which names it in AFTER,"
+		+ "is ruled by"
+		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
+		REF @MILESTONE.M20
+		REF @MILESTONE.M17
+		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
+	DESC "@TASK.B308, the look common to every page, is delivered first: each of its other tasks"
+		+ "names it in AFTER"
+		REF @TASK.B308
+	DESC "holds the dashboard tasks @TASK.B308 to @TASK.B315 and @TASK.B317; @TASK.B316 stays in"
+		+ "@MILESTONE.M16, with @TASK.B299, a task of that milestone it waits for"
+		REF @TASK.B308
+		REF @TASK.B315
+		REF @TASK.B317
+		REF @TASK.B316
+		REF @MILESTONE.M16
+		REF @TASK.B299
+	DESC "@TASK.B310 comes from @MILESTONE.M17, where the audit of 2026-12-26 had placed it: the"
+		+ "question answered on 2026-12-27 names it with the others, and @TASK.B311 and @TASK.B317"
+		+ "wait for it"
+		REF @TASK.B310
+		REF @MILESTONE.M17
+		REF @TASK.B311
+		REF @TASK.B317
+	SOURCE "the user's ruling of 2026-12-27 on the dashboard tasks, @TASK.B308 to @TASK.B317, most"
+		+ "naming no milestone, between a milestone of their own just before @MILESTONE.M17, option"
+		+ "A, and the look in @MILESTONE.M17 with the pages spread, option B: « 1a, 2b, 3b, 4a. »"
+		REF @TASK.B308
+		REF @TASK.B317
+		REF @MILESTONE.M17

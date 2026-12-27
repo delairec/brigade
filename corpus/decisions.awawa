@@ -2670,15 +2670,22 @@ DECISION BrigadeRunsAwawaOnAProjectFromThePathItsAnchorsResolveFrom
 		REF @TASK.B55
 
 DECISION PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle
-	TITLE "brigade plan context exits 1 naming the entity and the field when an active DECISION or"
-		+ "a draft or todo TASK of the project's corpus holds no TITLE"
+	TITLE "brigade plan context exits 1 naming the entity and the field when a draft or todo TASK"
+		+ "of the project's corpus holds no TITLE, and shows an active DECISION that holds none by"
+		+ "its entity name"
 	STATUS active
 	DESC "the message reads brigade plan context: @<TYPE>.<name> holds no TITLE; no package is"
 		+ "printed"
 		REF @TASK.B10
-	REJECTED "listing the entity without a title: the planner would cut a request against an entity"
-		+ "it cannot place, and the other checks of the control mode already refuse, naming it,"
-		+ "what the schema of a project's corpus does not give brigade"
+	DESC "ruled on 2026-12-27: an active DECISION that holds no TITLE stands in the context under"
+		+ "its entity name; @TASK.B318 delivers it, and brigade plan context refuses such a"
+		+ "decision until then"
+		REF @TASK.B318
+	REJECTED "listing a TASK without a title: the planner would cut a request against an entity it"
+		+ "cannot place, and the other checks of the control mode already refuse, naming it, what"
+		+ "the schema of a project's corpus does not give brigade"
+	REJECTED "the error kept for a DECISION without TITLE, the project adding a TITLE to each of"
+		+ "its decisions: the user ruled the entity name, « 1a »"
 	RATIONALE "a project corpus in control mode may declare TASK or DECISION without TITLE; read"
 		+ "unchecked, the missing field raised StopIteration and exited 70, the code"
 		+ "@DECISION.EveryCommandReturnsOneDocumentRenderedOnceAndExitsByOneTable reserves for"
@@ -2689,6 +2696,10 @@ DECISION PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle
 		REF @DECISION.AProjectChoosesHowBrigadeUsesItsCorpus
 	SOURCE "the user's ruling of 2026-10-13 on pull request #117 of the brigade repository"
 		REF @TASK.B10
+	SOURCE "the user's ruling of 2026-12-27 on a DECISION without TITLE, between its entity name"
+		+ "shown, option A, and the error kept, the second project adding titles, option B: « 1a,"
+		+ "2b, 3b, 4a. »"
+		REF @TASK.B318
 
 DECISION ThePlannerLintsItsPlanFileBeforeRecordingItAndASecondFailureEndsTheRunBlocked
 	TITLE "the planner lints its plan file against the project's corpus before brigade plan record,"
@@ -8188,6 +8199,9 @@ DECISION TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView
 		+ "awawa-ui that deletes entities, is not ported"
 	DESC "the Corpus view of the dashboard, brigade/dashboard/render_corpus_view.py, its tree, its"
 		+ "board and its dependencies, is replaced by the tab and removed once the tab serves them"
+	DESC "ruled on 2026-12-27: the page Corpus of @TASK.B314 and the tab both stay; the page takes"
+		+ "the place of the tab nowhere, and the tab is opened from the page"
+		REF @TASK.B314
 	DESC "binds the tasks of @MILESTONE.M18 on the awawa tab, with"
 		+ "@DECISION.TheAwawaTabIsAnAddonServedByAChildProcessOfBrigadeServeForTheProjectsHoldingACorpus"
 		REF @MILESTONE.M18
@@ -8195,6 +8209,7 @@ DECISION TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView
 	REJECTED "Clean ported with the other views: it deletes entities, the user ruling the tab"
 		+ "read-only, « en effet ça sera du read-only », and a second corpus editor in the"
 		+ "dashboard being already refused, awawa-web editing the corpus"
+	REJECTED "the page Corpus of the mockup in the place of the tab: the user ruled both, « 2b »"
 	RATIONALE "the user wants the work done on the plugin taken up in the web view of brigade, in a"
 		+ "tab of its own; the README of awawa-ui, editors/intellij/ui/README.md of the awawa"
 		+ "repository, names the views listed here, and its docs/handbook.html describes the plugin"
@@ -8213,6 +8228,10 @@ DECISION TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView
 	SOURCE "the facts the session established on 2026-11-18 from the README of awawa-ui: its views,"
 		+ "Tree, Board, Dependencies and Health, its filters and search, its colours by lifecycle,"
 		+ "its reading at a ref through brigade serve, and Clean, which deletes entities"
+	SOURCE "the user's ruling of 2026-12-27 on the page Corpus of @TASK.B314 against the tab,"
+		+ "between the page replacing the tab, option A, and both, the tab opened from the page,"
+		+ "option B: « 1a, 2b, 3b, 4a. »"
+		REF @TASK.B314
 
 DECISION WikiPlatformsHoldsTheSupportOfEachFeaturePerPlatformAndIsUpdatedInTheChangeThatMovesIt
 	TITLE "wiki/Platforms.md holds a table of the support of each feature of brigade on Linux,"
@@ -9235,8 +9254,9 @@ DECISION AnOrderParkedOnItsRecipeHoldsNoRunNorStepAndStaysDueUntilItsRecipeIsAcc
 		REF @TASK.B289
 
 DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
-	TITLE "the work is ordered: the fixes of Home and of the idle tick, then M20, M17, the"
-		+ "milestone Daily comfort, M16, a second real project, and last M15 and M19"
+	TITLE "the work is ordered: the fixes of Home and of the idle tick, then M20, M22 for the"
+		+ "dashboard of the mockup, M17, the milestone Daily comfort, M16, a second real project,"
+		+ "and last M15 and M19"
 	STATUS active
 	DESC "the fixes come before @MILESTONE.M20 and name no milestone: @TASK.B292 for Home and"
 		+ "@TASK.B293 for the idle tick, and with them @TASK.B294 for the review of a plan and"
@@ -9246,15 +9266,24 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 		REF @TASK.B292
 		REF @TASK.B293
 		REF @MILESTONE.M20
-	DESC "the milestones follow by their AFTER: @MILESTONE.M17 after @MILESTONE.M20, @MILESTONE.M21"
-		+ "after @MILESTONE.M17, @MILESTONE.M16 after @MILESTONE.M21, @MILESTONE.M15 and"
-		+ "@MILESTONE.M19 after @MILESTONE.M16"
-		REF @MILESTONE.M17
+	DESC "the milestones follow by their AFTER: @MILESTONE.M22 after @MILESTONE.M20, @MILESTONE.M17"
+		+ "after @MILESTONE.M22, @MILESTONE.M21 after @MILESTONE.M17, @MILESTONE.M16 after"
+		+ "@MILESTONE.M21, @MILESTONE.M15 and @MILESTONE.M19 after @MILESTONE.M16"
+		REF @MILESTONE.M22
 		REF @MILESTONE.M20
+		REF @MILESTONE.M17
 		REF @MILESTONE.M21
 		REF @MILESTONE.M16
 		REF @MILESTONE.M15
 		REF @MILESTONE.M19
+	DESC "ruled on 2026-12-27: the dashboard tasks drafted from the mockup have a milestone of"
+		+ "their own, @MILESTONE.M22, just before @MILESTONE.M17, @TASK.B308 delivered first;"
+		+ "@TASK.B316 alone stays in @MILESTONE.M16, with the task it waits for"
+		REF @MILESTONE.M22
+		REF @MILESTONE.M17
+		REF @TASK.B308
+		REF @TASK.B316
+		REF @MILESTONE.M16
 	DESC "a second real project is run through brigade before @MILESTONE.M15 or @MILESTONE.M19 is"
 		+ "set active: both wait for a real need"
 		REF @MILESTONE.M15
@@ -9264,6 +9293,8 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 	REJECTED "the order M20, M17, M16, M15, M19 kept and the comfort added at the end, option (a):"
 		+ "Home stays slow and wrong during the whole of M20, and nothing of that order covers"
 		+ "Home, the request or the notices"
+	REJECTED "the look common to every page in M17 and the pages of the dashboard spread over the"
+		+ "other milestones: the user ruled a milestone of their own, « 4a »"
 	RATIONALE "the audit of 2026-12-26: no request was ever typed into brigade on a real project"
 		+ "and brigade runs on one project, itself; a real request and a second project are the two"
 		+ "proofs the goal lacks, and macOS and Windows have no user yet"
@@ -9274,6 +9305,12 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 	SOURCE "the user's ruling of 2026-12-26 on the proposals of the audit, proposal 4 being «"
 		+ "Essayer une vraie demande, puis un second projet »: « Sur les propositions: tout est ok"
 		+ "sauf 2 »"
+	SOURCE "the user's ruling of 2026-12-27 on the dashboard tasks, @TASK.B308 to @TASK.B317, most"
+		+ "naming no milestone, between a milestone of their own just before @MILESTONE.M17, option"
+		+ "A, and the look in @MILESTONE.M17 with the pages spread, option B: « 1a, 2b, 3b, 4a. »"
+		REF @TASK.B308
+		REF @TASK.B317
+		REF @MILESTONE.M17
 
 DECISION ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest
 	TITLE "the user states a request to a session, the session clarifies it with them then runs"
@@ -9457,6 +9494,9 @@ DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroug
 	DESC "every such task owes what"
 		+ "@DECISION.EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow rules"
 		REF @DECISION.EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow
+	DESC "ruled on 2026-12-27: the dashboard is set in a system font; brigade ships no typeface and"
+		+ "loads none from another host, and a rendering that differs from the mockup by its"
+		+ "typeface alone is accepted"
 	DESC "artifact/m18-dashboard/index.html stays the reference of the tasks of @MILESTONE.M18 that"
 		+ "cite it, and of no new task"
 		REF @MILESTONE.M18
@@ -9470,6 +9510,8 @@ DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroug
 		+ "bandeau devrait être réduit en hauteur »"
 	REJECTED "the pause of a project under Behind the scenes, the user's first thought: it is drawn"
 		+ "in Settings, and Behind the scenes changes nothing"
+	REJECTED "Sofia Sans, the typeface of the mockup, shipped by brigade: the user ruled a system"
+		+ "font, « 3b »"
 	RATIONALE "@DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites: the"
 		+ "tasks of M18 each met their SPEC and the dashboard departed from its mockup; the"
 		+ "contract is the file in the repository, its commit pinning its version"
@@ -9484,3 +9526,6 @@ DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroug
 	SOURCE "the user's words of 2026-12-26 on the pause of a project: « pour la maquette: du coup"
 		+ "il faudrait un endroit où mettre en pause / réactiver les projets ? dans behind the"
 		+ "scenes? », answered by the part Projects of Settings in the mockup they accepted"
+	SOURCE "the user's ruling of 2026-12-27 on the typeface of the mockup, Sofia Sans, loaded from"
+		+ "fonts.googleapis.com, between brigade shipping it, option A, and a system font, option"
+		+ "B: « 1a, 2b, 3b, 4a. »"
