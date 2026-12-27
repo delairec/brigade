@@ -3592,6 +3592,10 @@ DECISION ARateLimitOfAnyRunPausesEveryRunningWaveUntilItsReset
 		+ "delivered a task in fixing stays fixing and the tick launches a new repair run at each"
 		+ "tick, one round each"
 		REF @TASK.B220
+	DESC "ruled on 2026-12-27: the first tick to which every login of [forge_accounts] answers"
+		+ "again lifts the pause on the forge account, and a wave started after that is not paused;"
+		+ "@TASK.B342 delivers it, and only brigade wave resume lifts that pause until then"
+		REF @TASK.B342
 	REJECTED "the build run of a running task of a running wave alone: the user ruled that any run"
 		+ "on rate_limit pauses the waves, a study run or a run launched by hand included"
 	REJECTED "every run.finished on rate_limit the ledger holds: a rate limit whose reset has"
@@ -3625,6 +3629,8 @@ DECISION ARateLimitOfAnyRunPausesEveryRunningWaveUntilItsReset
 	SOURCE "pull request #156 of the brigade repository, delivering @TASK.B19, and the user's"
 		+ "rulings of 2026-10-19 on its review: \"(1) B (2) B (3) B\""
 		REF @TASK.B19
+	SOURCE "the user's ruling of 2026-12-27, offered a task for brigade to resume by itself once"
+		+ "the forge account answers again: « oui pour la nouvelle tâche »"
 
 DECISION ACommandModuleIsNamedAfterItsCommandLineSoTheLineImportsItAlone
 	TITLE "a command module is named after its command line, so brigade/cli.py imports the module"
@@ -7570,6 +7576,9 @@ DECISION AFailedPreflightWavePausesTheWaveOnTheForgeAccount
 		+ "forge_account and no resume_at, and stderr names each finding"
 	DESC "binds @TASK.B253"
 		REF @TASK.B253
+	DESC "ruled on 2026-12-27: the first tick at which the preflight wave passes again resumes the"
+		+ "wave; @TASK.B342 delivers it, and only brigade wave resume does until then"
+		REF @TASK.B342
 	REJECTED "a new pause reason for a failed preflight: the preflight wave checks the forge logins"
 		+ "alone, and a login failing in the course of a run already pauses the wave on"
 		+ "forge_account"
@@ -7579,6 +7588,8 @@ DECISION AFailedPreflightWavePausesTheWaveOnTheForgeAccount
 	SOURCE "pull request #420 of the brigade repository, delivering @TASK.B253, whose SPEC asks a"
 		+ "failed login to pause the wave before any run and leaves the reason open"
 		REF @TASK.B253
+	SOURCE "the user's ruling of 2026-12-27, offered a task for brigade to resume by itself once"
+		+ "the forge account answers again: « oui pour la nouvelle tâche »"
 
 DECISION APreflightEntityIsNamedWithUnderscoresAndPreflightAddResolvesItsStepAsACollectorFirst
 	TITLE "a PREFLIGHT entity is named after its preflight, its hyphens as underscores; brigade"
