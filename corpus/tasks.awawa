@@ -24457,3 +24457,51 @@ TASK B341
 		+ "them: « oui ok on part là dessus »"
 	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
 		+ "que team on devrait la renommer Agents, le reste ok »"
+
+TASK B342
+	TITLE "A wave parked on the forge account is resumed by the first tick to which the account"
+		+ "answers again, with no brigade wave resume from the user"
+	STATUS draft
+	TYPE fix
+	COMPONENT "tick"
+	ROLE ada
+	DESC "delivers what @DECISION.ARateLimitOfAnyRunPausesEveryRunningWaveUntilItsReset and"
+		+ "@DECISION.AFailedPreflightWavePausesTheWaveOnTheForgeAccount gained on 2026-12-27; it"
+		+ "names no milestone, as the other fixes of the tick"
+		REF @DECISION.ARateLimitOfAnyRunPausesEveryRunningWaveUntilItsReset
+		REF @DECISION.AFailedPreflightWavePausesTheWaveOnTheForgeAccount
+	DESC "left to the refinement: @TASK.B282 of @MILESTONE.M16, which orders the two events by"
+		+ "their place in the ledger, is needed for a resume to hold after the clock stepped back;"
+		+ "whether it is delivered with this task or before it"
+		REF @TASK.B282
+		REF @MILESTONE.M16
+	DESC "left to the refinement: whether the user is told of a park that lasts, and after how long"
+	SPEC "while a wave is parked on forge_account, each tick asks for the token of the logins"
+		+ "[forge_accounts] binds, before it decides on any wave"
+	SPEC "once every one of them answers, that tick records wave.resumed with the reason"
+		+ "forge_account for each wave so parked and plans their tasks as those of any running wave"
+	SPEC "while one of them does not answer, the wave stays parked, no run of it is launched, no"
+		+ "other account is used in its place, and no further forge_account.unavailable nor"
+		+ "wave.parked is recorded at each tick"
+	SPEC "a wave started after a forge_account.unavailable is not parked for it once every login"
+		+ "answers, whether or not a wave was parked in between"
+	SPEC "a wave parked by its failed preflight wave is resumed the same way, once that preflight"
+		+ "passes"
+	SPEC "a wave parked on client_login still waits for brigade wave resume, and brigade wave"
+		+ "resume still lifts a park on forge_account at once"
+	SPEC "the message of the park on stderr and the page wiki/Tick-and-scheduler.md say the wave"
+		+ "resumes by itself once the account answers"
+	SPEC "tests/unit proves the resume once every login answers, the park kept with no new event"
+		+ "while one does not, a wave started after the account came back not parked, the resume"
+		+ "after a failed preflight, and client_login left parked"
+	RATIONALE "happened on 2026-12-27, read in the ledger: forge_account.unavailable of ts"
+		+ "11:50:26Z, at the start of the machine, then brigade_w63 parked at the very instant it"
+		+ "started, 14:05:01Z, while the token of the login was printed again; it launched its task"
+		+ "only once resumed by hand"
+	RATIONALE "the ledger holds five forge_account.unavailable from 2026-12-13 to 2026-12-27; that"
+		+ "the keyring of gh is still locked when the first tick fires is the likely cause, seen on"
+		+ "2026-11-18, not proven for these five"
+	RATIONALE "_is_forge_account_unavailable of brigade/tick/build_snapshot.py reads the ledger"
+		+ "alone: the account is never asked again, so nothing but a wave.resumed clears it"
+	SOURCE "the user's ruling of 2026-12-27, offered a task for brigade to resume by itself once"
+		+ "the account answers again: « oui pour la nouvelle tâche »"
