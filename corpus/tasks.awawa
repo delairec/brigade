@@ -24507,7 +24507,8 @@ TASK B341
 TASK B342
 	TITLE "A wave parked on the forge account is resumed by the first tick to which the account"
 		+ "answers again, and Home and brigade status say why it waits and that it resumed"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 499
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
