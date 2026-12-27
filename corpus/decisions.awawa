@@ -2629,8 +2629,8 @@ DECISION ASlotClientIsBoundByTheSlotClientsTableOfConfigToml
 		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask:"
 		+ "once @TASK.B328 is delivered, the client of the build and of the corrections of a task"
 		+ "naming a profile is the client of that profile, before [slot_clients], and the client of"
-		+ "the rebase run of a task is the client of the profile the key of the rebase names, where"
-		+ "it names one"
+		+ "the rebase run of a task or of a milestone branch is the client of the profile the key"
+		+ "of the rebase names, where it names one"
 		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
 		REF @TASK.B328
 	REJECTED "a client key inside [slots]: a row of [slots] is one string, the name of an AGENT"
@@ -9513,15 +9513,15 @@ DECISION TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroug
 	TITLE "the mockup the user accepted on 2026-12-27, artifact/dashboard-kitchen/index.html, is"
 		+ "the contract of every dashboard task, cited through REFERENCE and COVERS"
 	STATUS active
-	DESC "artifact/dashboard-kitchen/index.html holds version 1798379626-6865 of the mockup, byte"
+	DESC "artifact/dashboard-kitchen/index.html holds version 1798380647-d5ac of the mockup, byte"
 		+ "for byte, one section per page: home, requests, inbox, waves, reports, more, runs,"
 		+ "history, corpus, agents, settings, request, run, past-waves, wave, past-reports, report,"
 		+ "study, task"
 	DESC "it replaces the version accepted on 2026-12-26, 1798314234-705d, every section of which"
 		+ "it keeps under the same id"
 	DESC "that version is the one the user accepted on 2026-12-27, 1798378510-e9cd, with one field"
-		+ "more in its section agents, Profile that brings a task up to date; the user asked for"
-		+ "that field on 2026-12-27 and has not seen it drawn"
+		+ "more in its section agents, Profile that brings a task or a milestone up to date; the"
+		+ "user asked for that field on 2026-12-27 and has not seen it drawn"
 	DESC "a task that delivers or changes a page of the dashboard cites it through REFERENCE,"
 		+ "COVERS naming the section of that page"
 	DESC "the look common to every page is delivered first, by @TASK.B308, which every task of a"
@@ -9588,9 +9588,10 @@ DECISION TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroug
 	SOURCE "the user's ruling of 2026-12-27 on the button Stop this run of the page of one run,"
 		+ "between kept there, the one exception to the read-only of Behind the scenes, option A,"
 		+ "and moved to the page of the task, option B: « 3) A »"
-	SOURCE "the user's words of 2026-12-27 asking for the field version 1798379626-6865 draws: « 1)"
+	SOURCE "the user's words of 2026-12-27 asking for the field version 1798380647-d5ac draws: « 1)"
 		+ "On peut mettre par défaut le profil général et proposer un champ pour configurer un"
-		+ "autre profil pour ce cas. »"
+		+ "autre profil pour ce cas. »; and on what it serves: « oui ça vaut pour la maj d'une"
+		+ "branche de milestone »"
 
 DECISION ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
 	TITLE "a task names a model profile, which config.toml binds to a client, a model and an"
@@ -9606,11 +9607,11 @@ DECISION ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUn
 	DESC "ruled on 2026-12-27: the rebase run of a task runs as the configuration says without a"
 		+ "profile, whatever the profile of the task"
 	DESC "one key of config.toml, held for the machine, names another profile for the rebase run of"
-		+ "every task; it names none by default"
-	DESC "that key naming a profile config.toml does not hold, the rebase run of a task is not"
-		+ "launched and is signalled, and runs on no other model in its place, as a task naming"
-		+ "such a profile is held: the session's reading of that hold, which the user has not ruled"
-		+ "in words"
+		+ "every task and of every milestone branch; it names none by default"
+	DESC "that key naming a profile config.toml does not hold, the rebase run of a task or of a"
+		+ "milestone branch is not launched and is signalled, and runs on no other model in its"
+		+ "place, as a task naming such a profile is held: the session's reading of that hold,"
+		+ "which the user has not ruled in words"
 	DESC "@TASK.B328 declares the key and @TASK.B329 holds a rebase on it; its field stands on the"
 		+ "page Agents, under the profiles, delivered by @TASK.B335"
 		REF @TASK.B328
@@ -9643,6 +9644,8 @@ DECISION ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUn
 	SOURCE "the user's ruling of 2026-12-27 on the rebase run of a task, between the general"
 		+ "setting, option A, and the profile of the task, option B: « 1) On peut mettre par défaut"
 		+ "le profil général et proposer un champ pour configurer un autre profil pour ce cas. »"
+	SOURCE "the user's ruling of 2026-12-27 on the rebase run of a milestone branch, which the"
+		+ "field of the rebase serves too: « oui ça vaut pour la maj d'une branche de milestone »"
 
 DECISION TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
 	TITLE "the reasoning table, the quota and the step budget are held per client"
