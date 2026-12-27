@@ -8,6 +8,7 @@ from pathlib import Path
 from brigade.ledger.append_event import append_event
 from brigade.ledger.forge_account_unavailable import ForgeAccountUnavailable
 from brigade.ledger.wave_blocked import WaveBlocked
+from brigade.ledger.wave_cancelled import WaveCancelled
 from brigade.ledger.wave_closed import WaveClosed
 from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
@@ -269,3 +270,30 @@ class SettleForgeAccountTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(self.read_record(), ForgeAccountRecord(unavailabilities_answered=3, unanswered=()))
+
+    def test_should_ask_again_a_refused_token_while_no_wave_is_parked_on_an_unavailable_account(self):
+        # Arrange
+        rows = [
+            ("no wave open", ()),
+            (
+                "the parked wave cancelled",
+                (
+                    (at(5, 0), start_wave("shop_w1")),
+                    (at(6, 5), PARKED),
+                    (at(6, 30), WaveCancelled(wave="shop_w1", reason="given up")),
+                ),
+            ),
+        ]
+        for name, events in rows:
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                self.paths = create_test_paths(Path(directory))
+                self.runtime = create_test_runtime(self.paths)
+                self.record((at(4, 0), UNAVAILABLE), *events)
+                self.settle(lambda: {"github": CliForgeDouble("token-of-cli", REFUSING)})
+
+                # Act
+                settled = self.settle(lambda: {"github": CliForgeDouble("token-of-cli", ANSWERING)})
+
+                # Assert
+                self.assertEqual(settled, SettledForgeAccount(unanswered=(), recorded=0))
+                self.assertEqual(self.read_record(), ForgeAccountRecord(unavailabilities_answered=1, unanswered=()))

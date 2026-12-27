@@ -12,8 +12,8 @@ FORGE_ACCOUNT_REASON = "forge_account"
 NO_TIME = timedelta()
 
 
-def _is_self_resume(event: object) -> bool:
-    return isinstance(event, WaveResumed) and event.by_tick and event.reason == FORGE_ACCOUNT_REASON
+def _is_self_resume(event: WaveResumed) -> bool:
+    return event.by_tick and event.reason == FORGE_ACCOUNT_REASON
 
 
 def list_self_resumed_waves(entries: tuple[LedgerEntry, ...]) -> list[dict]:
@@ -24,16 +24,19 @@ def list_self_resumed_waves(entries: tuple[LedgerEntry, ...]) -> list[dict]:
     for entry in entries:
         if isinstance(entry.event, WaveParked):
             parked_at[entry.event.wave] = entry.instant
+        if not isinstance(entry.event, WaveResumed):
+            continue
+        wave = entry.event.wave
+        parked_since = parked_at.pop(wave, entry.instant)
         notice = entry.instant.strftime(COMPACT_INSTANT_FORMAT)
         if _is_self_resume(entry.event) and notice not in dismissed:
-            wave = entry.event.wave
             resumed.append(
                 {
                     "notice": notice,
                     "wave": wave,
                     "project": projects[wave],
                     "resumed_at": format_instant(entry.instant),
-                    "parked_s": int(max(entry.instant - parked_at[wave], NO_TIME).total_seconds()),
+                    "parked_s": int(max(entry.instant - parked_since, NO_TIME).total_seconds()),
                 }
             )
     return resumed

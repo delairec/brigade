@@ -102,9 +102,11 @@ Needs you, and `brigade status` say which login does not answer, since when and 
 the wave was parked and that it resumed by itself, until you dismiss that notice: the button Dismiss of Home, or
 `brigade notice dismiss <notice>`, the command `brigade status` names.
 
-> **Watch out:** a token the forge refuses is never sent again: repair that login (`gh auth login`), then run
-> `brigade wave resume <wave>`, the command the stderr of the tick, Home and `brigade status` give. Sending it again
-> and again would make GitHub refuse every authentication of the account for a while.
+> **Watch out:** while a wave is parked, a token the forge refuses is never sent again: repair that login (`gh auth
+> login`), then run `brigade wave resume <wave>`, the command the stderr of the tick, Home and `brigade status` give.
+> Sending it again and again would make GitHub refuse every authentication of the account for a while. With no wave
+> parked, there is nothing to run: each tick asks the forge once per login, and serves the projects again once the
+> login is repaired.
 
 > **Watch out:** a wave parked on the client login stays parked until you sign in to the client again (`claude auth
 > login`, or `claude setup-token` and `CLAUDE_CODE_OAUTH_TOKEN` for unattended jobs) and run `brigade wave resume

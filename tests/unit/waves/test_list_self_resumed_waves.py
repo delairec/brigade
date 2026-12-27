@@ -28,6 +28,12 @@ RESUMED_FROM_THE_QUOTA = LedgerEntry(
 PARKED_IN_THE_FUTURE = LedgerEntry(
     instant=datetime(2026, 12, 27, 15, 0, tzinfo=UTC), event=WaveParked(wave="shop_w1", reason="forge_account")
 )
+PARKED_IN_THE_NEXT_MONTH = LedgerEntry(
+    instant=datetime(2027, 1, 1, 1, 0, tzinfo=UTC), event=WaveParked(wave="shop_w1", reason="forge_account")
+)
+RESUMED_BY_HAND_AT_THIRTEEN = LedgerEntry(
+    instant=datetime(2026, 12, 27, 13, 0, tzinfo=UTC), event=WaveResumed(wave="shop_w1", reason="forge_account")
+)
 PARKED_AGAIN = LedgerEntry(
     instant=datetime(2026, 12, 28, 9, 0, tzinfo=UTC), event=WaveParked(wave="shop_w1", reason="forge_account")
 )
@@ -65,6 +71,23 @@ class ListSelfResumedWavesTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(resumed[0]["parked_s"], 0)
+
+    def test_should_count_no_time_parked_when_the_park_dated_in_the_next_month_is_read_after_its_resume(self):
+        # Arrange
+        rows = [
+            ("the first park of the wave", (STARTED, RESUMED_BY_THE_TICK, PARKED_IN_THE_NEXT_MONTH)),
+            (
+                "a park after one resumed by hand",
+                (STARTED, PARKED, RESUMED_BY_HAND_AT_THIRTEEN, RESUMED_BY_THE_TICK, PARKED_IN_THE_NEXT_MONTH),
+            ),
+        ]
+        for name, entries in rows:
+            with self.subTest(name):
+                # Act
+                resumed = list_self_resumed_waves(entries)
+
+                # Assert
+                self.assertEqual(resumed[0]["parked_s"], 0)
 
     def test_should_leave_out_a_resume_whose_notice_is_dismissed(self):
         # Act

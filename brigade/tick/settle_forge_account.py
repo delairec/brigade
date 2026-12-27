@@ -21,6 +21,7 @@ from brigade.waves.write_forge_account_record import write_forge_account_record
 
 FORGE_ACCOUNT_REASON = "forge_account"
 NOT_PAUSED = None
+NO_LOGIN_REFUSED = frozenset()
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,10 @@ def _list_open_waves_paused_on(entries: tuple[LedgerEntry, ...], reason: str | N
         for summary in summarize_waves(entries)
         if summary.is_open and getattr(read_wave_pause(events, summary.started.wave), "reason", NOT_PAUSED) == reason
     )
+
+
+def _list_refused_logins(record: ForgeAccountRecord) -> frozenset[str]:
+    return frozenset(login.login for login in record.unanswered if login.finding == REFUSED)
 
 
 def _forget_the_findings(runtime: Runtime, record: ForgeAccountRecord) -> None:
@@ -90,7 +95,7 @@ def settle_forge_account(runtime: Runtime, demand: ForgeAccountDemand) -> Settle
         BoundLogins(
             logins=demand.logins,
             forges=demand.resolve_forges(),
-            refused=frozenset(login.login for login in record.unanswered if login.finding == REFUSED),
+            refused=_list_refused_logins(record) if parked else NO_LOGIN_REFUSED,
         ),
         runtime,
     )
