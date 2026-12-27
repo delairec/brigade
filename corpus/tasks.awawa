@@ -22852,6 +22852,13 @@ TASK B308
 		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
 		+ "leaves this task without a capture until it does"
 		REF @DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt
+	DESC "the entry Agents of the rail, drawn between Behind the scenes and Settings since"
+		+ "2026-12-27, and its page are @TASK.B335's of @MILESTONE.M23: the rail of this task lists"
+		+ "none"
+		REF @TASK.B335
+		REF @MILESTONE.M23
+	DESC "a page being read and the connection lost, drawn since 2026-12-27, are @TASK.B325's"
+		REF @TASK.B325
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "more"
 	SPEC "every page of the dashboard wears the stylesheet of the mockup, its colours, its type"
@@ -22961,6 +22968,10 @@ TASK B310
 		+ "drawing findings alone; what Undo does past the message, @TASK.B262 drafting the"
 		+ "reopening by a command"
 		REF @TASK.B262
+	DESC "the finding of a task that asks for a profile that does not exist, drawn in the section"
+		+ "inbox since 2026-12-27 with its selector of a model, is @TASK.B340's of @MILESTONE.M23"
+		REF @TASK.B340
+		REF @MILESTONE.M23
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "inbox"
 	SPEC "the title of the page and the count of the rail give the number of findings to decide, a"
@@ -22975,6 +22986,9 @@ TASK B310
 		+ "Undo, which puts it back in the same place"
 	SPEC "an Inbox with no finding says it is empty and what makes a finding appear, with a button"
 		+ "back to Home"
+	SPEC "the evidence of a finding lists each time it was seen, with its date and where, and a"
+		+ "button opens the run where one is linked; a finding reported by hand says no run is"
+		+ "linked to it"
 	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
 		+ "and kept on the control acted on once the page is drawn again"
 	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
@@ -22999,6 +23013,9 @@ TASK B310
 	SOURCE "the user's question of 2026-12-26 on the mockup: « Pour inbox, il se passe quoi si on a"
 		+ "plus de 5 items? », answered by ten tickets then a button for the others, in the mockup"
 		+ "they accepted"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »; the evidence of a finding was drawn with them"
 
 TASK B311
 	TITLE "A proposal to have brigade do what an agent does is a finding of the Inbox, marked as"
@@ -23051,8 +23068,13 @@ TASK B312
 		+ "rules"
 		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
 	DESC "read-only, as every page under Behind the scenes"
-	DESC "left to the refinement: what the page keeps of the Ledger view of today, its budgets and"
-		+ "its comparison of two periods; the page is the History tab @TASK.B288 names"
+	DESC "the comparison of two periods and the turn caps of the roles of the Ledger view of today"
+		+ "stay on the command line and get no chart, as"
+		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
+		+ "rules"
+		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+	DESC "left to the refinement: what else the page keeps of the Ledger view of today; the page is"
+		+ "the History tab @TASK.B288 names"
 		REF @TASK.B288
 	DESC "left to the refinement: brigade page serves no page history, so"
 		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
@@ -23098,8 +23120,13 @@ TASK B313
 	ROLE ada
 	AFTER @TASK.B308
 	DESC "read-only, as every page under Behind the scenes"
-	DESC "left to the refinement: what the page keeps of the Runs view of today and of the page of"
-		+ "one run, its timeline and its segments"
+	DESC "left to the refinement: what the page keeps of the Runs view of today"
+	DESC "the page of one run is @TASK.B319's"
+		REF @TASK.B319
+	DESC "the provider and the model of each run, its mark of a fallback and its line Model used,"
+		+ "drawn in the section runs since 2026-12-27, are @TASK.B338's of @MILESTONE.M23"
+		REF @TASK.B338
+		REF @MILESTONE.M23
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "runs"
 	SPEC "the runs are listed the latest first, each with the title of its task, what the agent"
@@ -23138,8 +23165,10 @@ TASK B314
 		+ "@DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView rules since"
 		+ "2026-12-27"
 		REF @DECISION.TheAwawaTabPortsTheReadOnlyViewsOfAwawaUiAndReplacesTheCorpusView
-	DESC "left to the refinement: where the control that opens the awawa tab stands on the page,"
-		+ "the section corpus drawing none"
+	DESC "the control that opens the awawa tab is drawn at the head of the section corpus since"
+		+ "2026-12-27, one per project shown; the title of a task of the page opens the page of"
+		+ "@TASK.B323"
+		REF @TASK.B323
 	DESC "left to the refinement: brigade page serves no page corpus, so"
 		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
 		+ "leaves this task without a capture until it does"
@@ -23181,8 +23210,17 @@ TASK B315
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
-	DESC "left to the refinement: where the list of the past waves and the page of one of them are"
-		+ "read, the section drawing the wave under way alone"
+	DESC "the list of the past waves and the page of one of them are @TASK.B320's"
+		REF @TASK.B320
+	DESC "the page of one task, which the title of each row opens, is @TASK.B323's"
+		REF @TASK.B323
+	DESC "the model of each task, its selector on a task not started and the task held on a profile"
+		+ "that does not exist, drawn in the section waves since 2026-12-27, are @TASK.B338's,"
+		+ "@TASK.B339's and @TASK.B340's of @MILESTONE.M23"
+		REF @TASK.B338
+		REF @TASK.B339
+		REF @TASK.B340
+		REF @MILESTONE.M23
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "waves"
 	SPEC "the page is titled by what the wave delivers, its sentence giving the tasks merged of its"
@@ -23222,8 +23260,10 @@ TASK B316
 	DESC "the page half of proposal 7 of the audit of 2026-12-26; @TASK.B299 orders the document it"
 		+ "reads"
 		REF @TASK.B299
-	DESC "left to the refinement: where the reports of the past deliveries and the answers of the"
-		+ "studies are read, the section drawing the report that waits for its merge alone"
+	DESC "the reports of the past deliveries are @TASK.B321's and the results of the studies"
+		+ "@TASK.B322's, both opened by the button Past reports and studies"
+		REF @TASK.B321
+		REF @TASK.B322
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "reports"
 	SPEC "the page is titled by the delivery, its sentence giving its tasks, that they are"
@@ -23343,3 +23383,961 @@ TASK B318
 	SOURCE "the user's ruling of 2026-12-27 on a DECISION without TITLE, shown by its entity name:"
 		+ "« 1a, 2b, 3b, 4a. »"
 	SOURCE "ratified by the user on 2026-12-27: « Je voudrais ratifier b318 »"
+
+TASK B319
+	TITLE "The page of one run says what the agent did step by step, what came out of it and the"
+		+ "end of its log"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B313
+	DESC "takes over the page of one run of today; left to the refinement: what it keeps of its"
+		+ "timeline and its segments"
+	DESC "left to the refinement, a question returned to the user: the button Stop this run changes"
+		+ "something under Behind the scenes, whose pages Runs, History and Corpus"
+		+ "@DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "rules read-only"
+		REF @DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
+	DESC "the model it shows, drawn in the section, is @TASK.B338's of @MILESTONE.M23"
+		REF @TASK.B338
+		REF @MILESTONE.M23
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "run"
+	SPEC "the page is titled by the task of the run, its sentence saying what the agent did, its"
+		+ "outcome and its duration"
+	SPEC "four facts follow: the result, the time, the cost, and the turns taken beside the most"
+		+ "allowed"
+	SPEC "What it did lists the steps of the run in order, each said done, in progress, to come or"
+		+ "failed, with its duration"
+	SPEC "What came out of it says it in a sentence"
+	SPEC "End of the log shows the last lines of the log, reached by the keyboard, and a button"
+		+ "opens the whole log"
+	SPEC "a button opens the task of the run"
+	SPEC "a run under way holds a button Stop this run, which keeps its work and puts its task on"
+		+ "hold"
+	SPEC "a run whose agent never started shows the one step that failed and says why"
+	SPEC "the page Runs opens it by the button Open the run of each run; a link goes back to Runs"
+	SPEC "a run of a project not shown says so, and how to see it again"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the page of a run done, under way, cut and never started"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »"
+
+TASK B320
+	TITLE "Past waves lists the waves that ended, the latest first, and each opens on its figures"
+		+ "and its tasks"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B315
+	DESC "left to the refinement: the page of one wave of today, which this one takes over"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "past-waves"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "wave"
+	SPEC "the page Waves holds a button Past waves, with a wave under way and with none, and none"
+		+ "while brigade is not started"
+	SPEC "Past waves lists the ended waves the latest first, each with its title, its state, its"
+		+ "date, its number of tasks, its duration and its cost, and a button Open"
+	SPEC "with no ended wave the page says so"
+	SPEC "the page of a wave is titled by what it delivered, its sentence giving its state, its"
+		+ "date and its tasks"
+	SPEC "four facts follow: the time from start to finish, what was spent, the tasks, and how many"
+		+ "were accepted at the first review"
+	SPEC "each task is a row with its reviews, its time and its cost, and one sentence where"
+		+ "something happened to it"
+	SPEC "a button opens the report of the wave"
+	SPEC "a link goes back to Waves from the list, and to Past waves from a wave"
+	SPEC "a wave of a project not shown says so, and how to see it again"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the list, the list with no ended wave, and the page of a wave with a"
+		+ "task repaired"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »"
+
+TASK B321
+	TITLE "Past reports lists the deliveries merged and the regular studies, and a past report"
+		+ "opens on what there was to try"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "left to the refinement: whether it waits for @TASK.B299, which orders the report it"
+		+ "reads, as @TASK.B316 of @MILESTONE.M16 does"
+		REF @TASK.B299
+		REF @TASK.B316
+		REF @MILESTONE.M16
+	DESC "left to the refinement: Home opens the report of the last delivery under Lately, a page"
+		+ "of @MILESTONE.M21"
+		REF @MILESTONE.M21
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "past-reports"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "report"
+	SPEC "the page Reports holds a button Past reports and studies, with a report waiting and with"
+		+ "none, and none while brigade is not started"
+	SPEC "Past reports lists under Deliveries each delivery merged, with its date and one sentence,"
+		+ "and under Studies each regular study, with its last time and one sentence, each with a"
+		+ "button Read"
+	SPEC "with no delivery, and with no study run, each list says so"
+	SPEC "the page of a past report is titled by the delivery; three facts follow: the tasks"
+		+ "delivered of their total, the time from start to finish, and what was spent"
+	SPEC "What there was to try lists the steps as text, with no box to tick"
+	SPEC "What went less well says it in sentences, and What each task changed lists the tasks,"
+		+ "each marked merged"
+	SPEC "a button opens the wave of the report"
+	SPEC "a link goes back to Reports from the list, and to Past reports from a report"
+	SPEC "a report of a project not shown says so, and how to see it again"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the two lists, each empty, and the page of a past report"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »"
+
+TASK B322
+	TITLE "The result of a regular study says what it found, each line opening its finding in the"
+		+ "Inbox or marked decided"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B321
+	AFTER @TASK.B310
+	DESC "left to the refinement: Settings opens the last result of each regular study, a page of"
+		+ "@MILESTONE.M21"
+		REF @MILESTONE.M21
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "study"
+	SPEC "Past reports opens the result of a study by its button Read"
+	SPEC "the page is titled by the study, its sentence saying what it read and what it found"
+	SPEC "two facts follow: its last time, and its time and its cost, a study that costs nothing"
+		+ "said free"
+	SPEC "What it found lists each line with one sentence: a finding still to decide holds a button"
+		+ "that opens it in the Inbox, a finding decided is marked Decided"
+	SPEC "a button Run it again now has the study run at the next look, and a message says so"
+	SPEC "a link goes back to Past reports"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the result of a study with a finding to decide and one decided"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »"
+
+TASK B323
+	TITLE "The page of one task says where it stands, what it must do, what the reviews said and"
+		+ "its runs"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B315
+	AFTER @TASK.B319
+	DESC "the block Who builds it, drawn in the section, is @TASK.B338's and @TASK.B339's of"
+		+ "@MILESTONE.M23"
+		REF @TASK.B338
+		REF @TASK.B339
+		REF @MILESTONE.M23
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "task"
+	SPEC "the page is titled by the task, its sentence giving its state and its wave: on hold with"
+		+ "the reason, or merged into the branch of its delivery"
+	SPEC "Where it stands shows Build, Review and Merge, each said done, in progress, to come or on"
+		+ "hold, the review with its number of remarks"
+	SPEC "a button opens its pull request on the forge once it has one"
+	SPEC "What it must do lists its acceptance criteria, and names the task it starts after, which"
+		+ "opens"
+	SPEC "What the reviews said lists each remark with what became of it, and is absent while there"
+		+ "is none"
+	SPEC "Runs lists each run of the task with what the agent did, its outcome, its duration and"
+		+ "its cost, and opens it; with none it says no agent has worked on it yet"
+	SPEC "the title of a task opens the page, from Waves and from Corpus; a link goes back to its"
+		+ "wave"
+	SPEC "a task of a project not shown says so, and how to see it again"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the page of a task waiting, in review with remarks, on hold and merged"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »"
+
+TASK B324
+	TITLE "A request shows its plan being written, a plan that failed with what to do, a change"
+		+ "asked of its plan, and the past requests"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "left to the refinement, a question returned to the user: the page it completes, Requests,"
+		+ "where a request is asked and its plan approved, is @MILESTONE.M21's, whose tasks the"
+		+ "plan of the first real request writes and which comes after @MILESTONE.M22; whether this"
+		+ "task stays here or goes to that plan"
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
+	DESC "the model proposed for each task of a plan, drawn in the section requests, is"
+		+ "@TASK.B341's of @MILESTONE.M23"
+		REF @TASK.B341
+		REF @MILESTONE.M23
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "requests"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "request"
+	SPEC "while its plan is written, the page of a request says so and that it takes a few minutes,"
+		+ "shows What was asked and, under Where it stands, the steps of the planner, each said"
+		+ "done, in progress or to come"
+	SPEC "it says the page can be closed, Home telling when the plan is ready, and holds Cancel the"
+		+ "request"
+	SPEC "a plan that could not be written says what happened, that nothing was started and that"
+		+ "the request is kept, with Try again, Change the request, which puts its text back in the"
+		+ "field, and Cancel the request"
+	SPEC "Home names a plan that could not be written under Needs you, with a button See why, and"
+		+ "the rail counts it beside Requests"
+	SPEC "a plan to approve holds Ask for a change, which opens a field asking what should change;"
+		+ "Write the plan again has it written again, and an empty field records nothing and keeps"
+		+ "the focus"
+	SPEC "a plan written again names its version and the change asked, while it is written and once"
+		+ "it is ready"
+	SPEC "a request cancelled leaves the page, and a message offers Undo"
+	SPEC "Requests lists under Past requests each past request with its state, merged, ready to"
+		+ "merge or cancelled, and its date, and a button Open"
+	SPEC "a past request opens on What was asked and What became of it, with See the wave and Read"
+		+ "the report where it has them, and Ask for it again, which puts its text back in the"
+		+ "field, where it has no report"
+	SPEC "a link goes back to Requests; a request of a project not shown says so, and how to see it"
+		+ "again"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the page of a request whose plan is being written, failed and written a"
+		+ "second time, and a past request merged and cancelled"
+	SOURCE "the user's ruling of 2026-12-27 on the pages of detail to draw, the five of them,"
+		+ "option 2A: « 1 A; 2 A; 3 ok »; drawn, then accepted: « Peut être que team on devrait la"
+		+ "renommer Agents, le reste ok »"
+
+TASK B325
+	TITLE "A page being read says so, and a lost connection keeps the last reading, greyed and"
+		+ "inert, with its time"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "the two states hold for every page; the mockup draws them on the section waves, by the"
+		+ "scenarios of its bar"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "waves"
+	SPEC "a page whose content is not read yet shows its title, the sentence Being read and a"
+		+ "placeholder, said to a screen reader as a status"
+	SPEC "when the connection to brigade is lost, the page says so in an alert: that brigade itself"
+		+ "may still be working, and that the page tries again every five seconds, with a button"
+		+ "Try now"
+	SPEC "the last reading of the page stays under the alert, greyed, with the time it was read,"
+		+ "and nothing in it can be clicked or takes the focus"
+	SPEC "a page that was not read before the cut says so, and shows nothing of it"
+	SPEC "once the connection is back the page is drawn again, and a message says so"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "a test of the page script proves the page being read, the connection lost on a page read"
+		+ "and on a page never read, and the connection back"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »; « le reste » held the last"
+		+ "reading kept greyed, with its time and inert, stated to them"
+
+TASK B326
+	TITLE "Add a project, from Settings, checks a folder and says what it found, and a project"
+		+ "without a corpus gets one by a pull request brigade opens"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M22
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B308
+	DESC "left to the refinement, a question returned to the user: the page it completes, Settings"
+		+ "and its part Projects, is @MILESTONE.M21's, whose tasks the plan of the first real"
+		+ "request writes and which comes after @MILESTONE.M22; whether this task stays here or"
+		+ "goes to that plan"
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
+	DESC "left to the refinement:"
+		+ "@DECISION.ProjectAddInitCorpusCommitsTheSchemaAloneOnABranchOfADetachedWorktree has"
+		+ "brigade project add commit the schema on a branch; opening the pull request of that"
+		+ "branch is this task's"
+		REF @DECISION.ProjectAddInitCorpusCommitsTheSchemaAloneOnABranchOfADetachedWorktree
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "settings"
+	SPEC "the part Projects of Settings holds a button Add a project, which opens a dialog asking"
+		+ "for a folder and saying that nothing is changed in it before the last step"
+	SPEC "Check this folder refuses a path that is not whole, a folder whose name holds other than"
+		+ "letters, digits, dots and hyphens, and a project already there, each in an alert that"
+		+ "keeps the focus in the field"
+	SPEC "a folder checked shows what brigade found, line by line: its git repository and its main"
+		+ "branch, its forge, its tests and its corpus"
+	SPEC "a folder holding no corpus says that brigade opens a pull request that adds one, and the"
+		+ "project added gets that pull request"
+	SPEC "Add this project registers the project as brigade project add does: it stands in the list"
+		+ "and in the menu of the projects, and a message offers Undo"
+	SPEC "a folder changed after its check is checked again before it is added"
+	SPEC "Cancel and Escape close the dialog, the focus going back to the button"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/cli proves a project added from the page, registered as brigade project add"
+		+ "registers it, and the pull request of a project without a corpus"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »; « le reste » held the corpus a"
+		+ "project without one gets by a pull request of brigade, stated to them"
+
+TASK B327
+	TITLE "config.toml holds the model profiles: each a name bound to a client, a model, an effort"
+		+ "where the client takes one, and what it is for"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "system"
+	ROLE ada
+	DESC "the configuration half of"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask;"
+		+ "first of @MILESTONE.M23"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @MILESTONE.M23
+	DESC "left to the refinement: the name of the table and of the command that lists the profiles,"
+		+ "and how brigade config set of @TASK.B183 writes a profile"
+		REF @TASK.B183
+	SPEC "config.toml holds a table of profiles, each under its name, binding a client, a model, an"
+		+ "effort and a text saying what the profile is for"
+	SPEC "the effort and the text are optional; a profile whose client takes no effort holds none"
+	SPEC "a profile holding no client or no model, or a key brigade does not know, stops the"
+		+ "reading of config.toml, the message naming the profile and the key"
+	SPEC "a command lists the profiles with their client, their model, their effort and their text,"
+		+ "as text and with --json"
+	SPEC "brigade doctor names a profile whose client has no adapter on the machine"
+	SPEC "the wiki page of the configuration describes the table"
+	SPEC "tests/unit proves a profile read whole, one without effort, one without text, and each"
+		+ "refusal"
+	RATIONALE "read on 2026-12-27 at ee39d47c: parse_configuration of"
+		+ "brigade/system/parse_configuration.py refuses a key outside KNOWN_KEYS, which holds no"
+		+ "table of profiles"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+
+TASK B328
+	TITLE "A task names a profile in PROFILE, and its build and its corrections run on the client,"
+		+ "the model and the effort of that profile, its review on those of the configuration"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "runs"
+	ROLE ada
+	AFTER @TASK.B327
+	DESC "the run half of"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+	DESC "left to the refinement, a question returned to the user: whether a rebase run of the task"
+		+ "is one of its corrections, the ruling naming the build and the corrections"
+	SPEC "the TASK schema brigade ships declares a field PROFILE, optional, holding one name"
+	SPEC "a launch of the build slot or of the remediate slot for a task naming a profile runs on"
+		+ "the client of that profile, with its model and its effort, whatever [slot_clients], the"
+		+ "CLIENT of the project and the reasoning of the role say"
+	SPEC "the review of that task runs as the configuration says without the profile, and so does"
+		+ "every launch that is neither its build nor a correction"
+	SPEC "a task naming no profile runs as before"
+	SPEC "a handover and a resume of such a run keep its profile"
+	SPEC "where the client of the profile reached its quota and the configuration names a fallback,"
+		+ "the run uses the fallback, as a run without a profile does"
+	SPEC "tests/unit proves the client, the model and the effort of a build, of a correction and of"
+		+ "a review of a task naming a profile, and of a task naming none"
+	RATIONALE "read on 2026-12-27 at ee39d47c: read_run_setting of brigade/runs/read_run_setting.py"
+		+ "answers the client [slot_clients] binds to the slot, else the CLIENT of the project,"
+		+ "else the key client; nothing of a task reaches it"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+
+TASK B329
+	TITLE "A task naming a profile config.toml does not hold is not launched, runs on no other"
+		+ "model, and is signalled until the user chooses"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "tick"
+	ROLE ada
+	AFTER @TASK.B328
+	DESC "the hold"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		+ "rules; its finding and its line of Home are @TASK.B340's"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @TASK.B340
+	SPEC "the tick launches no run for a task whose PROFILE names no profile of config.toml, and"
+		+ "the other tasks of its wave go on"
+	SPEC "no run of that task starts on another model in its place"
+	SPEC "the task stands among the tasks the next tick does not launch, as"
+		+ "@DECISION.HomeListsTheTasksTheNextTickDoesNotLaunchInASectionOfTheirOwnWithTheirProject"
+		+ "lists them, its reason naming the profile"
+		REF @DECISION.HomeListsTheTasksTheNextTickDoesNotLaunchInASectionOfTheirOwnWithTheirProject
+	SPEC "brigade status and brigade tick --dry-run name the task and the profile it asks for"
+	SPEC "the hold is recorded once in the ledger, not at each tick, and is a finding brigade inbox"
+		+ "list names until it ends"
+	SPEC "the task is launched at the next tick once config.toml holds the profile, or once its"
+		+ "PROFILE names another profile or none"
+	SPEC "the hold spends no repair round and no handover"
+	SPEC "tests/unit proves the task held, its neighbours launched, the one record of the hold, and"
+		+ "the launch once the profile exists"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+
+TASK B330
+	TITLE "Each client has its own reasoning table in config.toml, and a run receives the table of"
+		+ "its client"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "system"
+	ROLE ada
+	AFTER @TASK.B327
+	DESC "delivers the first ruling of"
+		+ "@DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient"
+		REF @DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
+	DESC "left to the refinement: the shape of the tables, and what becomes of [reasoning] and of"
+		+ "[fallback.reasoning], kept or retired as find_retired_configuration_keys retires a key"
+	SPEC "config.toml binds, for each client, each depth of reasoning, deepest, deep, standard and"
+		+ "light, to a model and, where the client takes one, an effort"
+	SPEC "a run receives the rows of its own client: a slot [slot_clients] binds to another client"
+		+ "receives no model of the general one"
+	SPEC "a depth the table of a client leaves unbound takes the model its adapter binds by default"
+	SPEC "brigade role list gives, for each slot, the model the table of its client binds"
+	SPEC "the wiki page of the configuration describes the tables"
+	SPEC "tests/unit proves two clients each receiving its own rows, and a depth left unbound"
+	RATIONALE "read on 2026-12-27 at ee39d47c: Configuration of"
+		+ "brigade/system/parse_configuration.py holds one reasoning table, beside the one of the"
+		+ "fallback, and _bind_model of brigade/adapters/clients/vibe.py binds the model of the row"
+		+ "it is passed: a slot bound to vibe would receive opus"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus », this point being in the scope put to them"
+
+TASK B331
+	TITLE "A client that reached its quota holds its own runs until its reset, and the waves go on"
+		+ "with the runs of the other clients"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "tick"
+	ROLE ada
+	AFTER @TASK.B329
+	DESC "delivers the second ruling of"
+		+ "@DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient, which amends"
+		+ "@DECISION.QuotaPausesTheWaveAndResumesTheSameSession"
+		REF @DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
+		REF @DECISION.QuotaPausesTheWaveAndResumesTheSameSession
+	DESC "left to the refinement: whether quota_window_hours and the usage brigade status sums are"
+		+ "held per client too"
+	SPEC "a rate limit of one client pauses no wave: the tasks whose run is that client's are held"
+		+ "on the quota until its reset, and the others are launched"
+	SPEC "a held task resumes at the reset of its client, as"
+		+ "@DECISION.QuotaPausesTheWaveAndResumesTheSameSession rules the resume"
+		REF @DECISION.QuotaPausesTheWaveAndResumesTheSameSession
+	SPEC "the fallback serves the held runs where the configuration names one, as before"
+	SPEC "brigade status and brigade wave show name the client whose quota is reached and the time"
+		+ "of its reset"
+	SPEC "a wave paused on the quota by an earlier version is resumed as before"
+	SPEC "tests/unit proves a wave of two clients, one at its quota: its tasks held, the others"
+		+ "launched, and the resume at the reset"
+	RATIONALE "read on 2026-12-27 at ee39d47c: _plan_pauses of brigade/tick/decide.py pauses every"
+		+ "wave not paused, until the latest reset, once a run met a rate limit the fallback does"
+		+ "not serve"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus », this point being in the scope put to them"
+
+TASK B332
+	TITLE "The step budget of a role is held per client: the runs of one client change the budget"
+		+ "of no other"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "runs"
+	ROLE ada
+	AFTER @TASK.B328
+	DESC "delivers the third ruling of"
+		+ "@DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient"
+		REF @DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
+	SPEC "the budget applied to a run is computed from the segments its role ran on its own client"
+		+ "alone"
+	SPEC "the ledger event of a budget change names the client it holds for"
+	SPEC "brigade ledger budgets lists the budget of each role per client"
+	SPEC "a client that counts no steps keeps its budget on the clock, as before"
+	SPEC "tests/unit proves two clients whose segments differ, each keeping its own budget"
+	RATIONALE "read on 2026-12-27 at ee39d47c: _plan_budget of brigade/runs/plan_run.py computes"
+		+ "the budget of a role through describe_role_budget, from the segments of the role and the"
+		+ "budget of its front matter"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus », this point being in the scope put to them"
+
+TASK B333
+	TITLE "Each run records the client, the model and the profile it ran with, and the commands"
+		+ "that list runs show them"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "ledger"
+	ROLE ada
+	AFTER @TASK.B328
+	DESC "the record"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		+ "rules; the pages read it in @TASK.B337 and @TASK.B338"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @TASK.B337
+		REF @TASK.B338
+	SPEC "run.finished carries the model the run ran on and the profile its task asked for, beside"
+		+ "its client, declared as"
+		+ "@DECISION.ALedgerEventDeclaresEveryFieldBrigadeWritesAndAnUnreportedMeasureIsAbsent"
+		+ "rules"
+		REF @DECISION.ALedgerEventDeclaresEveryFieldBrigadeWritesAndAnUnreportedMeasureIsAbsent
+	SPEC "a run of a task naming no profile carries no profile"
+	SPEC "a run moved to the fallback records the client and the model it really ran on, and that"
+		+ "it is the fallback"
+	SPEC "brigade run list, brigade run show and brigade wave show give the client, the model and"
+		+ "the profile of each run, as text and with --json"
+	SPEC "a line of the ledger written before this task is read without them"
+	SPEC "tests/unit proves the record of a run on a profile, on the general setting and on the"
+		+ "fallback, and the reading of an earlier line"
+	RATIONALE "read on 2026-12-27 at ee39d47c: brigade/ledger/run_finished.py declares the client"
+		+ "of a run, and neither its model nor a profile"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+
+TASK B334
+	TITLE "The plan of a request proposes a profile for each task from what each profile is for,"
+		+ "with its reason, and the user changes it before approving"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "planning"
+	ROLE ada
+	AFTER @TASK.B328
+	DESC "the planning half of"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask;"
+		+ "its page is @TASK.B341's"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @TASK.B341
+	DESC "left to the refinement: where the reason of a proposal is kept, and how the user changes"
+		+ "a proposal outside the dashboard"
+	SPEC "the context of the planner holds the profiles of config.toml, each with the text saying"
+		+ "what it is for"
+	SPEC "a profile whose text is empty is left out of that context and is never proposed"
+	SPEC "the plan writes PROFILE on a task a profile fits, and none on a task no profile fits,"
+		+ "which runs on the general setting"
+	SPEC "each task of the plan carries the reason of what is proposed for it, in one line"
+	SPEC "a plan naming a profile config.toml does not hold is refused before any write"
+	SPEC "a profile the user changes before approving the plan is the one the approved plan carries"
+	SPEC "a project whose plans are not reviewed starts its work with the profiles proposed"
+	SPEC "tests/unit proves the context with and without a text, a plan proposing a profile and"
+		+ "none, and the refusal"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+
+TASK B335
+	TITLE "The page Agents holds the providers and the model profiles, which leave Settings, and a"
+		+ "profile is added, changed and removed there"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B327
+	AFTER @TASK.B308
+	AFTER @TASK.B183
+	DESC "the first of the three tasks of the page"
+		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
+		+ "rules; @TASK.B336 and @TASK.B337 complete it"
+		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+		REF @TASK.B336
+		REF @TASK.B337
+	DESC "a change of the page runs brigade config set, as the Settings page does"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "agents"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "settings"
+	SPEC "the rail lists Agents between Behind the scenes and Settings; the page opens on its"
+		+ "title, one sentence and its drawing"
+	SPEC "Provider lists each provider with its state, the one in use marked and its button"
+		+ "disabled, the others with a button Use it"
+	SPEC "Add a provider asks for a name, says what a provider that is not built in needs, and"
+		+ "looks for it and tests it"
+	SPEC "Model profiles says in a paragraph what a profile does, then lists each profile with what"
+		+ "it is for, its provider, its model, its effort where it has one, and how many tasks to"
+		+ "come ask for it, with a button Change"
+	SPEC "Add a profile and Change open a dialog of five fields: the name, what it is for, the"
+		+ "provider, the model, and the effort for a provider that takes one; the name of an"
+		+ "existing profile cannot be changed"
+	SPEC "the dialog refuses an empty name, a name already taken and an empty model, each in an"
+		+ "alert that keeps the focus in the field"
+	SPEC "the dialog of an existing profile says how many tasks to come ask for it, and that"
+		+ "removing it leaves them waiting for another choice; Remove deletes it"
+	SPEC "each change is written to config.toml, and a message offers Undo"
+	SPEC "Settings holds the providers and the profiles no more: it holds a line that opens Agents,"
+		+ "in Basic and in Advanced, which the search of the settings finds"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the rail, the two lists and the line of Settings; tests/cli proves a"
+		+ "profile added, changed and removed from the page, read back from config.toml"
+	SOURCE "the user's words of 2026-12-27: « Je pense que les profils d'ia et tout ça, on devrait"
+		+ "leur dédié une page de type \"team\" mais finalement c'est ça notre brigade, alors"
+		+ "j'hésite à l'appeler brigade, mais je ne sais pas si ça serait confusant... Les"
+		+ "comparaisons ça vaudrait pas le coup d'en faire un graphique quelque part? »"
+	SOURCE "the user's ruling of 2026-12-27 between a page with the chart comparing the profiles,"
+		+ "option 1A, the page without the chart, 1B, and everything kept in Settings, 1C; between"
+		+ "the five pages of detail drawn, 2A, and the first two alone, 2B; and on the last version"
+		+ "of the mockup, 3: « 1 A; 2 A; 3 ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
+
+TASK B336
+	TITLE "The page Agents holds, folded under Finer choices, who does each step and the model for"
+		+ "each depth of reasoning of each provider"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B335
+	AFTER @TASK.B330
+	DESC "the second of the three tasks of the page"
+		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
+		+ "rules"
+		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "agents"
+	SPEC "Finer choices is folded when the page opens, its line saying what it holds, and stays as"
+		+ "the user left it once the page is drawn again"
+	SPEC "Who does each step is a table of the nine steps, each with its provider, Default or one"
+		+ "of the providers, its role, its forge account and its procedure"
+	SPEC "Model for each depth of reasoning holds one table per provider, of the four depths, each"
+		+ "with its model and, for a provider that takes one, its effort"
+	SPEC "a change is saved at once to config.toml, and a message offers Undo; an empty cell reads"
+		+ "Default"
+	SPEC "Settings holds these two tables no more"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the two tables for two providers, one taking no effort; tests/cli"
+		+ "proves a cell changed from the page, read back from config.toml"
+	SOURCE "the user's ruling of 2026-12-27 between a page with the chart comparing the profiles,"
+		+ "option 1A, the page without the chart, 1B, and everything kept in Settings, 1C; between"
+		+ "the five pages of detail drawn, 2A, and the first two alone, 2B; and on the last version"
+		+ "of the mockup, 3: « 1 A; 2 A; 3 ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
+
+TASK B337
+	TITLE "The page Agents compares the profiles: accepted at the first review, usual time and"
+		+ "usual cost of one task, each on its own and with no ranking"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B335
+	AFTER @TASK.B333
+	DESC "the third of the three tasks of the page"
+		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
+		+ "rules"
+		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+	DESC "left to the refinement: what the usual time and the usual cost are computed as, and the"
+		+ "period, three months in the mockup"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "agents"
+	SPEC "How each one does holds three charts, Accepted at the first review, Usual time for one"
+		+ "task and Usual cost of one task, one bar for the general setting and one per profile"
+	SPEC "a sentence gives the period and the delivered tasks of each, and says the figures tell"
+		+ "how each does on its own, not which is best"
+	SPEC "the profiles stand in the order of the list of the page, sorted by no figure"
+	SPEC "a cost the provider does not give is written not known, with no bar and never 0, and the"
+		+ "page names the provider that gives none"
+	SPEC "a profile is compared from 10 delivered tasks: below, it has no bar and a sentence gives"
+		+ "its count"
+	SPEC "with no profile at 10 delivered tasks the block says so, and from how many it compares"
+	SPEC "a bar is read by its label and its figure, never by its length alone"
+	SPEC "the figures are read from the profile each run recorded, as @TASK.B333 records it"
+		REF @TASK.B333
+	SPEC "the comparison of two periods and the turn caps of the roles get no chart: they stay"
+		+ "brigade ledger compare and brigade ledger budgets"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the three charts on a recorded ledger, a provider giving no cost, a"
+		+ "profile under 10 delivered tasks, and the block with none at 10"
+	SOURCE "the user's words of 2026-12-27: « Je pense que les profils d'ia et tout ça, on devrait"
+		+ "leur dédié une page de type \"team\" mais finalement c'est ça notre brigade, alors"
+		+ "j'hésite à l'appeler brigade, mais je ne sais pas si ça serait confusant... Les"
+		+ "comparaisons ça vaudrait pas le coup d'en faire un graphique quelque part? »"
+	SOURCE "the user's ruling of 2026-12-27 between a page with the chart comparing the profiles,"
+		+ "option 1A, the page without the chart, 1B, and everything kept in Settings, 1C; between"
+		+ "the five pages of detail drawn, 2A, and the first two alone, 2B; and on the last version"
+		+ "of the mockup, 3: « 1 A; 2 A; 3 ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »; « le reste » held the comparison"
+		+ "from 10 delivered tasks, stated to them"
+
+TASK B338
+	TITLE "The pages name the model of each task and of each run: the profile a task asks for, the"
+		+ "provider and the model a run really used, and the fallback"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B333
+	AFTER @TASK.B323
+	DESC "the display"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		+ "rules, delivered before the change of @TASK.B339"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @TASK.B339
+	DESC "completes the pages of @TASK.B313, @TASK.B315, @TASK.B319 and @TASK.B323"
+		REF @TASK.B313
+		REF @TASK.B315
+		REF @TASK.B319
+		REF @TASK.B323
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "waves"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "runs"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "run"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "task"
+	SPEC "on Waves, and under Who builds it on the page of a task, a task started shows its profile"
+		+ "with its provider, its model and its effort, or General setting with the provider and"
+		+ "the model of the configuration"
+	SPEC "on Runs each run says what the agent did and with which provider and model, marked"
+		+ "fallback when it ran on the fallback"
+	SPEC "open, a run of the list says Model used, then why: the general setting, the profile the"
+		+ "task asks for, or the fallback and its cause"
+	SPEC "the page of a run names the provider and the model in its sentence, and says Model used,"
+		+ "then why, under What came out of it"
+	SPEC "the runs of the page of a task give their provider and their model"
+	SPEC "a run whose provider gives no cost reads No price, never a zero, and says which provider"
+		+ "gives none"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves a task and a run on a profile, on the general setting and on the"
+		+ "fallback, on each of the four pages"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
+
+TASK B339
+	TITLE "The model of a task not started is chosen from Waves and from its page, and brigade"
+		+ "writes the choice in the corpus of the project by a pull request"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B338
+	DESC "the change"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		+ "rules: the page edits the corpus of the project through a pull request"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+	DESC "left to the refinement: who merges that pull request, and what the task runs on while it"
+		+ "is open"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "waves"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "task"
+	SPEC "a task not started holds a selector Model, on Waves and under Who builds it on its page:"
+		+ "General setting, with the provider and the model it means, then each profile with its"
+		+ "provider, its model and its effort"
+	SPEC "a choice writes PROFILE on the task in the corpus of the project, or removes it for"
+		+ "General setting, on a branch brigade cuts and in a pull request brigade opens"
+	SPEC "the pull request changes that one field of that one task"
+	SPEC "the page says that brigade writes the choice in the project with a pull request, and"
+		+ "offers Undo"
+	SPEC "a task started holds no selector"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the selector of a task not started and its absence on a task started;"
+		+ "tests/cli proves the pull request of a choice, holding the one field"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
+
+TASK B340
+	TITLE "A task held on a profile that does not exist is a finding of the Inbox and a line of"
+		+ "Home, where the user chooses a model or creates the profile"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B329
+	AFTER @TASK.B310
+	AFTER @TASK.B339
+	AFTER @TASK.B335
+	DESC "the signal"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		+ "rules, on the pages; @TASK.B329 holds the task"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @TASK.B329
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "inbox"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "home"
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "waves"
+	SPEC "Home names under Needs you the task that asks for a profile that does not exist, saying"
+		+ "it is not started and which profile is missing, with a button Choose a model that opens"
+		+ "the Inbox on it"
+	SPEC "the Inbox lists it first, counted with the findings: open, it says the task was not"
+		+ "started and that no other model was used in its place"
+	SPEC "it holds a selector Model for this task and a button Use it and start, which sets the"
+		+ "model of the task as @TASK.B339 does and has it start at the next look"
+		REF @TASK.B339
+	SPEC "it holds a button that opens the dialog of a new profile, its name filled with the"
+		+ "missing one"
+	SPEC "it holds neither Ratify, nor Dismiss, nor evidence"
+	SPEC "on Waves and on its page the task reads Not started, naming the missing profile, and On"
+		+ "hold; its selector shows the missing name, marked not found"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the line of Home, the finding and the row of Waves; tests/cli proves a"
+		+ "model chosen from the finding"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
+
+TASK B341
+	TITLE "The plan to approve shows the profile proposed for each task with its reason, and the"
+		+ "user changes it before approving"
+	STATUS draft
+	TYPE feat
+	MILESTONE @MILESTONE.M23
+	COMPONENT "dashboard"
+	ROLE ada
+	AFTER @TASK.B334
+	AFTER @TASK.B335
+	DESC "the page of a plan to approve is @MILESTONE.M21's, whose tasks the plan of the first real"
+		+ "request writes; this task completes it"
+		REF @MILESTONE.M21
+	REFERENCE "artifact/dashboard-kitchen/index.html"
+		COVERS "requests"
+	SPEC "each task of a plan to approve holds a selector Model, set on the profile the plan"
+		+ "proposes or on General setting, and under it one line saying what brigade proposes and"
+		+ "why"
+	SPEC "where the plan proposes a profile config.toml holds no more, the line says that no"
+		+ "profile fits and the selector stands on General setting"
+	SPEC "a change is saved with the plan, the page saying so and offering Undo, and the approved"
+		+ "plan carries it"
+	SPEC "a plan approved shows, for each task, its profile or General setting, with no selector"
+	SPEC "the help of the setting that has each plan approved says that, off, brigade starts with"
+		+ "the models it proposes"
+	SPEC "every control of the page is reached and used by the keyboard alone, the focus visible,"
+		+ "and kept on the control acted on once the page is drawn again"
+	SPEC "a screen reader reads the title of the page, each state in words and each change of the"
+		+ "page"
+	SPEC "the texts of the page keep a contrast of 4.5:1 or more, and the borders of its controls"
+		+ "3:1, in both themes"
+	SPEC "in a window 390 px wide the page scrolls sideways nowhere and cuts no text, its header"
+		+ "reduced"
+	SPEC "tests/unit proves the selector and its line for a profile proposed, for none and for a"
+		+ "profile gone; tests/cli proves a change made from the page carried by the approved plan"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
