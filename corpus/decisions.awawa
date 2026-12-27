@@ -97,6 +97,12 @@ DECISION QuotaPausesTheWaveAndResumesTheSameSession
 		+ "session at the time the message names, or a fresh launch from the progress file when the"
 		+ "adapter has no resume"
 	STATUS active
+	DESC "amended on 2026-12-27 by"
+		+ "@DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient: once @TASK.B331 is"
+		+ "delivered, a rate-limit result holds the runs of the client that answered it and pauses"
+		+ "no wave whole; the resume is unchanged"
+		REF @DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
+		REF @TASK.B331
 	REJECTED "a dollar cap: the subscription is the cap"
 	REJECTED "probing the quota with extra calls: the resume itself is the probe"
 	REJECTED "treating a client without resume as unsupported: the progress file is the contract"
@@ -2619,6 +2625,14 @@ DECISION ASlotClientIsBoundByTheSlotClientsTableOfConfigToml
 		+ "role and [slot_clients] the client"
 		REF @TASK.B145
 		REF @DECISION.ASlotIsBoundByTheSlotsTableOrByTheSlotItsRoleFileDeclares
+	DESC "amended on 2026-12-27 by"
+		+ "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask:"
+		+ "once @TASK.B328 is delivered, the client of the build and of the corrections of a task"
+		+ "naming a profile is the client of that profile, before [slot_clients], and the client of"
+		+ "the rebase run of a task or of a milestone branch is the client of the profile the key"
+		+ "of the rebase names, where it names one"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+		REF @TASK.B328
 	REJECTED "a client key inside [slots]: a row of [slots] is one string, the name of an AGENT"
 		+ "entity, and [forge_accounts] already shows the form of a per-slot binding, a table of"
 		+ "its own"
@@ -9290,6 +9304,11 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 		REF @MILESTONE.M19
 	DESC "the content of @MILESTONE.M20 does not change"
 		REF @MILESTONE.M20
+	DESC "ruled on 2026-12-27: @MILESTONE.M23, the model profiles, comes after @MILESTONE.M21 and"
+		+ "before @MILESTONE.M16, which names it in AFTER"
+		REF @MILESTONE.M23
+		REF @MILESTONE.M21
+		REF @MILESTONE.M16
 	REJECTED "the order M20, M17, M16, M15, M19 kept and the comfort added at the end, option (a):"
 		+ "Home stays slow and wrong during the whole of M20, and nothing of that order covers"
 		+ "Home, the request or the notices"
@@ -9311,6 +9330,9 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 		REF @TASK.B308
 		REF @TASK.B317
 		REF @MILESTONE.M17
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus », the proposal placing the milestone after M21 and"
+		+ "before M16"
 
 DECISION ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyComfortIsTheFirstRealRequest
 	TITLE "the user states a request to a session, the session clarifies it with them then runs"
@@ -9318,10 +9340,13 @@ DECISION ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyCo
 	STATUS active
 	DESC "a request the user states to a session is clarified with them by that session, which then"
 		+ "runs brigade request new with the request as clarified"
-	DESC "the first real request is the content of @MILESTONE.M21: no task of it is drafted by"
-		+ "hand, and @TASK.B183, which predates the request, is taken in by its plan"
-		REF @TASK.B183
+	DESC "the first real request is the content of @MILESTONE.M21: its plan writes its tasks and"
+		+ "takes in the three that predate it, @TASK.B183 and, since 2026-12-27, @TASK.B324 and"
+		+ "@TASK.B326, drafted from the mockup; no other task of it is drafted by hand"
 		REF @MILESTONE.M21
+		REF @TASK.B183
+		REF @TASK.B324
+		REF @TASK.B326
 	DESC "the plan of a request waits for the user's approval before any wave, as"
 		+ "@DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge"
 		+ "rules"
@@ -9335,6 +9360,13 @@ DECISION ASessionClarifiesARequestWithTheUserThenRunsBrigadeRequestNewAndDailyCo
 		+ "suffit si je formule mes demandes à toi, et que toi tu utilises brigade request new une"
 		+ "fois que ma demande est clarifiée ensemble? », answered yes by the session and kept by"
 		+ "the user"
+	SOURCE "the user's ruling of 2026-12-27 on @TASK.B324 and @TASK.B326, which complete the pages"
+		+ "Requests and Settings of @MILESTONE.M21, between their move to that milestone, option A,"
+		+ "and their stay in @MILESTONE.M22, option B: « 2) A »"
+		REF @TASK.B324
+		REF @TASK.B326
+		REF @MILESTONE.M21
+		REF @MILESTONE.M22
 
 DECISION PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge
 	TITLE "POLICY.PLAN_REVIEW defaults to ask: the pull request of the plan of a request is merged"
@@ -9477,19 +9509,28 @@ DECISION EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow
 		+ "important c'est qu'un humain arrive à se servir de l'interface web sans friction, facile"
 		+ "à comprendre et à utiliser, et joli pour le côté agréable »"
 
-DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
-	TITLE "the mockup the user accepted on 2026-12-26, artifact/dashboard-kitchen/index.html, is"
+DECISION TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
+	TITLE "the mockup the user accepted on 2026-12-27, artifact/dashboard-kitchen/index.html, is"
 		+ "the contract of every dashboard task, cited through REFERENCE and COVERS"
 	STATUS active
-	DESC "artifact/dashboard-kitchen/index.html holds the mockup as the user accepted it, version"
-		+ "1798314234-705d, byte for byte, one section per page: home, requests, inbox, waves,"
-		+ "reports, more, runs, history, corpus, settings"
+	DESC "artifact/dashboard-kitchen/index.html holds version 1798380647-d5ac of the mockup, byte"
+		+ "for byte, one section per page: home, requests, inbox, waves, reports, more, runs,"
+		+ "history, corpus, agents, settings, request, run, past-waves, wave, past-reports, report,"
+		+ "study, task"
+	DESC "it replaces the version accepted on 2026-12-26, 1798314234-705d, every section of which"
+		+ "it keeps under the same id"
+	DESC "that version is the one the user accepted on 2026-12-27, 1798378510-e9cd, with one field"
+		+ "more in its section agents, Profile that brings a task or a milestone up to date; the"
+		+ "user asked for that field on 2026-12-27 and has not seen it drawn"
 	DESC "a task that delivers or changes a page of the dashboard cites it through REFERENCE,"
 		+ "COVERS naming the section of that page"
 	DESC "the look common to every page is delivered first, by @TASK.B308, which every task of a"
 		+ "page names in AFTER"
 		REF @TASK.B308
-	DESC "Behind the scenes and its pages, Runs, History and Corpus, are read-only"
+	DESC "Behind the scenes and its pages, Runs, History and Corpus, are read-only; ruled on"
+		+ "2026-12-27, the button Stop this run of the page of one run, @TASK.B319's, is the one"
+		+ "exception"
+		REF @TASK.B319
 	DESC "a project is paused and resumed from Settings, which the menu of the projects opens"
 	DESC "every such task owes what"
 		+ "@DECISION.EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow rules"
@@ -9500,6 +9541,13 @@ DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroug
 	DESC "artifact/m18-dashboard/index.html stays the reference of the tasks of @MILESTONE.M18 that"
 		+ "cite it, and of no new task"
 		REF @MILESTONE.M18
+	DESC "ruled on 2026-12-27: when the connection to brigade is lost, the page keeps its last"
+		+ "reading, greyed, with its time, and nothing in it can be clicked"
+	DESC "ruled on 2026-12-27: a project added without a corpus gets one by a pull request brigade"
+		+ "opens"
+	DESC "the page Agents and what it holds are ruled by"
+		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
+		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
 	REJECTED "the houndstooth background of the first kitchen version: « je n'aime pas le pied de"
 		+ "poule »"
 	REJECTED "the plain theme drawn first: « je ne suis pas très fan du thème et ça fait trop"
@@ -9509,9 +9557,11 @@ DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroug
 	REJECTED "a tall header on the pages other than Home, and in a narrow window: « je pense que le"
 		+ "bandeau devrait être réduit en hauteur »"
 	REJECTED "the pause of a project under Behind the scenes, the user's first thought: it is drawn"
-		+ "in Settings, and Behind the scenes changes nothing"
+		+ "in Settings, and Behind the scenes is read-only"
 	REJECTED "Sofia Sans, the typeface of the mockup, shipped by brigade: the user ruled a system"
 		+ "font, « 3b »"
+	REJECTED "the button Stop this run moved to the page of the task, option B, Behind the scenes"
+		+ "then changing nothing: the user chose « 3) A »"
 	RATIONALE "@DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites: the"
 		+ "tasks of M18 each met their SPEC and the dashboard departed from its mockup; the"
 		+ "contract is the file in the repository, its commit pinning its version"
@@ -9529,3 +9579,140 @@ DECISION TheMockupAcceptedOn20261226IsTheContractOfEveryDashboardTaskCitedThroug
 	SOURCE "the user's ruling of 2026-12-27 on the typeface of the mockup, Sofia Sans, loaded from"
 		+ "fonts.googleapis.com, between brigade shipping it, option A, and a system font, option"
 		+ "B: « 1a, 2b, 3b, 4a. »"
+	SOURCE "the user's ruling of 2026-12-27 between a page with the chart comparing the profiles,"
+		+ "option 1A, the page without the chart, 1B, and everything kept in Settings, 1C; between"
+		+ "the five pages of detail drawn, 2A, and the first two alone, 2B; and on the last version"
+		+ "of the mockup, 3: « 1 A; 2 A; 3 ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the button Stop this run of the page of one run,"
+		+ "between kept there, the one exception to the read-only of Behind the scenes, option A,"
+		+ "and moved to the page of the task, option B: « 3) A »"
+	SOURCE "the user's words of 2026-12-27 asking for the field version 1798380647-d5ac draws: « 1)"
+		+ "On peut mettre par défaut le profil général et proposer un champ pour configurer un"
+		+ "autre profil pour ce cas. »; and on what it serves: « oui ça vaut pour la maj d'une"
+		+ "branche de milestone »"
+
+DECISION ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+	TITLE "a task names a model profile, which config.toml binds to a client, a model and an"
+		+ "effort, for its build and its corrections; an unknown profile holds the task"
+	STATUS active
+	DESC "a TASK of a project corpus names at most one profile, by its name alone, in a field"
+		+ "PROFILE"
+	DESC "config.toml binds each profile to a client, a model and an effort, with a text saying"
+		+ "what the profile is for"
+	DESC "a task naming no profile runs as the configuration says without one"
+	DESC "the profile holds for the build of the task and for its corrections"
+	DESC "the review of the task keeps the client and the model of the configuration"
+	DESC "ruled on 2026-12-27: the rebase run of a task runs as the configuration says without a"
+		+ "profile, whatever the profile of the task"
+	DESC "one key of config.toml, held for the machine, names another profile for the rebase run of"
+		+ "every task and of every milestone branch; it names none by default"
+	DESC "that key naming a profile config.toml does not hold, the rebase run of a task or of a"
+		+ "milestone branch is not launched and is signalled, and runs on no other model in its"
+		+ "place, as a task naming such a profile is held: the session's reading of that hold,"
+		+ "which the user has not ruled in words"
+	DESC "@TASK.B328 declares the key and @TASK.B329 holds a rebase on it; its field stands on the"
+		+ "page Agents, under the profiles, delivered by @TASK.B335"
+		REF @TASK.B328
+		REF @TASK.B329
+		REF @TASK.B335
+	DESC "a task naming a profile config.toml does not hold is not launched and is signalled; it"
+		+ "runs on no other model in its place"
+	DESC "the plan of a request proposes a profile for each task from the text of each profile,"
+		+ "with its reason, and the user changes it before approving the plan"
+	DESC "each run records the client, the model and the profile it ran with"
+	DESC "the dashboard shows the profiles, the profile of each task, the client and the model each"
+		+ "run really used, and the signal of an unknown profile"
+	DESC "changing the profile of a task from the dashboard edits the corpus of the project through"
+		+ "a pull request"
+	DESC "delivered by @MILESTONE.M23; what it changes per client is ruled by"
+		+ "@DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient, and its page by"
+		+ "@DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink"
+		REF @MILESTONE.M23
+		REF @DECISION.TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
+		REF @DECISION.ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+	REJECTED "the client and the model written in the task: the client is a property of the machine"
+	REJECTED "a task naming an unknown profile run on the model of the configuration: it would run"
+		+ "silently on another model than the one asked"
+	REJECTED "the rebase run of a task run on the profile of the task, option B: the user ruled the"
+		+ "general setting by default, and one field naming another profile"
+	RATIONALE "the most suitable model and provider is used for each task, where one configuration"
+		+ "served them all"
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus »"
+	SOURCE "the user's ruling of 2026-12-27 on the rebase run of a task, between the general"
+		+ "setting, option A, and the profile of the task, option B: « 1) On peut mettre par défaut"
+		+ "le profil général et proposer un champ pour configurer un autre profil pour ce cas. »"
+	SOURCE "the user's ruling of 2026-12-27 on the rebase run of a milestone branch, which the"
+		+ "field of the rebase serves too: « oui ça vaut pour la maj d'une branche de milestone »"
+
+DECISION TheReasoningTableTheQuotaAndTheStepBudgetAreHeldPerClient
+	TITLE "the reasoning table, the quota and the step budget are held per client"
+	STATUS active
+	DESC "config.toml holds one reasoning table per client, and a run receives the table of its own"
+		+ "client"
+	DESC "the quota is held per client: a client that reached it holds its own runs until its"
+		+ "reset, and no wave is paused whole"
+	DESC "the step budget of a role is held per client"
+	DESC "it amends @DECISION.QuotaPausesTheWaveAndResumesTheSameSession, whose pause was the"
+		+ "wave's; the resume that decision rules is unchanged"
+		REF @DECISION.QuotaPausesTheWaveAndResumesTheSameSession
+	DESC "delivered by @TASK.B330, @TASK.B331 and @TASK.B332 of @MILESTONE.M23"
+		REF @TASK.B330
+		REF @TASK.B331
+		REF @TASK.B332
+		REF @MILESTONE.M23
+	REJECTED "one [reasoning] table serving every client, as before: a slot bound to vibe would"
+		+ "receive opus"
+	REJECTED "a rate limit pausing every wave, as before: the runs of another client have quota"
+		+ "left"
+	RATIONALE "@DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask"
+		+ "puts runs of several clients in one wave, where [slot_clients] alone did; read on"
+		+ "2026-12-27 at ee39d47c, Configuration of brigade/system/parse_configuration.py holds one"
+		+ "reasoning table beside the one of the fallback, and _plan_pauses of"
+		+ "brigade/tick/decide.py pauses every wave not paused once a run met a rate limit the"
+		+ "fallback does not serve"
+		REF @DECISION.ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
+	SOURCE "the user's ruling of 2026-12-27 on the profile a task names, as the session put it to"
+		+ "them: « oui ok on part là dessus », these three points being in the scope put to them"
+
+DECISION ThePageAgentsHoldsTheProvidersTheProfilesAndTheirComparisonAndSettingsKeepsALink
+	TITLE "the page Agents holds the providers, the profiles and their comparison, then who does"
+		+ "each step and the model per depth, folded; Settings keeps a link to it"
+	STATUS active
+	DESC "the dashboard has a page named Agents, in the rail just above Settings"
+	DESC "it holds, in this order, the providers, the model profiles and the comparison of the"
+		+ "profiles, then, folded, who does each step and the model for each depth of reasoning"
+	DESC "these blocks leave Settings, which keeps a link to the page"
+	DESC "the comparison shows, per profile, the share accepted at the first review, the usual time"
+		+ "and the usual cost of one task"
+	DESC "a cost the provider does not give is written not known, never 0"
+	DESC "the comparison ranks no profile"
+	DESC "a profile is compared from 10 delivered tasks; below, its count alone is shown"
+	DESC "the comparison of two periods and the turn caps of the roles stay on the command line and"
+		+ "get no chart"
+	DESC "drawn in the section agents of the mockup"
+		+ "@DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers"
+		+ "names, and delivered by @TASK.B335, @TASK.B336 and @TASK.B337"
+		REF @DECISION.TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroughReferenceAndCovers
+		REF @TASK.B335
+		REF @TASK.B336
+		REF @TASK.B337
+	REJECTED "the page named Brigade, the user's first thought: the word names the tool, and the"
+		+ "session advised against it"
+	REJECTED "the page named Team, as first drawn: « Peut être que team on devrait la renommer"
+		+ "Agents »"
+	REJECTED "the page without the chart comparing the profiles, option 1B: the user chose « 1 A »"
+	REJECTED "the providers and the profiles kept in Settings, option 1C: the user chose « 1 A »"
+	SOURCE "the user's words of 2026-12-27: « Je pense que les profils d'ia et tout ça, on devrait"
+		+ "leur dédié une page de type \"team\" mais finalement c'est ça notre brigade, alors"
+		+ "j'hésite à l'appeler brigade, mais je ne sais pas si ça serait confusant... Les"
+		+ "comparaisons ça vaudrait pas le coup d'en faire un graphique quelque part? »"
+	SOURCE "the user's ruling of 2026-12-27 between a page with the chart comparing the profiles,"
+		+ "option 1A, the page without the chart, 1B, and everything kept in Settings, 1C; between"
+		+ "the five pages of detail drawn, 2A, and the first two alone, 2B; and on the last version"
+		+ "of the mockup, 3: « 1 A; 2 A; 3 ok »"
+	SOURCE "the user's ruling of 2026-12-27 on the completed mockup, which draws it: « Peut être"
+		+ "que team on devrait la renommer Agents, le reste ok »; « le reste » held the comparison"
+		+ "from 10 delivered tasks, stated to them"
