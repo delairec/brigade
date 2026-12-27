@@ -23298,7 +23298,7 @@ TASK B317
 TASK B318
 	TITLE "The context of the planner holds every decision in force of a project whose decisions"
 		+ "write no STATUS, where it left them all out without a word"
-	STATUS draft
+	STATUS todo
 	TYPE fix
 	COMPONENT "planning"
 	ROLE ada
@@ -23311,15 +23311,21 @@ TASK B318
 		+ "@DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle gained on"
 		+ "2026-12-27: an active DECISION that holds no TITLE is shown by its entity name"
 		REF @DECISION.PlanContextRefusesAnEntityOfTheProjectCorpusThatHoldsNoTitle
-	DESC "left to the refinement, proposed by the session that reported the defect and not ruled: a"
-		+ "STATUS left out takes the default the schema of the project declares"
+	DESC "a STATUS left out means what the schema of the project says it means: the DEFAULT of the"
+		+ "field, whether the type declares it or the schema of every type, *"
 	SPEC "on a corpus whose decisions write neither STATUS nor TITLE, the context of the planner"
-		+ "holds every decision not archived, and none archived"
+		+ "holds every decision in force, and none archived"
+	SPEC "a decision that writes no STATUS has the status its schema gives by DEFAULT, declared on"
+		+ "DECISION or on the schema * of every type, that of DECISION prevailing: in force when it"
+		+ "is active, left out when it is another"
+	SPEC "a decision that writes no STATUS, in a project whose schema declares no DEFAULT for it or"
+		+ "no STATUS at all, is in force"
 	SPEC "a decision that holds no TITLE stands in that context under its entity name, where"
 		+ "brigade plan context exited 1"
 	SPEC "a draft or todo TASK that holds no TITLE still stops brigade plan context, exit 1, the"
 		+ "message naming it"
-	SPEC "tests/unit proves the context of such a corpus, each decision under its entity name, the"
+	SPEC "tests/unit proves the context of such a corpus, each decision under its entity name, a"
+		+ "DEFAULT declared on DECISION, one declared on *, one that is not active, none, the"
 		+ "context of a corpus whose decisions write STATUS unchanged, and the exit 1 of a TASK"
 		+ "without TITLE"
 	RATIONALE "read on 2026-12-26 at 830a0244: assemble_plan_context of"
@@ -23329,8 +23335,11 @@ TASK B318
 		+ "no error and no warning, and a plan can contradict a ruling in force"
 	RATIONALE "_read_title of the same module raises on an entity without TITLE: where the DECISION"
 		+ "schema of a project declares none, a decision once kept would stop the plan"
-	RATIONALE "read in the code, not reproduced by a run of brigade"
+	RATIONALE "reproduced on 2026-12-27 at ee39d47c, assemble_plan_context called on the corpus of"
+		+ "a second project: 191 decisions, 184 of them without STATUS and 7 archived, none in the"
+		+ "context; its schema declares STATUS on *, DEFAULT active"
 	SOURCE "reported on 2026-12-26 by another session of the user, at work on a second project, and"
 		+ "checked in the code by the session that had this task written"
 	SOURCE "the user's ruling of 2026-12-27 on a DECISION without TITLE, shown by its entity name:"
-		+ "« 1a, 2b, 3b, 4a. »; the default of a STATUS left out is not ruled"
+		+ "« 1a, 2b, 3b, 4a. »"
+	SOURCE "ratified by the user on 2026-12-27: « Je voudrais ratifier b318 »"
