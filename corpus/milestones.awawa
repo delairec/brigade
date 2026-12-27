@@ -462,19 +462,21 @@ MILESTONE M22
 	DESC "@TASK.B308, the look common to every page, is delivered first: each of its other tasks"
 		+ "names it in AFTER"
 		REF @TASK.B308
-	DESC "@TASK.B310 stays in @MILESTONE.M17 and @TASK.B316 in @MILESTONE.M16, where the audit of"
-		+ "2026-12-26 placed them and the user accepted it"
-		REF @TASK.B310
-		REF @MILESTONE.M17
+	DESC "holds the dashboard tasks @TASK.B308 to @TASK.B315 and @TASK.B317; @TASK.B316 stays in"
+		+ "@MILESTONE.M16, with @TASK.B299, a task of that milestone it waits for"
+		REF @TASK.B308
+		REF @TASK.B315
+		REF @TASK.B317
 		REF @TASK.B316
 		REF @MILESTONE.M16
-	DESC "@TASK.B311 and @TASK.B317 name no milestone: they wait for @TASK.B310, which"
-		+ "@MILESTONE.M17 delivers once this milestone is reached; the user rules where @TASK.B310"
-		+ "goes, and those two with it"
-		REF @TASK.B311
-		REF @TASK.B317
+		REF @TASK.B299
+	DESC "@TASK.B310 comes from @MILESTONE.M17, where the audit of 2026-12-26 had placed it: the"
+		+ "question answered on 2026-12-27 names it with the others, and @TASK.B311 and @TASK.B317"
+		+ "wait for it"
 		REF @TASK.B310
 		REF @MILESTONE.M17
+		REF @TASK.B311
+		REF @TASK.B317
 	SOURCE "the user's ruling of 2026-12-27 on the dashboard tasks, @TASK.B308 to @TASK.B317, most"
 		+ "naming no milestone, between a milestone of their own just before @MILESTONE.M17, option"
 		+ "A, and the look in @MILESTONE.M17 with the pages spread, option B: « 1a, 2b, 3b, 4a. »"

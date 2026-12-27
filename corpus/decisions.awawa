@@ -9277,10 +9277,13 @@ DECISION TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecond
 		REF @MILESTONE.M15
 		REF @MILESTONE.M19
 	DESC "ruled on 2026-12-27: the dashboard tasks drafted from the mockup have a milestone of"
-		+ "their own, @MILESTONE.M22, just before @MILESTONE.M17, @TASK.B308 delivered first"
+		+ "their own, @MILESTONE.M22, just before @MILESTONE.M17, @TASK.B308 delivered first;"
+		+ "@TASK.B316 alone stays in @MILESTONE.M16, with the task it waits for"
 		REF @MILESTONE.M22
 		REF @MILESTONE.M17
 		REF @TASK.B308
+		REF @TASK.B316
+		REF @MILESTONE.M16
 	DESC "a second real project is run through brigade before @MILESTONE.M15 or @MILESTONE.M19 is"
 		+ "set active: both wait for a real need"
 		REF @MILESTONE.M15

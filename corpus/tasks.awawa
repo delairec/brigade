@@ -22944,10 +22944,19 @@ TASK B310
 		+ "tickets and opens one at a time, and each decision can be undone"
 	STATUS draft
 	TYPE feat
-	MILESTONE @MILESTONE.M17
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B308
+	DESC "moved from @MILESTONE.M17 into @MILESTONE.M22 on 2026-12-27: the question on the"
+		+ "milestone of the dashboard tasks named @TASK.B308 to @TASK.B317, and is later than the"
+		+ "proposal of the audit that placed this task in @MILESTONE.M17; @TASK.B311 and @TASK.B317"
+		+ "wait for it"
+		REF @MILESTONE.M17
+		REF @MILESTONE.M22
+		REF @TASK.B308
+		REF @TASK.B317
+		REF @TASK.B311
 	DESC "left to the refinement: where the new signals no finding groups are read, the section"
 		+ "drawing findings alone; what Undo does past the message, @TASK.B262 drafting the"
 		+ "reopening by a command"
@@ -22980,8 +22989,13 @@ TASK B310
 		+ "patterns to decide where 18 findings waited, 27 of the 45 being repeats; the page ran"
 		+ "over 4,638 px at 1440 by 900, 1,464 words and 248 controls; a click posted the decision"
 		+ "with no confirmation and no way back"
-	SOURCE "proposal 5 of the audit of 2026-12-26, « Inbox où l'on peut décider », placed in M17,"
-		+ "accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
+	SOURCE "proposal 5 of the audit of 2026-12-26, « Inbox où l'on peut décider », which placed it"
+		+ "in M17, accepted by the user: « Sur les propositions: tout est ok sauf 2 »"
+	SOURCE "the user's ruling of 2026-12-27 on the milestone of the dashboard tasks, @TASK.B308 to"
+		+ "@TASK.B317, a milestone of their own just before @MILESTONE.M17: « 1a, 2b, 3b, 4a. »"
+		REF @TASK.B308
+		REF @TASK.B317
+		REF @MILESTONE.M17
 	SOURCE "the user's question of 2026-12-26 on the mockup: « Pour inbox, il se passe quoi si on a"
 		+ "plus de 5 items? », answered by ten tickets then a button for the others, in the mockup"
 		+ "they accepted"
@@ -22991,19 +23005,14 @@ TASK B311
 		+ "able to run without AI, which History opens"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B298
 	AFTER @TASK.B310
 	DESC "the Inbox half of"
-		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory;"
-		+ "it names no milestone: it waits for @TASK.B310, a task of @MILESTONE.M17, which comes"
-		+ "after @MILESTONE.M22, the milestone of the dashboard; the user rules where @TASK.B310"
-		+ "goes, and this task with it"
+		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
 		REF @DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
-		REF @TASK.B310
-		REF @MILESTONE.M17
-		REF @MILESTONE.M22
 	DESC "left to the refinement: whether these findings stand in a group of their own, as the"
 		+ "study proposed, or in the one list, as the section draws them"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
@@ -23250,19 +23259,14 @@ TASK B317
 		+ "request at once, and a kept one becomes a request in one click"
 	STATUS draft
 	TYPE feat
+	MILESTONE @MILESTONE.M22
 	COMPONENT "dashboard"
 	ROLE ada
 	AFTER @TASK.B295
 	AFTER @TASK.B310
 	DESC "the page half of"
-		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession;"
-		+ "it names no milestone: it waits for @TASK.B310, a task of @MILESTONE.M17, which comes"
-		+ "after @MILESTONE.M22, the milestone of the dashboard; the user rules where @TASK.B310"
-		+ "goes, and this task with it"
+		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession"
 		REF @DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
-		REF @TASK.B310
-		REF @MILESTONE.M17
-		REF @MILESTONE.M22
 	DESC "left to the refinement: the project of a problem reported while several projects are"
 		+ "shown"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
