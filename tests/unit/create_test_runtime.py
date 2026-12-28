@@ -39,6 +39,10 @@ def _read_no_worktree_state(worktree: Path, progress_file: Path) -> None:
     return None
 
 
+def _read_no_branch(run_process, reading) -> dict[str, str]:
+    return {}
+
+
 def _answer_from_no_terminal(question: str) -> None:
     return None
 
@@ -57,6 +61,7 @@ def create_test_runtime(
     read_live_blockers=read_the_live_blockers,
     ask_on_terminal=_answer_from_no_terminal,
     read_worktree_state=_read_no_worktree_state,
+    read_branch_commits=_read_no_branch,
 ) -> Runtime:
     return Runtime(
         run_process=run_process,
@@ -75,4 +80,5 @@ def create_test_runtime(
         read_live_blockers=read_live_blockers,
         ask_on_terminal=ask_on_terminal,
         read_worktree_state=read_worktree_state,
+        read_branch_commits=read_branch_commits,
     )

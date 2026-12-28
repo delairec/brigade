@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.errors import BrigadeError
 from brigade.ledger.append_event import append_event
 from brigade.ledger.notice_dismissed import NoticeDismissed
@@ -32,4 +32,5 @@ COMMAND = Command(
     arguments=(Argument(("notice",), {"help": "the notice brigade status names"}),),
     run=notice_dismiss,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

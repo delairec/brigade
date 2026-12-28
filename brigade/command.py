@@ -1,6 +1,10 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+NEVER_WAKES = "never"
+WAKES_ONCE_RUN = "once_run"
+WAKES_BY_ITSELF = "by_itself"
+
 
 @dataclass(frozen=True)
 class Argument:
@@ -45,3 +49,4 @@ class Command:
     accept_extra_argument: Callable[[str], bool] | None = None
     render_passed_stderr: Callable[[object], str] | None = None
     select_document: Callable[[object], object] = _select_whole_result
+    wake: str = NEVER_WAKES

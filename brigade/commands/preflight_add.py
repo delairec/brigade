@@ -3,7 +3,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._accept_parameter import accept_parameter
 from brigade.commands._read_parameters import read_parameters
 from brigade.corpus.append_entity_block import append_entity_block
@@ -207,4 +207,5 @@ COMMAND = Command(
     run=preflight_add,
     render_text=_render_text,
     accept_extra_argument=accept_parameter,
+    wake=WAKES_ONCE_RUN,
 )

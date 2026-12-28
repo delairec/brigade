@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
 from brigade.registry.read_project_field import read_project_field
@@ -50,4 +50,5 @@ COMMAND = Command(
     run=build_check,
     render_text=_render_text,
     decide_exit_code=_decide_exit_code,
+    wake=WAKES_ONCE_RUN,
 )

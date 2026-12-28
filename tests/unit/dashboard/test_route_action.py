@@ -8,6 +8,7 @@ class RouteActionTest(unittest.TestCase):
     def test_should_route_each_action_to_the_command_it_runs(self):
         # Arrange
         rows = [
+            ("scheduler/wake", CommandRoute(("scheduler", "wake", "--json"))),
             (
                 "projects/oak/pause",
                 CommandRoute(("project", "pause", "--json", "oak"), identifier="oak", listing=PROJECT_LISTING),
@@ -47,6 +48,7 @@ class RouteActionTest(unittest.TestCase):
             "inbox/w4/resume",
             "waves",
             "status",
+            "scheduler/install",
         ]
         for target in rows:
             with self.subTest(target=target):

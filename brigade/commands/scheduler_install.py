@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from brigade.command import Command
+from brigade.command import WAKES_ONCE_RUN, Command
 from brigade.runtime import Runtime
 from brigade.system.ask_scheduler import SchedulerQuestion, ask_scheduler
 from brigade.system.choose_scheduler import choose_scheduler
@@ -73,7 +73,8 @@ def scheduler_install(request: argparse.Namespace, runtime: Runtime) -> dict:
 COMMAND = Command(
     path=("scheduler", "install"),
     help="install the scheduler config.toml names, or the default",
-    group_help="install what fires the tick, and report it",
+    group_help="install what fires the tick, report it, and wake it",
     run=scheduler_install,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

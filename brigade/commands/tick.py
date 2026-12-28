@@ -139,17 +139,20 @@ from brigade.tick.apply_actions import apply_actions
 from brigade.tick.build_snapshot import ForgeReaders, Snapshot, build_snapshot
 from brigade.tick.decide import decide
 from brigade.tick.describe_holding_head import describe_holding_head
+from brigade.tick.end_full_tick import TickEnding, end_full_tick
 from brigade.tick.find_holding_head import find_holding_head
 from brigade.tick.find_wave_start_hold import find_wave_start_hold
 from brigade.tick.head_proof import HoldingHead
 from brigade.tick.heartbeat import Heartbeat
 from brigade.tick.ledger_reading_keeper import LedgerReadingKeeper
 from brigade.tick.list_held_tasks import list_held_tasks
+from brigade.tick.open_full_tick import open_full_tick
 from brigade.tick.pause_wave import pause_wave
 from brigade.tick.plan_connectors import plan_connectors
 from brigade.tick.plan_launches import HeldTask
 from brigade.tick.prepare_task_worktree import prepare_task_worktree
 from brigade.tick.read_ruled_task import read_ruled_task
+from brigade.tick.read_sleep_record import read_sleep_record
 from brigade.tick.rebase_task import rebase_task
 from brigade.tick.record_kept_branch import record_kept_branch
 from brigade.tick.record_review_threads import record_review_threads
@@ -161,8 +164,10 @@ from brigade.tick.remove_leftover import remove_leftover
 from brigade.tick.remove_task_worktree import remove_task_worktree
 from brigade.tick.run_cycles import Cycles, CyclesOutcome, run_cycles
 from brigade.tick.settle_forge_account import ForgeAccountDemand, SettledForgeAccount, settle_forge_account
+from brigade.tick.start_full_tick import ForgeAccess, start_full_tick
 from brigade.tick.tasks_not_launched import TasksNotLaunched
 from brigade.tick.tick_forge import TickForge
+from brigade.tick.watch_for_work import watch_for_work
 from brigade.tick.write_build_brief import write_build_brief
 from brigade.tick.write_rebuild_brief import write_rebuild_brief
 from brigade.tick.write_repair_brief import write_repair_brief
@@ -219,6 +224,7 @@ BEGINNING = date(1970, 1, 1)
 NO_PARAMETERS = {}
 NO_REFRESH = False
 NO_PROJECT_SILENCED = frozenset()
+NOT_HELD = None
 
 
 def _locate_heartbeat(runtime: Runtime):
@@ -260,16 +266,16 @@ def _equip_tick_forge(runtime: Runtime, configuration: Configuration, project_na
     )
 
 
-def _launch_task(runtime: Runtime, configuration: Configuration, action: LaunchTask) -> None:
+def _launch_task(runtime: Runtime, configuration: Configuration, action: LaunchTask) -> HoldingHead | None:
     forge = _equip_tick_forge(runtime, configuration, action.project)
     prepared = prepare_task_worktree(runtime, configuration, action, forge)
     if prepared.conflicted:
         _launch_rebase_of_the_branch(runtime, configuration, action, prepared.worktree.path)
-        return
+        return NOT_HELD
     if prepared.held_by is not None:
         sys.stderr.write(f"brigade tick: @TASK.{action.task} waits: {describe_holding_head(prepared.held_by)}\n")
         repair_red_head(runtime, configuration, find_project(read_projects(runtime), action.project), prepared.held_by)
-        return
+        return prepared.held_by
     worktree = prepared.worktree
     ruled_task = read_ruled_task(runtime, configuration, action, prepared)
     building = argparse.Namespace(
@@ -288,6 +294,7 @@ def _launch_task(runtime: Runtime, configuration: Configuration, action: LaunchT
     )
     append_event(runtime.paths, runtime.now, TaskState(wave=action.wave, task=action.task, state=RUNNING_STATE))
     run(building, runtime)
+    return NOT_HELD
 
 
 def _name_verified(action: LaunchVerification) -> tuple[str, ...]:
@@ -416,7 +423,7 @@ def _launch_rebase(runtime: Runtime, configuration: Configuration, action: Rebas
     append_event(runtime.paths, runtime.now, TaskState(wave=action.wave, task=action.task, state=FIXING_STATE))
 
 
-def _rebase_task(runtime: Runtime, configuration: Configuration, action: RebaseTask) -> None:
+def _rebase_task(runtime: Runtime, configuration: Configuration, action: RebaseTask) -> HoldingHead | None:
     forge_name = _read_forge_of(runtime, action.project)
     environment = read_forge_environment(configuration, ForgeSlot(forge_name, CLI_KEY), runtime)
     login = ask_forge_account(runtime.resolve_plugin("forge", forge_name), forge_name, environment, runtime).login
@@ -426,7 +433,7 @@ def _rebase_task(runtime: Runtime, configuration: Configuration, action: RebaseT
             f"brigade tick: the catch-up of @TASK.{action.task} waits: {describe_holding_head(rebase.held_by)}\n"
         )
         repair_red_head(runtime, configuration, find_project(read_projects(runtime), action.project), rebase.held_by)
-        return
+        return rebase.held_by
     head = rebase.head
     if head is not None:
         append_event(
@@ -439,6 +446,7 @@ def _rebase_task(runtime: Runtime, configuration: Configuration, action: RebaseT
         )
     else:
         _launch_rebase(runtime, configuration, action)
+    return NOT_HELD
 
 
 def _resume_task_run(runtime: Runtime, action: ResumeTaskRun) -> None:
@@ -763,12 +771,14 @@ def _start_wave(runtime: Runtime, configuration: Configuration, action: StartWav
 
 def _hold_milestone_rebase(
     runtime: Runtime, configuration: Configuration, action: RebaseMilestone, held_by: HoldingHead
-) -> None:
+) -> HoldingHead:
     sys.stderr.write(f"brigade tick: the rebase of {action.branch} waits: {describe_holding_head(held_by)}\n")
     repair_red_head(runtime, configuration, find_project(read_projects(runtime), action.project), held_by)
+    return held_by
 
 
-def _rebase_milestone(runtime: Runtime, configuration: Configuration, action: RebaseMilestone) -> None:
+def _rebase_milestone(runtime: Runtime, configuration: Configuration, action: RebaseMilestone) -> HoldingHead | None:
+    held: list[HoldingHead] = []
     project = find_project(read_projects(runtime), action.project)
     forge_name = read_project_forge(project)
     rebase = MilestoneBranchesRebase(
@@ -780,12 +790,13 @@ def _rebase_milestone(runtime: Runtime, configuration: Configuration, action: Re
         is_run_live_on=lambda worktree: is_run_live_on(runtime.paths.state_root, worktree, is_recorded_process_alive),
         launch_rebase_run=lambda run: launch_branch_rebase(runtime, configuration, run),
         read_login=lambda: read_cli_login(configuration, forge_name, runtime),
-        name_holding_head=lambda held_by: _hold_milestone_rebase(runtime, configuration, action, held_by),
+        name_holding_head=lambda held_by: held.append(_hold_milestone_rebase(runtime, configuration, action, held_by)),
         list_check_runs=list_branch_check_runs(runtime, configuration, forge_name),
     )
     outcome = rebase_milestone_branches(runtime, rebase)
     if outcome is not None:
         append_event(runtime.paths, runtime.now, outcome)
+    return next(iter(held), NOT_HELD)
 
 
 def _cut_milestone_branch(runtime: Runtime, configuration: Configuration, action: CutMilestoneBranch) -> None:
@@ -1072,9 +1083,7 @@ def _bind_the_executors(runtime: Runtime, configuration: Configuration) -> Calla
     )
 
 
-def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuration) -> CyclesOutcome:
-    settled = _settle_the_forge_account(runtime, configuration)
-    answering = _leave_out_the_unanswered_logins(runtime, configuration, settled.unanswered)
+def _apply_the_actions_of_the_tick(answering: _AnsweringForge, configuration: Configuration) -> CyclesOutcome:
     runtime = answering.runtime
     forge = _read_the_forge(answering, configuration)
     merge_commands: set[str] = set()
@@ -1097,10 +1106,11 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
     signals = apply(tuple(stalls))
     connectors = apply(_plan_registered_connectors(answering))
     return CyclesOutcome(
-        actions_applied=settled.recorded + outcome.actions_applied + signals.applied + connectors.applied,
+        actions_applied=outcome.actions_applied + signals.applied + connectors.applied,
         actions_failed=outcome.actions_failed + len(signals.failed) + len(connectors.failed),
         merge_commands=tuple(sorted(merge_commands)),
         held_tasks=tuple(held_tasks),
+        last_cycle=outcome.last_cycle,
     )
 
 
@@ -1130,33 +1140,75 @@ class _TickEnd:
     merge_commands: tuple[str, ...]
 
 
-def _tick(runtime: Runtime) -> _TickEnd | None:
+@dataclasses.dataclass(frozen=True)
+class _WatchEnd:
+    ts: str
+    asleep_since: str
+
+
+def _write_the_heartbeat(runtime: Runtime, started: float, outcome: CyclesOutcome) -> Heartbeat:
+    heartbeat = Heartbeat(
+        ts=format_instant(runtime.now),
+        duration_ms=int((runtime.read_monotonic() - started) * 1000),
+        actions_applied=outcome.actions_applied,
+        actions_failed=outcome.actions_failed,
+    )
+    write_json_atomically(_locate_heartbeat(runtime), heartbeat.to_document())
+    return heartbeat
+
+
+def _run_full_tick(runtime: Runtime, started: float) -> _TickEnd:
+    opening = open_full_tick(runtime, lambda: read_configuration(runtime, CONFIGURATION_OPTIONAL))
+    configuration = opening.configuration
+    settled = _settle_the_forge_account(runtime, configuration)
+    answering = _leave_out_the_unanswered_logins(runtime, configuration, settled.unanswered)
+    access = ForgeAccess(
+        read_environment=_read_environment_of_project(answering.runtime, configuration),
+        silenced_projects=answering.silenced_projects,
+    )
+    start = start_full_tick(answering.runtime, access)
+    outcome = _apply_the_actions_of_the_tick(answering, configuration)
+    outcome = dataclasses.replace(outcome, actions_applied=settled.recorded + outcome.actions_applied)
+    write_json_atomically(
+        runtime.paths.tasks_not_launched_file,
+        TasksNotLaunched(ts=format_instant(runtime.now), tasks=outcome.held_tasks).to_document(),
+    )
+    disturbed = bool(settled.unanswered)
+    end_full_tick(runtime, start, TickEnding(opening=opening, last_cycle=outcome.last_cycle, disturbed=disturbed))
+    heartbeat = _write_the_heartbeat(runtime, started, outcome)
+    return _TickEnd(heartbeat=heartbeat, merge_commands=outcome.merge_commands)
+
+
+def _equip_environment(runtime: Runtime) -> Callable[[Entity, str], dict]:
+    return _read_environment_of_project(runtime, read_configuration(runtime, CONFIGURATION_OPTIONAL))
+
+
+def _tick(runtime: Runtime) -> _TickEnd | _WatchEnd | None:
     started = runtime.read_monotonic()
     with hold_lock_without_waiting(_locate_lock(runtime)) as acquired:
         if not acquired:
             return None
         runtime.trail.locate(_locate_trail(runtime))
-        outcome = _apply_the_actions_of_the_tick(
-            _remember_the_readings_of_the_tick(runtime), read_configuration(runtime, CONFIGURATION_OPTIONAL)
-        )
-        write_json_atomically(
-            runtime.paths.tasks_not_launched_file,
-            TasksNotLaunched(ts=format_instant(runtime.now), tasks=outcome.held_tasks).to_document(),
-        )
-        heartbeat = Heartbeat(
-            ts=format_instant(runtime.now),
-            duration_ms=int((runtime.read_monotonic() - started) * 1000),
-            actions_applied=outcome.actions_applied,
-            actions_failed=outcome.actions_failed,
-        )
-        write_json_atomically(_locate_heartbeat(runtime), heartbeat.to_document())
-    return _TickEnd(heartbeat=heartbeat, merge_commands=outcome.merge_commands)
+        remembering = _remember_the_readings_of_the_tick(runtime)
+        record = read_sleep_record(runtime.paths.sleep_record_file)
+        if record.sleep is not None and not watch_for_work(
+            remembering, record, lambda: _equip_environment(remembering)
+        ):
+            return _WatchEnd(ts=format_instant(runtime.now), asleep_since=record.sleep.since)
+        return _run_full_tick(remembering, started)
 
 
 def _tick_once(runtime: Runtime) -> dict:
     ended = _tick(runtime)
     if ended is None:
         raise StandingDown(f"another tick holds {_locate_lock(runtime)}")
+    if isinstance(ended, _WatchEnd):
+        return {
+            "schema_version": DOCUMENT_SCHEMA_VERSION,
+            "mode": "watch",
+            "ts": ended.ts,
+            "asleep_since": ended.asleep_since,
+        }
     heartbeat = ended.heartbeat
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
@@ -1226,12 +1278,20 @@ def _plan_dry(runtime: Runtime) -> dict:
     }
 
 
+def _describe_the_watch(asleep_since: str) -> str:
+    return f"asleep since {asleep_since}, nothing woke the tick"
+
+
 def _tick_and_report(create_runtime: Callable[[], Runtime]) -> None:
     runtime = create_runtime()
     remove_expired_trails(runtime.paths, runtime.now)
     ended = _tick(runtime)
     if ended is None:
         sys.stderr.write(f"brigade tick: another tick holds {_locate_lock(runtime)}\n")
+        return
+    if isinstance(ended, _WatchEnd):
+        sys.stderr.write(f"brigade tick: {ended.ts}: {_describe_the_watch(ended.asleep_since)}\n")
+        sys.stderr.flush()
         return
     heartbeat = ended.heartbeat
     for command in ended.merge_commands:
@@ -1284,11 +1344,15 @@ def _render_dry_run(document: dict) -> list[str]:
     return ["snapshot", *snapshot_lines, "decisions", *decision_lines, *waiting_lines]
 
 
+def _render_watch(document: dict) -> list[str]:
+    return [f"watch {document['ts']}: {_describe_the_watch(document['asleep_since'])}"]
+
+
 def _render_loop(document: dict) -> list[str]:
     return [f"tick --loop: {document['ticks_attempted']} ticks attempted"]
 
 
-RENDERERS = {"once": _render_once, "dry-run": _render_dry_run, "loop": _render_loop}
+RENDERERS = {"once": _render_once, "watch": _render_watch, "dry-run": _render_dry_run, "loop": _render_loop}
 
 
 def _render_text(document: dict) -> str:

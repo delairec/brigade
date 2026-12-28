@@ -11,6 +11,7 @@ from typing import NoReturn, TextIO
 
 from brigade import VERSION
 from brigade.add_command_parsers import add_command_parsers
+from brigade.command import WAKES_ONCE_RUN
 from brigade.errors import BrigadeError, CannotWrite, StandingDown, UsageError
 from brigade.list_command_modules import COMMANDS_PACKAGE, list_command_modules
 from brigade.runtime import Invocation, Runtime, build_runtime
@@ -18,6 +19,7 @@ from brigade.select_command_modules import PASSTHROUGH_SEPARATOR, select_command
 from brigade.system.instant_formats import COMPACT_INSTANT_FORMAT
 from brigade.system.remove_expired_trails import remove_expired_trails
 from brigade.system.trail_locations import PROCESSES_DIRECTORY, TRAIL_SUFFIX
+from brigade.tick.note_changing_command import note_changing_command
 from brigade.write_command_output import OutputStreams, write_command_output
 
 USAGE_EXIT_CODE = 2
@@ -96,6 +98,8 @@ def _run_and_settle_trail(command, options: argparse.Namespace):
             runtime.trail.settle(trail)
         raise
     runtime.trail.settle(trail)
+    if command.wake == WAKES_ONCE_RUN and not getattr(options, "dry_run", False):
+        note_changing_command(runtime.paths, runtime.read_clock(), _name(command))
     return document
 
 

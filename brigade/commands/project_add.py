@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path, PurePosixPath
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.commands._resolve_project_forge import resolve_project_forge
 from brigade.corpus.read_entities import Entity, EntityField
@@ -248,4 +248,5 @@ COMMAND = Command(
     ),
     run=project_add,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

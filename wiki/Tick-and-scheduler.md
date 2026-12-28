@@ -5,12 +5,13 @@ minutes.
 ## Commands
 
 ```
-brigade tick --once         # one tick, under the lock $XDG_STATE_HOME/brigade/locks/tick.lock
+brigade tick --once         # one tick, or the watch alone while the tick is asleep, under the lock $XDG_STATE_HOME/brigade/locks/tick.lock
 brigade tick --once --log-file <file>   # the same, its stderr appended to <file>, its directory created, nothing printed
 brigade tick --dry-run      # the snapshot, the decisions and why each task, wave and candidate waits, applied to nothing
-brigade tick --loop         # a tick at once, then one every five minutes, until SIGTERM or SIGINT
+brigade tick --loop         # a tick at once, then one every five minutes, each the watch alone while the tick is asleep, until SIGTERM or SIGINT
 brigade scheduler install   # install what fires brigade tick --once every five minutes
-brigade scheduler status    # the scheduler, the last tick, the parked and blocked waves and the parked tasks
+brigade scheduler status    # the scheduler, the last tick and its sleep, the parked and blocked waves and the parked tasks
+brigade scheduler wake      # wake a tick asleep, which runs in full at the next firing
 ```
 
 Every mode prints text or, with `--json`, a JSON document.
@@ -67,6 +68,48 @@ and checks its head against the main branch of the project, writing no error at 
 
 The worktree of a task is not an integration worktree: it is removed once the pull request of its task is merged or
 closed, as below, and a parked task of a closed wave keeps its worktree and its commits.
+
+### When the tick sleeps
+
+A tick that has nothing to do stops running in full. At its end, each tick is one of three things:
+
+| The tick ended | When | Falls asleep after |
+|---|---|---|
+| with nothing left | no wave is open, no run is live, no pull request of a milestone branch is open, and nothing keeps it awake | 3 ticks in a row |
+| awaiting the user alone | something is left, nothing keeps it awake, and every open wave and every open pull request of a milestone waits for an act of the user or an instant the watch holds | 12 ticks in a row, each with nothing left or awaiting the user alone |
+| kept awake | brigade or a machine still has something to do | never: both counts start again |
+
+An act of the user is the merge of a pull request ready for them, or the merge command of a project of `FORGE none`
+under `AUTO_MERGE none`; `brigade wave resume` on a wave parked for any reason but the forge account;
+`brigade wave requeue` on a parked task; the answer to an open question that holds a queued task. A wave blocked on
+the quota waits for its `resume_at`, which the watch holds.
+
+What keeps the tick awake is a live run; a run to launch, one the slots hold included; a pending check on a head it
+follows; a merge, a rebase, a branch to cut or a report of its own to do; an action that failed; a wave parked on the
+forge account; a study or an order that is due; a state, a stall or a signal recorded for the first time; a command
+that changed something while the tick ran. What only repeats does not: a connector that records nothing new, a stall
+the inbox already holds, a launch held as at the tick before by anything but the slots.
+
+While the tick is asleep, each firing runs **the watch** in place of a full tick. It never calls the API of the forge:
+it runs `git ls-remote` on the remote of each active project on a forge, reads the same refs in the clone of a project
+of `FORGE none`, and wakes the tick when it finds one of these causes:
+
+| Cause | What woke it |
+|---|---|
+| `ref` | `MAIN`, or the branch of an active milestone, of an open wave or of one of its tasks, moved, appeared or went since the last full tick |
+| `due_time` | a study or an order is due, a wave blocked on the quota or a study parked on it reached its `resume_at`, or a task passed `stall_after` with no stall signalled |
+| `config.toml` | the file differs from the one the last full tick read |
+| `day` | the last full tick is 24 hours old or more |
+
+Two more causes come from the user: `command`, any command that changes something, such as `brigade request new`,
+`brigade wave resume` or `brigade wave requeue`, and `hand`, `brigade scheduler wake` or its button in the
+[Dashboard](Dashboard.md). A command that only reads, `brigade status` or `brigade tick --dry-run` for two, and the
+reads of the dashboard wake nothing. A firing whose watch finds a cause runs the full tick at once; a tick the user
+woke runs in full at the next firing, five minutes later at the latest. After a wake by `day` or by `due_time`, it falls asleep again as soon as a tick ends with nothing left or
+awaiting the user alone; after any other cause, both counts start again.
+
+> **Watch out:** a comment, a failed check or a close without a merge on a pull request moves no ref: while the tick
+> is asleep, it is collected by the full tick of the day, or by the first full tick after a wake.
 
 ## The course of a task
 
@@ -132,8 +175,11 @@ the wave was parked and that it resumed by itself, until you dismiss that notice
 | `cron` | otherwise | the crontab line marked `# brigade scheduler install`, one argv with no shell operator: `env <variables> brigade tick --once --log-file $XDG_STATE_HOME/brigade/tick.log`, the tick creating the directory of its log, appending its stderr to it and printing nothing |
 | `loop` | never | nothing: it names the `brigade tick --loop` command to keep running |
 
-`brigade scheduler status` reports the scheduler and the last tick, and exits 1 when the last tick is older than
-`tick_stale_after` of `config.toml`, in minutes, 15 by default.
+`brigade scheduler status` reports the scheduler, the last tick and its sleep, and exits 1 when the last firing, a full
+tick or the watch, is older than `tick_stale_after` of `config.toml`, in minutes, 15 by default.
+
+`brigade scheduler wake` wakes a tick asleep, as [When the tick sleeps](#when-the-tick-sleeps) says: the next firing
+runs a full tick. On a tick awake it changes nothing and says so.
 
 > **Watch out:** under `systemd`, without `loginctl enable-linger` the user manager stops with the last session, and
 > the timer with it. `scheduler install` warns when `loginctl show-user <user> --property=Linger`, for the user of
@@ -431,7 +477,27 @@ dies before it records a `run.finished` does.
 
 It reports the scheduler installed or `none`, its unit files or cron line, the next activation of the timer, the last
 tick read from the heartbeat, the parked and blocked waves with their reason and their `resume_at`, and the parked tasks of the
-open waves with their wave and their reason; it resumes no wave. It exits 1 when the last tick is older than
-`tick_stale_after`, or when no tick ever ran while a scheduler is installed, and 0 otherwise.
+open waves with their wave and their reason; it resumes no wave.
+
+- **The sleep** — for a tick asleep, since when, after how many ticks and why, one `awaits` line per act or instant it
+  waits for, each pull request awaiting a merge named by its project and its number, and the command that wakes it.
+  `--json` holds them under `sleep`: `asleep`, `null` when awake, `woken_at` between a wake and the full tick that
+  follows it, `last_watch` and `watch_failures`. `brigade status` says the same.
+- **A project the watch cannot read** — one `unwatched` line, with its error and since when. It wakes nothing: the
+  watch reads the other projects, and reads it again at the next firing.
+- **The exit code** — 1 when the last firing, a full tick or the watch, is older than `tick_stale_after`, or when no
+  tick ever ran while a scheduler is installed, and 0 otherwise: a tick asleep whose watch runs is not stale, nor is
+  a tick woken before its first full tick.
+
+</details>
+
+<details><summary>The record of the sleep</summary>
+
+- `$XDG_STATE_HOME/brigade/sleep.json` holds both counts, the sleep, the refs and the digest of `config.toml` the last
+  full tick read, the due times and the failures of the watch. A full tick reads the refs when it starts, once the
+  forge account is settled: a ref that moves while it runs wakes the watch that follows.
+- `brigade tick --once --json` prints the mode `watch` for a firing that ran the watch alone, with `asleep_since`. The
+  heartbeat keeps the last full tick.
+- The ledger records `tick.slept`, `tick.woken` and `tick.watch_failed`, as [Ledger](Ledger.md) says.
 
 </details>

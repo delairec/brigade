@@ -10,6 +10,7 @@ from brigade.waves.read_wave_pause import WavePause
 
 MERGED_STATE = "merged"
 WAITING_STATE = "queued"
+SLOTS_HOLD_PREFIX = "no free build slot"
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def find_launch_hold(task: TaskFacts, wave: WaveFacts, launch_round: LaunchRound
     if start_hold is not None:
         return start_hold
     if launch_round.used_slots >= launch_round.slots:
-        return f"no free build slot: {launch_round.used_slots} used of SLOTS {launch_round.slots}"
+        return f"{SLOTS_HOLD_PREFIX}: {launch_round.used_slots} used of SLOTS {launch_round.slots}"
     return None
 
 

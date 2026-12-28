@@ -218,6 +218,45 @@ class DashboardStylesheetTest(unittest.TestCase):
                 # Assert
                 self.assertGreaterEqual(contrast, 4.5)
 
+    def test_should_keep_the_label_of_a_button_at_a_contrast_of_4_5_or_more_in_both_themes(self):
+        # Arrange
+        rows = [("light", read_light_properties), ("dark", read_dark_properties)]
+        for theme, read_properties in rows:
+            with self.subTest(theme=theme):
+                properties = read_properties()
+
+                # Act
+                contrast = measure_contrast(properties["--text"], properties["--surface"])
+
+                # Assert
+                self.assertGreaterEqual(contrast, 4.5)
+
+    def test_should_wrap_the_button_that_wakes_the_tick_within_a_narrow_window(self):
+        # Act
+        rule = read_rule(".heartbeat-region button")
+
+        # Assert
+        self.assertEqual(
+            rule,
+            {"max-width": "100%", "margin-top": "var(--space-2)", "line-height": "1.3", "white-space": "normal"},
+        )
+
+    def test_should_keep_what_a_press_did_to_screen_readers(self):
+        # Act
+        rule = read_rule(".done")
+
+        # Assert
+        self.assertEqual(
+            rule,
+            {
+                "position": "absolute",
+                "width": "1px",
+                "height": "1px",
+                "overflow": "hidden",
+                "clip-path": "inset(50%)",
+            },
+        )
+
     def test_should_wrap_the_rows_of_needs_you_and_their_commands_in_a_narrow_window(self):
         # Act
         stylesheet = read_stylesheet()

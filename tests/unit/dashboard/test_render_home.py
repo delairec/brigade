@@ -46,6 +46,7 @@ STATUS = {
         "blocked_waves": [],
     },
     "last_tick": {"ts": "2026-10-19T08:55:00Z", "duration_ms": 120, "actions_applied": 2},
+    "sleep": {"asleep": None, "woken_at": None, "last_watch": None, "watch_failures": []},
     "tasks_not_launched": None,
     "studies": [],
     "orders": [],
@@ -95,6 +96,78 @@ def create_wave_parked_on_the_account(finding: str) -> dict:
             "unanswered_logins": [{"login": "octo-cli", "finding": finding}],
         },
     }
+
+
+MERGE_OF_7 = {"act": "the merge of pull request 7 of oak", "project": "oak", "pull_request": 7}
+RESUME_OF_W2 = {"act": "brigade wave resume oak_w2", "project": "oak", "pull_request": None}
+
+
+def create_sleep(reason: str, awaits: list[dict]) -> dict:
+    asleep = {
+        "since": "2026-10-19T06:00:00Z",
+        "count": 12,
+        "reason": reason,
+        "awaits": awaits,
+        "wake": "brigade scheduler wake",
+    }
+    return {"asleep": asleep, "woken_at": None, "last_watch": "2026-10-19T08:55:00Z", "watch_failures": []}
+
+
+class RenderHomeOfASleepingTickTest(unittest.TestCase):
+    def test_should_say_brigade_sleeps_and_what_it_awaits_and_never_that_it_is_stopped(self):
+        # Arrange
+        nothing_awaited = []
+        rows = [
+            (
+                "nothing_left",
+                nothing_awaited,
+                "brigade sleeps: nothing is left to do.",
+                " Asleep since 2026-10-19 06:00Z, it awaits new work.",
+            ),
+            (
+                "user_alone",
+                [RESUME_OF_W2, MERGE_OF_7],
+                "brigade sleeps: what is left waits for you.",
+                " Asleep since 2026-10-19 06:00Z, it awaits brigade wave resume oak_w2; the merge of pull request 7 of oak.",
+            ),
+        ]
+        for reason, awaits, sentence, explanation in rows:
+            with self.subTest(reason=reason):
+                # Arrange
+                home = HomeDocuments(
+                    status={**STATUS, "sleep": create_sleep(reason, awaits)},
+                    scheduler=FRESH_SCHEDULER,
+                    ledger=QUIET_DAY,
+                    inbox=EMPTY_INBOX,
+                )
+
+                # Act
+                fragment = render_home(home)
+
+                # Assert
+                self.assertIn(sentence, fragment)
+                self.assertIn(explanation, fragment)
+                self.assertNotIn("brigade is stopped", fragment)
+                self.assertNotIn("Look for work now", fragment)
+
+    def test_should_date_the_causes_beside_the_sleep(self):
+        # Arrange
+        causes = {"ts": "2026-10-19T06:00:00Z", "tasks": []}
+        home = HomeDocuments(
+            status={**STATUS, "sleep": create_sleep("nothing_left", []), "tasks_not_launched": causes},
+            scheduler=FRESH_SCHEDULER,
+            ledger=QUIET_DAY,
+            inbox=EMPTY_INBOX,
+        )
+
+        # Act
+        fragment = render_home(home)
+
+        # Assert
+        self.assertIn(
+            "Causes read by the tick of 2026-10-19 06:00Z, the last before the sleep: they hold until brigade wakes.",
+            fragment,
+        )
 
 
 class RenderHomeSentenceTest(unittest.TestCase):

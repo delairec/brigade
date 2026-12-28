@@ -23,7 +23,12 @@ The page is a left rail and a view; under 900px of width the rail becomes a top 
 - **Understand** — Ledger, and Reports with their count: the views to read what happened.
 - **Addons** — the awawa tab of each project holding a corpus, listed for the project chosen alone when one is.
 - **the heartbeat of the tick**, at its foot — *Tick alive* or *Tick stale* with a dot in its tone, the time of the
-  last tick of `brigade scheduler status` and its age, its duration and the actions it applied, on every page.
+  last tick of `brigade scheduler status` and its age, its duration and the actions it applied, on every page. A
+  [sleeping tick](Tick-and-scheduler.md#when-the-tick-sleeps) reads *Tick asleep* and since when, neither alive nor
+  stale, and the button **Look for work now** stands under it, shown while the tick is asleep and nowhere else. The
+  button wakes brigade and runs no tick: in its place the page then says *brigade is awake* and that it looks for work
+  at the next firing, five minutes at the latest, which a screen reader announces. A press that fails shows its error
+  in the notice and leaves the button; a second press changes nothing.
 
 The link of the view shown is marked as the current page. Every view opens on its head: its title, one line saying
 what the page is for, and the time it was read.
@@ -69,9 +74,10 @@ Every view of the dashboard keeps three rules:
 Its seven views:
 
 - **Home**, the view shown first — it opens on one sentence saying whether brigade is stopped (the scheduler reports
-  the tick stale), working (a run is live) or idle, in the tone of that state, and a second sentence saying how many
+  the tick stale), working (a run is live), asleep or idle, in the tone of that state, and a second sentence saying how many
   things wait for the user, the last wave closed with when and how many of its tasks merged, the last milestone
-  reported and whether it reached main, and when the tick last ran; then four tiles: the open waves and how many are halted, the live runs, what waits for
+  reported and whether it reached main, and when the tick last ran, or, while it sleeps, since when and what it
+  awaits, the causes of **At work** keeping the instant of the last full tick, said to hold until brigade wakes; then four tiles: the open waves and how many are halted, the live runs, what waits for
   the user with the age of the oldest, and the quota tokens of the window, with thousands separators, with the waves
   it blocks. **Needs you** lists what waits for the user, one row each with a mark, a title, why, and one action, a
   link to the view to act in or the command to copy: a halted wave with its reason, one parked on the forge account
@@ -236,6 +242,7 @@ no project holds one, or no registry exists, it starts none. Stopping `brigade s
 | `/api/notices/<notice>/dismiss`       | `brigade notice dismiss <notice>`  |
 | `/api/projects/<project>/pause`       | `brigade project pause <project>`  |
 | `/api/projects/<project>/resume`      | `brigade project resume <project>` |
+| `/api/scheduler/wake`                 | `brigade scheduler wake`           |
 | `/api/waves/<id>/resume`              | `brigade wave resume <id>`         |
 | `/api/waves/<id>/tasks/<task>/requeue` | `brigade wave requeue <id> <task>` |
 

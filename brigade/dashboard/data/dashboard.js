@@ -215,21 +215,38 @@ async function postAction(event) {
   if (button === null) {
     return;
   }
-  await waitVisibly(document.getElementById("view"), sendPost(button.dataset.post));
+  await waitVisibly(document.getElementById("view"), sendPost(button));
 }
 
-async function sendPost(address) {
+async function showOutcome(button) {
+  const region = button.closest("[data-region]");
+  if (button.dataset.done === undefined || region === null) {
+    return;
+  }
+  await showRegion(region, region.dataset.region);
+  document.getElementById("done").textContent = button.dataset.done;
+  restoreFocus(region, button.id);
+}
+
+async function sendPost(button) {
+  const address = button.dataset.post;
   pendingPosts.add(address);
   markPendingPosts();
   try {
     const response = await fetch(address, { method: "POST", headers: { [TOKEN_HEADER]: readToken() } });
     showNotice(response.ok ? "" : (await response.json()).error);
+    if (response.ok) {
+      await showOutcome(button);
+    }
     await showRegions();
   } catch {
     showNotice(`The dashboard server did not answer ${address}.`);
   } finally {
     pendingPosts.delete(address);
     markPendingPosts();
+    if (document.activeElement === document.body) {
+      button.focus();
+    }
   }
 }
 

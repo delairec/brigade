@@ -2,7 +2,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.corpus.prepare_project_tree import prepare_project_tree
 from brigade.corpus.prepare_tree import Tree
@@ -143,4 +143,5 @@ COMMAND = Command(
     ),
     run=wave_requeue,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

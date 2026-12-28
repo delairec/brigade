@@ -6,7 +6,7 @@ from pathlib import Path
 
 from brigade.collecting.collect_document import Collection, CollectionRequest, collect_document
 from brigade.collecting.collector_environment import CollectorInputs
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
 from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
@@ -179,4 +179,5 @@ COMMAND = Command(
     run=order_run,
     render_text=_render_text,
     decide_exit_code=_decide_exit_code,
+    wake=WAKES_ONCE_RUN,
 )

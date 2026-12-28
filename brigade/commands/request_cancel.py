@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.runtime import Runtime
 from brigade.waves.cancel_request import cancel_request
 
@@ -22,4 +22,5 @@ COMMAND = Command(
     arguments=(Argument(("request",), {"help": "the name of a REQUEST planning or planned"}),),
     run=request_cancel,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

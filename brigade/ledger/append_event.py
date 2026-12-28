@@ -34,6 +34,9 @@ from brigade.ledger.task_review_answered import TaskReviewAnswered
 from brigade.ledger.task_state import TaskState
 from brigade.ledger.task_verdict import TaskVerdict
 from brigade.ledger.tick_action_failed import TickActionFailed
+from brigade.ledger.tick_slept import TickSlept
+from brigade.ledger.tick_watch_failed import TickWatchFailed
+from brigade.ledger.tick_woken import TickWoken
 from brigade.ledger.wave_blocked import WaveBlocked
 from brigade.ledger.wave_closed import WaveClosed
 from brigade.ledger.wave_merged import WaveMerged
@@ -81,6 +84,9 @@ AppendedEvent = (
     | WaveMerged
     | WavePrOpened
     | TickActionFailed
+    | TickSlept
+    | TickWatchFailed
+    | TickWoken
     | InboxRecorded
     | InboxDismissed
     | NoticeDismissed

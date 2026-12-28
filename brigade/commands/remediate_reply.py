@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import FORGE_KIND
 from brigade.errors import BrigadeError
 from brigade.git.locate_main_checkout import locate_main_checkout
@@ -65,4 +65,5 @@ COMMAND = Command(
     ),
     run=remediate_reply,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

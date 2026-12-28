@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.corpus.read_entities import Entity
 from brigade.inbox.fingerprint_note import fingerprint_note
 from brigade.inbox.inbox_locations import SHOWN_ID_LENGTH
@@ -46,4 +46,5 @@ COMMAND = Command(
     ),
     run=note,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

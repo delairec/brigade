@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._equip_study import equip_study
 from brigade.commands._find_study_project import find_study_project
 from brigade.recipes.run_order import DONE
@@ -56,4 +56,5 @@ COMMAND = Command(
     run=study_run,
     render_text=_render_text,
     decide_exit_code=_decide_exit_code,
+    wake=WAKES_ONCE_RUN,
 )

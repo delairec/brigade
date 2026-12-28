@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.registry.change_project_status import change_project_status
 from brigade.runtime import Runtime
 
@@ -25,4 +25,5 @@ COMMAND = Command(
     arguments=(Argument(("name",)),),
     run=project_pause,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

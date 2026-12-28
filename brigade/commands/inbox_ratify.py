@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._launch_planner import launch_planner
 from brigade.runtime import Runtime
 from brigade.triage.ratify_pattern import CONSTRAINT_KINDS, Ratification, ratify_pattern
@@ -38,4 +38,5 @@ COMMAND = Command(
     ),
     run=inbox_ratify,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

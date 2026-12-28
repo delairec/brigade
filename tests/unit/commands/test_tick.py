@@ -28,6 +28,9 @@ from brigade.runtime import Runtime
 from brigade.system.collector_places import locate_collectors
 from brigade.system.resolve_collector import BuiltInCollector, resolve_collector
 from brigade.system.run_process import ProcessRecord, ProcessRequest
+from brigade.system.write_json_atomically import write_json_atomically
+from brigade.tick.read_sleep_record import read_sleep_record
+from brigade.tick.sleep_record import Sleep, SleepRecord
 from tests.unit.commands.command_runtime import (
     ProcessAnswer,
     ScriptedProcessRunner,
@@ -329,7 +332,7 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         # Assert
         self.assertEqual(reported.getvalue(), f"brigade tick: another tick holds {self.lock}\n")
 
-    def test_should_leave_the_lock_the_heartbeat_the_tasks_not_launched_and_the_trail_alone_in_the_state_directory(
+    def test_should_leave_the_locks_the_heartbeat_the_sleep_the_tasks_not_launched_and_the_trail_in_the_state_directory(
         self,
     ):
         # Arrange
@@ -342,9 +345,15 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         # Assert
         self.assertCountEqual(
             state.iterdir(),
-            [state / "locks", state / "tick.json", state / "tasks-not-launched.json", state / "ticks"],
+            [
+                state / "locks",
+                state / "tick.json",
+                state / "sleep.json",
+                state / "tasks-not-launched.json",
+                state / "ticks",
+            ],
         )
-        self.assertCountEqual((state / "locks").iterdir(), [self.lock])
+        self.assertCountEqual((state / "locks").iterdir(), [self.lock, state / "locks" / "sleep.lock"])
         self.assertCountEqual((state / "ticks").iterdir(), [state / "ticks" / "20261007T090000Z.jsonl"])
 
     def test_should_write_nothing_but_the_lock_while_another_tick_holds_it(self):
@@ -432,6 +441,97 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         )
 
 
+ASLEEP = SleepRecord(
+    sleep=Sleep(since="2026-10-07T06:00:00Z", count=3, reason="nothing_left"),
+    ticks_with_nothing_left=3,
+    ticks_at_rest=3,
+    last_full_tick="2026-10-07T06:00:00Z",
+)
+
+
+class TickAsleepTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.runtime = _create_quiet_runtime(self.root)
+        self.request = Namespace(log_file=None, mode="once")
+
+    def _write_record(self, record: SleepRecord) -> None:
+        write_json_atomically(self.runtime.paths.sleep_record_file, record.to_document())
+
+    def _read_record(self) -> SleepRecord:
+        return read_sleep_record(self.runtime.paths.sleep_record_file)
+
+    def test_should_fall_asleep_after_three_ticks_with_nothing_left_and_not_after_two(self):
+        # Arrange
+        COMMAND.run(self.request, self.runtime)
+        COMMAND.run(self.request, self.runtime)
+        after_two = self._read_record()
+
+        # Act
+        COMMAND.run(self.request, self.runtime)
+
+        # Assert
+        self.assertEqual(after_two.sleep, None)
+        self.assertEqual(self._read_record().sleep, Sleep(since="2026-10-07T09:00:00Z", count=3, reason="nothing_left"))
+
+    def test_should_run_the_watch_in_place_of_a_full_tick(self):
+        # Arrange
+        self._write_record(ASLEEP)
+
+        # Act
+        document = COMMAND.run(self.request, self.runtime)
+
+        # Assert
+        self.assertEqual(
+            document,
+            {
+                "schema_version": 1,
+                "mode": "watch",
+                "ts": "2026-10-07T09:00:00Z",
+                "asleep_since": "2026-10-07T06:00:00Z",
+            },
+        )
+        self.assertEqual(self._read_record().last_watch, "2026-10-07T09:00:00Z")
+        self.assertEqual(self.runtime.paths.heartbeat_file.exists(), False)
+
+    def test_should_run_the_watch_at_a_round_of_the_loop(self):
+        # Arrange
+        self._write_record(ASLEEP)
+        request = Namespace(log_file=None, mode=LOOP_MODE, create_runtime=_create_single_round_factory(self.runtime))
+        reported = io.StringIO()
+
+        # Act
+        with contextlib.redirect_stderr(reported):
+            COMMAND.run(request, self.runtime)
+
+        # Assert
+        self.assertEqual(
+            reported.getvalue(),
+            "brigade tick: 2026-10-07T09:00:00Z: asleep since 2026-10-07T06:00:00Z, nothing woke the tick\n",
+        )
+
+    def test_should_run_a_full_tick_at_the_firing_whose_watch_wakes_it(self):
+        # Arrange
+        self._write_record(dataclasses.replace(ASLEEP, last_full_tick="2026-10-06T09:00:00Z"))
+
+        # Act
+        document = COMMAND.run(self.request, self.runtime)
+
+        # Assert
+        self.assertEqual(document["mode"], "once")
+        self.assertEqual(self._read_record().last_full_tick, "2026-10-07T09:00:00Z")
+
+    def test_should_leave_the_tick_asleep_after_the_full_tick_of_the_day_ending_with_nothing_left(self):
+        # Arrange
+        self._write_record(dataclasses.replace(ASLEEP, last_full_tick="2026-10-06T09:00:00Z"))
+
+        # Act
+        COMMAND.run(self.request, self.runtime)
+
+        # Assert
+        self.assertEqual(self._read_record().sleep, Sleep(since="2026-10-07T09:00:00Z", count=1, reason="nothing_left"))
+
+
 class TickTextTest(unittest.TestCase):
     def test_should_render_each_mode(self):
         # Arrange
@@ -462,6 +562,11 @@ class TickTextTest(unittest.TestCase):
                     "tick 2026-10-07T09:00:00Z: 0 actions applied, 0 failed in 250 ms\n"
                     "to merge: git -C /srv/shop merge integration/cart"
                 ),
+            ),
+            (
+                "a watch",
+                {"mode": "watch", "ts": "2026-10-07T09:00:00Z", "asleep_since": "2026-10-07T06:00:00Z"},
+                "watch 2026-10-07T09:00:00Z: asleep since 2026-10-07T06:00:00Z, nothing woke the tick",
             ),
             ("a loop", {"mode": "loop", "ticks_attempted": 3}, "tick --loop: 3 ticks attempted"),
             (
@@ -3151,6 +3256,20 @@ class TickMergingAVerifiedTaskTest(unittest.TestCase):
             ],
         )
 
+    def test_should_start_its_counts_again_on_an_act_that_failed(self):
+        # Arrange
+        forge = MergingForgeRefusingAMovedHeadDouble(
+            {"feature/T7-tide-table": GREEN_PULL_REQUEST}, pushed_head="9010166"
+        )
+        sleep_record_file = self.root / "state" / "sleep.json"
+        write_json_atomically(sleep_record_file, SleepRecord(ticks_at_rest=11).to_document())
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), self._create_runtime(forge))
+
+        # Assert
+        self.assertEqual(read_sleep_record(sleep_record_file).ticks_at_rest, 0)
+
     def test_should_record_a_merge_refused_because_the_head_moved_as_a_failed_action_and_no_merge(self):
         # Arrange
         forge = MergingForgeRefusingAMovedHeadDouble(
@@ -4061,6 +4180,20 @@ class TickRebasingAMilestoneBranchMainHasOutrunTest(unittest.TestCase):
         )
         self.assertNotIn(REBASE_OF_THE_MILESTONE_BRANCH, self.machine.argvs)
 
+    def test_should_keep_the_rebase_of_the_milestone_branch_among_the_acts_held(self):
+        # Arrange
+        write_commit_checks(self.root, WAVE_HEAD, FAILED)
+
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(Namespace(log_file=None, mode="once"), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            read_sleep_record(self.root / "state" / "sleep.json").holds,
+            ("main is red at 8885daa, `make test` failed, which holds integration/tides of tidepool",),
+        )
+
     def test_should_hold_the_rebase_of_the_milestone_branch_on_the_check_runs_the_forge_of_the_project_lists(self):
         # Arrange
         self._create_runtime(
@@ -4830,6 +4963,17 @@ class TickHoldingTheLaunchOfAGreenTaskOffARedWaveBranchTest(unittest.TestCase):
         # Assert
         self.assertIn(
             "brigade tick: @TASK.T7 waits: integration/M4 is red at 8885daa, `make test` failed\n", errors.getvalue()
+        )
+
+    def test_should_keep_the_launch_among_the_acts_held(self):
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(Namespace(log_file=None, mode="once"), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            read_sleep_record(self.root / "state" / "sleep.json").holds,
+            ("integration/M4 is red at 8885daa, `make test` failed, which holds @TASK.T7 of tidepool",),
         )
 
     def test_should_record_no_state_for_the_task(self):
@@ -5615,6 +5759,22 @@ class TickRebasingATaskBehindTheWaveBranchTest(unittest.TestCase):
         self.assertIn(
             "brigade tick: the catch-up of @TASK.T7 waits: integration/M4 is red at 8885daa, `make test` failed\n",
             errors.getvalue(),
+        )
+
+    def test_should_keep_the_catch_up_among_the_acts_held(self):
+        # Arrange
+        write_ledger(self.root, LEDGER_OF_A_TASK_IN_VERIFYING)
+        write_commit_checks(self.root, WAVE_HEAD, FAILED)
+        runtime = self._create_runtime(REBASE_OUTPUTS, [BEHIND_PULL_REQUEST])
+
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+        # Assert
+        self.assertEqual(
+            read_sleep_record(self.root / "state" / "sleep.json").holds,
+            ("integration/M4 is red at 8885daa, `make test` failed, which holds @TASK.T7 of tidepool",),
         )
 
     def test_should_hold_the_catch_up_on_the_check_runs_the_forge_of_the_project_lists(self):
@@ -8694,6 +8854,18 @@ class TickOfAWaveParkedOnTheForgeAccountTest(unittest.TestCase):
             "brigade tick: the project tidepool skipped: the login of its forge account does not answer\n",
             self.stderr.getvalue(),
         )
+
+    def test_should_start_its_counts_again_while_the_account_does_not_answer_though_no_wave_is_open(self):
+        # Arrange
+        write_ledger(self.root, [UNAVAILABLE_LATER_TODAY])
+        sleep_record_file = self.root / "state" / "sleep.json"
+        write_json_atomically(sleep_record_file, SleepRecord(ticks_with_nothing_left=2, ticks_at_rest=2).to_document())
+
+        # Act
+        self._run(create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI))
+
+        # Assert
+        self.assertEqual(read_sleep_record(sleep_record_file).ticks_at_rest, 0)
 
     def test_should_go_on_with_a_project_on_no_forge_while_the_account_does_not_answer(self):
         # Arrange

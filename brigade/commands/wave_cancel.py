@@ -3,7 +3,7 @@ import dataclasses
 import functools
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.errors import BrigadeError
 from brigade.ledger.append_derived_event import append_derived_event
 from brigade.ledger.read_ledger import LedgerReading, read_ledger
@@ -90,4 +90,5 @@ COMMAND = Command(
     arguments=(Argument(("wave",), {"help": "the name of an open wave of the ledger"}),),
     run=wave_cancel,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )
