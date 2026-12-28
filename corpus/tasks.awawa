@@ -22366,7 +22366,8 @@ TASK B291
 TASK B292
 	TITLE "Home shows its content at once and names as stopped only what is stopped, where it ran"
 		+ "the plan of the next tick at each read and each poll"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 503
 	TYPE fix
 	COMPONENT "dashboard"
 	ROLE ada
