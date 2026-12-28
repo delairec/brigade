@@ -5503,14 +5503,36 @@ DECISION AStaleBranchIsALocalBranchWhosePullRequestsAreAllMergedOrClosed
 		+ "[forge_accounts]"
 	DESC "binds @TASK.B33"
 		REF @TASK.B33
+	DESC "ruled on 2026-12-28: a local branch heading no pull request is not stale, and the tick"
+		+ "removes it all the same once the main branch contains it entirely, no worktree holds it"
+		+ "and it has not moved for seven days; @TASK.B343 delivers it, and no such branch is"
+		+ "removed until then"
+		REF @TASK.B343
+	DESC "it has not moved for seven days by the newest entry of its reflog; a branch whose date"
+		+ "cannot be read is kept"
 	REJECTED "the state of the last pull request of the branch alone: a branch reopened in a new"
 		+ "pull request after a closed one would be reported while its work is under review"
+	REJECTED "only the branches whose name a pattern listed in config.toml matches, worktree-* for"
+		+ "one: the list would have to be kept up to date for each new tool"
+	REJECTED "the date of the head commit as the date the branch last moved: a branch just created"
+		+ "on an old commit, where nothing is written yet, would go at once"
 	RATIONALE "@TASK.B33 reads a stale branch from the state of its pull request without saying"
 		+ "which, when a branch heads several; a branch still under review is never a fact to"
 		+ "garden"
 		REF @TASK.B33
+	RATIONALE "an agent launched in a worktree of its own leaves a branch that heads no pull"
+		+ "request, which no state of a pull request ever makes stale; the seven days protect a"
+		+ "branch just created where nothing is written yet, and an old branch of the user already"
+		+ "contained in the main branch goes too, with no commit lost"
 	SOURCE "the build run of @TASK.B33 on 2026-11-01"
 		REF @TASK.B33
+	SOURCE "the user's ruling of 2026-12-28 on the local branches heading no pull request, offered"
+		+ "« A. Toute branche locale entièrement contenue dans `main`, sans worktree, et qui n'a"
+		+ "pas bougé depuis 7 jours. Ça marche quel que soit l'outil qui l'a créée. Le délai"
+		+ "protège une branche que tu viens de créer et où tu n'as encore rien écrit. En revanche,"
+		+ "une vieille branche à toi, déjà contenue dans `main`, partirait aussi, sans perte de"
+		+ "commit. » against « Seulement les noms que tu listes dans `config.toml`, par exemple"
+		+ "`worktree-*` »: « Les branches sans PR, ok pour A. »"
 
 DECISION TheVibeAdapterPinsTheRustCliOfVibeAndAnswersNoResume
 	TITLE "the vibe adapter runs the Rust CLI of vibe, VIBE_CLI=rust in the environment of every"
