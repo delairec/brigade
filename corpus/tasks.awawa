@@ -22370,6 +22370,9 @@ TASK B292
 	TYPE fix
 	COMPONENT "dashboard"
 	ROLE ada
+	CORRECTS 453
+	CORRECTS 466
+	CORRECTS 472
 	DESC "one of the fixes that come before @MILESTONE.M20, as"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
 		+ "rules: it names no milestone"
