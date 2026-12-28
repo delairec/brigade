@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from brigade.tick.apply_actions import AppliedActions
 from brigade.tick.build_snapshot import Snapshot
+from brigade.tick.plan_launches import HeldTask
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class CyclesOutcome:
     actions_applied: int
     actions_failed: int
     merge_commands: tuple[str, ...] = ()
+    held_tasks: tuple[HeldTask, ...] = ()
 
 
 def run_cycles(cycles: Cycles) -> CyclesOutcome:

@@ -12,7 +12,7 @@ SHELL = (
     '<div class="heartbeat-region" data-region="/views/heartbeat"></div>\n'
     '<main id="view"></main>\n'
     '<section class="next-tick" hidden><h2>Next tick</h2>'
-    '<div class="next-tick-decisions" data-next-tick="/views/next-tick"></div></section>\n'
+    '<div class="next-tick-decisions" data-next-tick="/views/next-tick"><p>press the button</p></div></section>\n'
     "</body>\n"
 )
 
@@ -42,18 +42,17 @@ class RenderDashboardPageTest(unittest.TestCase):
             '<div class="heartbeat-region" data-region="/views/heartbeat"><p>last tick</p></div>\n'
             '<main id="view"><p>the waves</p></main>\n'
             '<section class="next-tick" hidden><h2>Next tick</h2>'
-            '<div class="next-tick-decisions" data-next-tick="/views/next-tick"></div></section>\n'
+            '<div class="next-tick-decisions" data-next-tick="/views/next-tick"><p>press the button</p></div></section>\n'
             "</body>\n",
         )
 
-    def test_should_show_the_next_tick_filled_on_the_page_home_as_its_user_meets_it(self):
+    def test_should_show_the_next_tick_before_its_button_is_pressed_on_the_page_home_as_its_user_meets_it(self):
         # Arrange
         answers = {
             "/": SHELL,
             "/dashboard.css": "",
             "/views/status?project=oak": "<p>the status</p>",
             "/views/heartbeat": "",
-            "/views/next-tick": "<p>launch T7</p>",
         }
 
         # Act
@@ -62,6 +61,6 @@ class RenderDashboardPageTest(unittest.TestCase):
         # Assert
         self.assertIn(
             '<section class="next-tick"><h2>Next tick</h2>'
-            '<div class="next-tick-decisions" data-next-tick="/views/next-tick"><p>launch T7</p></div></section>',
+            '<div class="next-tick-decisions" data-next-tick="/views/next-tick"><p>press the button</p></div></section>',
             page,
         )

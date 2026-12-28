@@ -142,11 +142,11 @@ from brigade.tick.find_wave_start_hold import find_wave_start_hold
 from brigade.tick.head_proof import HoldingHead
 from brigade.tick.heartbeat import Heartbeat
 from brigade.tick.ledger_reading_keeper import LedgerReadingKeeper
+from brigade.tick.list_held_tasks import list_held_tasks
 from brigade.tick.pause_wave import pause_wave
 from brigade.tick.plan_connectors import plan_connectors
-from brigade.tick.plan_launches import plan_launches
+from brigade.tick.plan_launches import HeldTask
 from brigade.tick.prepare_task_worktree import prepare_task_worktree
-from brigade.tick.read_planned_halts import read_planned_halts
 from brigade.tick.read_ruled_task import read_ruled_task
 from brigade.tick.rebase_task import rebase_task
 from brigade.tick.record_kept_branch import record_kept_branch
@@ -158,6 +158,7 @@ from brigade.tick.remove_leftover import remove_leftover
 from brigade.tick.remove_task_worktree import remove_task_worktree
 from brigade.tick.run_cycles import Cycles, CyclesOutcome, run_cycles
 from brigade.tick.settle_forge_account import ForgeAccountDemand, SettledForgeAccount, settle_forge_account
+from brigade.tick.tasks_not_launched import TasksNotLaunched
 from brigade.tick.tick_forge import TickForge
 from brigade.tick.write_build_brief import write_build_brief
 from brigade.tick.write_rebuild_brief import write_rebuild_brief
@@ -1053,6 +1054,11 @@ def _name_the_merge_commands(named: set[str], actions: tuple) -> tuple:
     return tuple(action for action in actions if action not in commands)
 
 
+def _keep_the_held_tasks(held: list[HeldTask], snapshot: Snapshot, actions: tuple) -> tuple:
+    held[:] = list_held_tasks(snapshot, actions)
+    return actions
+
+
 def _bind_the_executors(runtime: Runtime, configuration: Configuration) -> Callable:
     return functools.partial(
         apply_actions,
@@ -1068,6 +1074,7 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
     forge = _read_the_forge(answering, configuration)
     merge_commands: set[str] = set()
     stalls: list[SignalStall] = []
+    held_tasks: list[HeldTask] = []
     apply = _bind_the_executors(runtime, configuration)
     outcome = run_cycles(
         Cycles(
@@ -1076,7 +1083,7 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
             ),
             decide=lambda snapshot: _hold_the_stall_signals(
                 stalls,
-                _name_the_merge_commands(merge_commands, decide(snapshot)),
+                _name_the_merge_commands(merge_commands, _keep_the_held_tasks(held_tasks, snapshot, decide(snapshot))),
             ),
             apply=apply,
             cap=CYCLE_CAP,
@@ -1088,6 +1095,7 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
         actions_applied=settled.recorded + outcome.actions_applied + signals.applied + connectors.applied,
         actions_failed=outcome.actions_failed + len(signals.failed) + len(connectors.failed),
         merge_commands=tuple(sorted(merge_commands)),
+        held_tasks=tuple(held_tasks),
     )
 
 
@@ -1125,6 +1133,10 @@ def _tick(runtime: Runtime) -> _TickEnd | None:
         runtime.trail.locate(_locate_trail(runtime))
         outcome = _apply_the_actions_of_the_tick(
             _remember_the_readings_of_the_tick(runtime), read_configuration(runtime, CONFIGURATION_OPTIONAL)
+        )
+        write_json_atomically(
+            runtime.paths.tasks_not_launched_file,
+            TasksNotLaunched(ts=format_instant(runtime.now), tasks=outcome.held_tasks).to_document(),
         )
         heartbeat = Heartbeat(
             ts=format_instant(runtime.now),
@@ -1199,9 +1211,7 @@ def _plan_dry(runtime: Runtime) -> dict:
             _describe_decided_action(runtime, list_check_runs_of, action)
             for action in (*actions, *_plan_registered_connectors(answering))
         ],
-        "tasks_not_launched": [
-            held.to_document() for held in plan_launches(snapshot, read_planned_halts(snapshot, actions)).held
-        ],
+        "tasks_not_launched": [held.to_document() for held in list_held_tasks(snapshot, actions)],
         "halted_waves": [
             {"wave": wave.wave, "halt": describe_wave_halt(wave.wave, wave.pause)}
             for wave in snapshot.waves

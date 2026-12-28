@@ -328,7 +328,9 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         # Assert
         self.assertEqual(reported.getvalue(), f"brigade tick: another tick holds {self.lock}\n")
 
-    def test_should_leave_the_lock_the_heartbeat_and_the_trail_alone_in_the_state_directory(self):
+    def test_should_leave_the_lock_the_heartbeat_the_tasks_not_launched_and_the_trail_alone_in_the_state_directory(
+        self,
+    ):
         # Arrange
         request = Namespace(log_file=None, mode="once")
         state = self.root / "state"
@@ -337,7 +339,10 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         COMMAND.run(request, _create_quiet_runtime(self.root))
 
         # Assert
-        self.assertCountEqual(state.iterdir(), [state / "locks", state / "tick.json", state / "ticks"])
+        self.assertCountEqual(
+            state.iterdir(),
+            [state / "locks", state / "tick.json", state / "tasks-not-launched.json", state / "ticks"],
+        )
         self.assertCountEqual((state / "locks").iterdir(), [self.lock])
         self.assertCountEqual((state / "ticks").iterdir(), [state / "ticks" / "20261007T090000Z.jsonl"])
 
@@ -8249,7 +8254,7 @@ PARKED_WAVE_LINE = (
 )
 
 
-class TickDryRunOfAParkedWaveTest(unittest.TestCase):
+class TickNamingTheTasksItDoesNotLaunchTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         write_operational_corpus(self.root)
@@ -8281,6 +8286,60 @@ class TickDryRunOfAParkedWaveTest(unittest.TestCase):
             document["tasks_not_launched"],
             [{"project": "tidepool", "wave": "tidepool_w16", "task": "T7", "cause": PARKED_WAVE_LINE}],
         )
+
+    def test_should_replace_at_the_end_of_a_full_tick_the_tasks_not_launched_with_its_instant(self):
+        # Arrange
+        write_ledger(self.root, [CUT_OF_M4, WAVE_STARTED_ON_T7_AS_ITS_RUN_READ, PAUSED_ON_THE_CLIENT_LOGIN])
+        reading = self.root / "state" / "tasks-not-launched.json"
+        reading.write_text('{"an": "earlier reading"}', encoding="utf-8")
+
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(Namespace(log_file=None, mode="once"), self.runtime)
+
+        # Assert
+        self.assertEqual(
+            json.loads(reading.read_text(encoding="utf-8")),
+            {
+                "schema_version": 1,
+                "ts": "2026-10-19T09:00:00Z",
+                "tasks": [
+                    {
+                        "project": "tidepool",
+                        "wave": "tidepool_w16",
+                        "task": "T7",
+                        "cause": "wave tidepool_w16 parked: client_login;"
+                        " it waits for brigade wave resume tidepool_w16",
+                    }
+                ],
+            },
+        )
+
+    def test_should_leave_the_tasks_not_launched_as_they_are_when_the_tick_stands_down(self):
+        # Arrange
+        reading = self.root / "state" / "tasks-not-launched.json"
+        reading.write_text('{"an": "earlier reading"}', encoding="utf-8")
+        lock = self.root / "state" / "locks" / "tick.lock"
+        lock.parent.mkdir(parents=True)
+
+        # Act
+        with lock.open("a") as held, contextlib.suppress(StandingDown):
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            COMMAND.run(Namespace(log_file=None, mode="once"), self.runtime)
+
+        # Assert
+        self.assertEqual(reading.read_text(encoding="utf-8"), '{"an": "earlier reading"}')
+
+    def test_should_leave_the_tasks_not_launched_as_they_are_on_a_dry_run(self):
+        # Arrange
+        reading = self.root / "state" / "tasks-not-launched.json"
+        reading.write_text('{"an": "earlier reading"}', encoding="utf-8")
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="dry-run"), self.runtime)
+
+        # Assert
+        self.assertEqual(reading.read_text(encoding="utf-8"), '{"an": "earlier reading"}')
 
     def test_should_print_the_halt_of_the_parked_wave_on_a_dry_run(self):
         # Act

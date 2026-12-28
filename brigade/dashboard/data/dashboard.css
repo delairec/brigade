@@ -236,6 +236,11 @@ button:disabled {
   cursor: progress;
 }
 
+button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 #view[aria-busy="true"] > * {
   opacity: 0.55;
   transition: opacity 0.12s;
@@ -255,18 +260,38 @@ button:disabled {
   animation: busy-spin 0.8s linear infinite;
 }
 
-.next-tick[aria-busy="true"] h2::after {
+.next-tick[aria-busy="true"] h2::after,
+.loading:not(:empty)::before {
   content: "";
   display: inline-block;
   width: 16px;
   height: 16px;
   box-sizing: border-box;
-  margin-left: var(--space-2);
   border: 2px solid var(--line);
   border-top-color: var(--work);
   border-radius: 50%;
   vertical-align: middle;
   animation: busy-spin 0.8s linear infinite;
+}
+
+.next-tick[aria-busy="true"] h2::after {
+  margin-left: var(--space-2);
+}
+
+.loading {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--muted);
+}
+
+main:not(:empty) + .loading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @keyframes busy-spin {
@@ -277,7 +302,8 @@ button:disabled {
 
 @media (prefers-reduced-motion: reduce) {
   #view[aria-busy="true"]::before,
-  .next-tick[aria-busy="true"] h2::after {
+  .next-tick[aria-busy="true"] h2::after,
+  .loading:not(:empty)::before {
     animation: none;
   }
 }
@@ -714,6 +740,10 @@ main ul:not([class]) {
 
 .needs-you:first-child {
   border-top: 0;
+}
+
+.needs-you > div {
+  overflow-wrap: anywhere;
 }
 
 .needs-you .mark {
@@ -1220,13 +1250,16 @@ dd {
 }
 
 .skipped,
-.next-tick-empty {
+.next-tick-empty,
+.next-tick-status {
   color: var(--muted);
   font-size: var(--size-5);
 }
 
 .next-tick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: var(--space-2);
   justify-items: start;
   padding: var(--space-3) var(--space-4);
@@ -1586,6 +1619,10 @@ dd {
 @media (max-width: 620px) {
   .needs-you {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .needs-you .cmd {
+    white-space: pre-wrap;
   }
 
   .needs-you .act {

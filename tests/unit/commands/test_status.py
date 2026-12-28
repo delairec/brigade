@@ -88,6 +88,7 @@ HOME = {
             "last_event": "wave.blocked",
             "tasks": 2,
             "task_states": {"queued": 2},
+            "waiting_tasks": ["B2", "B3"],
             "halt": {
                 "reason": "quota",
                 "resume_at": "2026-10-19T10:00:00Z",
@@ -103,6 +104,7 @@ HOME = {
             "last_event": "wave.started",
             "tasks": 1,
             "task_states": {"queued": 1},
+            "waiting_tasks": ["E1"],
             "halt": None,
         },
     ],
@@ -122,6 +124,7 @@ HOME = {
         "blocked_waves": [{"wave": "oak_w2", "project": "oak", "resume_at": "2026-10-19T10:00:00Z"}],
     },
     "last_tick": {"ts": "2026-10-19T08:55:00Z", "duration_ms": 120, "actions_applied": 2},
+    "tasks_not_launched": None,
     "studies": [
         {
             "name": "debt",
@@ -131,6 +134,7 @@ HOME = {
             "last_run": "20261019T080000Z-d1",
             "outcome": "parked",
             "due": False,
+            "parking": {"step": "collect", "reason": "boom", "age_s": 3000},
         },
         {
             "name": "triage",
@@ -140,6 +144,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "mine_transcripts",
@@ -149,6 +154,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "corpus_lint_elm",
@@ -158,6 +164,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "corpus_fmt_elm",
@@ -167,6 +174,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "stale_branches_elm",
@@ -176,6 +184,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "worktrees_elm",
@@ -185,6 +194,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "corpus_lint_oak",
@@ -194,6 +204,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "corpus_fmt_oak",
@@ -203,6 +214,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "stale_branches_oak",
@@ -212,6 +224,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
         {
             "name": "worktrees_oak",
@@ -221,6 +234,7 @@ HOME = {
             "last_run": None,
             "outcome": None,
             "due": True,
+            "parking": None,
         },
     ],
     "orders": [],
@@ -336,6 +350,49 @@ class StatusOfTheMachineTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(document["waves"][0]["task_states"], {"running": 1, "parked": 1})
+
+    def test_should_name_the_queued_and_the_parked_tasks_of_an_open_wave_as_waiting(self):
+        # Arrange
+        self.write_machine()
+        append_event(self.paths, at(8, 30), TaskState(wave="oak_w2", task="B2", state="running"))
+        append_event(self.paths, at(8, 31), TaskParked(wave="oak_w2", task="B3", reason="ruling", blockers=()))
+        append_event(self.paths, at(8, 32), TaskState(wave="elm_w1", task="E1", state="running"))
+        runtime = create_test_runtime(self.paths, run_process=create_corpus_double(CORPUS))
+
+        # Act
+        document = COMMAND.run(Namespace(), runtime)
+
+        # Assert
+        oak_w2, elm_w1 = document["waves"]
+        self.assertEqual(oak_w2["waiting_tasks"], ["B3"])
+        self.assertEqual(elm_w1["waiting_tasks"], [])
+
+    def test_should_hold_the_tasks_the_last_full_tick_did_not_launch_with_its_instant(self):
+        # Arrange
+        self.write_machine()
+        (self.root / "state" / "tasks-not-launched.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "ts": "2026-10-19T08:55:00Z",
+                    "tasks": [{"project": "oak", "wave": "oak_w2", "task": "B3", "cause": "after B2"}],
+                }
+            ),
+            encoding="utf-8",
+        )
+        runtime = create_test_runtime(self.paths, run_process=create_corpus_double(CORPUS))
+
+        # Act
+        document = COMMAND.run(Namespace(), runtime)
+
+        # Assert
+        self.assertEqual(
+            document["tasks_not_launched"],
+            {
+                "ts": "2026-10-19T08:55:00Z",
+                "tasks": [{"project": "oak", "wave": "oak_w2", "task": "B3", "cause": "after B2"}],
+            },
+        )
 
     def test_should_list_each_live_run_with_its_slot_its_project_its_wave_and_its_task(self):
         # Arrange
@@ -540,6 +597,11 @@ class StatusOfTheMachineTest(unittest.TestCase):
                 "last_run": "20261019T080000Z-d1",
                 "outcome": "parked",
                 "due": True,
+                "parking": {
+                    "step": "judge",
+                    "reason": "the judging run 20261019T080500Z-j1 gave no answer",
+                    "age_s": 2940,
+                },
             },
         )
 

@@ -44,6 +44,8 @@ NO_COMMAND = ""
 NO_LINK = None
 FORGE_ACCOUNT_REASON = "forge_account"
 INBOX_LINK = "#inbox"
+NOT_LOOKED_AT = "not looked at yet"
+CAUSES_TO_COME = "The causes come with the next tick."
 NOTHING = "\u2013"
 RUN_ID_SEPARATOR = "-"
 LAST_RUN_FORMAT = "%m-%d %H:%MZ"
@@ -86,7 +88,6 @@ class HomeDocuments:
     scheduler: dict
     ledger: dict
     inbox: dict
-    dry_run: dict
 
 
 def _describe_halt(wave: str, halt: dict) -> str:
@@ -172,16 +173,18 @@ def _list_scan_rows(scans: list[dict]) -> list[NeedsYou]:
     if not scans:
         return []
     studies = ", ".join(scan["study"] for scan in scans)
+    holders = "1 scan holds" if len(scans) == 1 else f"{len(scans)} scans hold"
     signals = sum(scan["signals"] for scan in scans)
     oldest = max(scan["oldest_age_s"] for scan in scans)
     return [
         NeedsYou(
-            f"{len(scans)} scans are parked: {studies}",
-            f"{signals} new signals, the oldest {render_age(oldest)}",
-            f"brigade study run {quote_argument(scans[0]['study'])}",
+            f"{holders} new signals: {studies}",
+            f"{signals} new {'signal' if signals == 1 else 'signals'}, the oldest {render_age(oldest)}",
+            NO_COMMAND,
             oldest,
-            HALTED_MARK,
+            QUESTION_MARK,
             PARKED,
+            ("Read them in the Inbox", INBOX_LINK),
         )
     ]
 
@@ -236,6 +239,21 @@ def _list_merges_and_orders(status: dict) -> list[NeedsYou]:
     return [*merges, *orders]
 
 
+def _list_parked_studies(status: dict) -> list[NeedsYou]:
+    parked = [(study["name"], study["parking"]) for study in status["studies"] if study["parking"] is not None]
+    return [
+        NeedsYou(
+            f"Study {name} is parked",
+            f"{render_age(parking['age_s'])} ago, {describe_parking(parking['step'], parking['reason'])}",
+            f"brigade study run {quote_argument(name)}",
+            parking["age_s"],
+            HALTED_MARK,
+            PARKED,
+        )
+        for name, parking in parked
+    ]
+
+
 def _is_resumed_by_itself(halt: dict) -> bool:
     return halt["reason"] == FORGE_ACCOUNT_REASON and all(
         login["finding"] != REFUSED for login in halt["unanswered_logins"]
@@ -257,7 +275,12 @@ def _describe_halted_wave(wave: dict) -> NeedsYou:
 
 def _list_needs_you(home: HomeDocuments) -> list[NeedsYou]:
     halted = [_describe_halted_wave(wave) for wave in _halted_waves(home.status)]
-    return [*halted, *_list_inbox_rows(home), *_list_merges_and_orders(home.status)]
+    return [
+        *halted,
+        *_list_inbox_rows(home),
+        *_list_merges_and_orders(home.status),
+        *_list_parked_studies(home.status),
+    ]
 
 
 def _list_stale_stalls(status: dict) -> list[NeedsYou]:
@@ -306,8 +329,8 @@ def _render_needs_you(status: dict, needs_you: list[NeedsYou]) -> str:
             NEEDS_YOU_LEDE,
             render_empty_state(
                 "nothing needs you",
-                "a halted wave, a proposed pattern, a parked scan, a pull request to merge or a parked order"
-                " would show here",
+                "a halted wave, a proposed pattern, a scan holding new signals, a pull request to merge,"
+                " a parked order or a parked study would show here",
             ),
         )
     return _render_section(
@@ -337,32 +360,48 @@ def _render_live_runs(name: str, live_runs: list[dict]) -> str:
     return "<br>".join(runs) or NOTHING
 
 
-def _render_held_tasks(name: str, held: list[dict]) -> str:
-    causes = [f"{escape(task['task'])}: {escape(task['cause'])}" for task in held if task["wave"] == name]
-    return "<br>".join(causes) or NOTHING
+def _read_causes(status: dict) -> dict[tuple[str, str], str]:
+    reading = status["tasks_not_launched"]
+    return {} if reading is None else {(task["wave"], task["task"]): task["cause"] for task in reading["tasks"]}
 
 
-def _render_wave_row(wave: dict, live_runs: list[dict], held: list[dict]) -> tuple[str, ...]:
+def _render_waiting_tasks(wave: dict, causes: dict[tuple[str, str], str]) -> str:
+    waiting = [
+        f"{escape(task)}: {escape(causes.get((wave['wave'], task), NOT_LOOKED_AT))}" for task in wave["waiting_tasks"]
+    ]
+    return "<br>".join(waiting) or NOTHING
+
+
+def _render_wave_row(wave: dict, live_runs: list[dict], causes: dict[tuple[str, str], str]) -> tuple[str, ...]:
     name = wave["wave"]
     return (
         f'{_render_link("waves", name)}<br><span class="muted">{escape(wave["project"])}</span>',
         render_status_pill(_read_wave_state(wave)),
         _render_tasks(wave),
         _render_live_runs(name, live_runs),
-        _render_held_tasks(name, held),
+        _render_waiting_tasks(wave, causes),
     )
 
 
-def _render_at_work(status: dict, dry_run: dict) -> str:
+def _date_the_causes(status: dict) -> str:
+    reading = status["tasks_not_launched"]
+    if reading is None:
+        return CAUSES_TO_COME
+    return f"Causes read by the tick of {format_short_instant(reading['ts'])}."
+
+
+def _render_at_work(status: dict) -> str:
+    lede = f"{AT_WORK_LEDE} {_date_the_causes(status)}"
     if not status["waves"]:
         return _render_section(
             "At work",
-            AT_WORK_LEDE,
+            lede,
             render_empty_state("no wave is open", "the tick starts a wave once a milestone holds a ratified task"),
         )
-    rows = [_render_wave_row(wave, status["live_runs"], dry_run["tasks_not_launched"]) for wave in status["waves"]]
+    causes = _read_causes(status)
+    rows = [_render_wave_row(wave, status["live_runs"], causes) for wave in status["waves"]]
     header = ("wave", "state", "tasks", "live run", "why nothing runs")
-    return _render_section("At work", AT_WORK_LEDE, render_html_table(header, rows, ""))
+    return _render_section("At work", lede, render_html_table(header, rows, ""))
 
 
 def _name_waves_started(waves_started: dict) -> str:
@@ -509,7 +548,7 @@ def render_home(home: HomeDocuments) -> str:
             _render_tiles(home, needs_you),
             _render_needs_you(status, needs_you),
             _render_resume_notices(status),
-            _render_at_work(status, home.dry_run),
+            _render_at_work(status),
             _render_last_day(home),
             _render_projects(status),
             _render_studies(status),

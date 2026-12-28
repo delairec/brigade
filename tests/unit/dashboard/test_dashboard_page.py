@@ -72,18 +72,28 @@ class DashboardPageTest(unittest.TestCase):
             ],
         )
 
-    def test_should_hold_the_next_tick_above_the_view_read_apart_from_the_poll(self):
+    def test_should_hold_the_next_tick_above_the_view_saying_what_its_button_does_and_empty_until_it_is_pressed(self):
         # Act
         page = PAGE.read_text(encoding="utf-8")
 
         # Assert
         self.assertIn(
             '<section class="next-tick" hidden><h2>Next tick</h2>'
-            '<button type="button" data-refresh-next-tick>refresh</button>'
-            '<div class="next-tick-decisions" data-next-tick="/views/next-tick"></div></section>\n'
+            '<button type="button" data-refresh-next-tick>simulate the next tick</button>'
+            '<p class="next-tick-status" role="status"></p>'
+            '<div class="next-tick-decisions" data-next-tick="/views/next-tick"><p class="next-tick-empty">'
+            "The button runs brigade tick --dry-run, which can take half a minute, and lists here what the next tick"
+            " would do; it applies nothing.</p></div></section>\n"
             '<main id="view"></main>',
             page,
         )
+
+    def test_should_hold_after_the_view_the_status_a_screen_reader_announces_the_loading_of_the_view_from(self):
+        # Act
+        page = PAGE.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn('<main id="view"></main>\n<p id="loading" class="loading" role="status"></p>', page)
 
     def test_should_hold_the_notice_a_refused_post_is_shown_in(self):
         # Act

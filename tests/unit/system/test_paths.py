@@ -128,6 +128,7 @@ class PathsSharedBySeveralComponentsTest(unittest.TestCase):
             ("configuration_file", Path("/srv/config/brigade/config.toml")),
             ("lock_directory", Path("/srv/state/brigade/locks")),
             ("heartbeat_file", Path("/srv/state/brigade/tick.json")),
+            ("tasks_not_launched_file", Path("/srv/state/brigade/tasks-not-launched.json")),
             ("schema_file", Path("/srv/config/brigade/_schema.awawa")),
         ]
         for shared_path, expected_path in rows:

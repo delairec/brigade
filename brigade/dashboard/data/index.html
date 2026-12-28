@@ -22,8 +22,9 @@
 </nav>
 <div class="page">
 <p id="notice" class="notice" role="alert" hidden></p>
-<section class="next-tick" hidden><h2>Next tick</h2><button type="button" data-refresh-next-tick>refresh</button><div class="next-tick-decisions" data-next-tick="/views/next-tick"></div></section>
+<section class="next-tick" hidden><h2>Next tick</h2><button type="button" data-refresh-next-tick>simulate the next tick</button><p class="next-tick-status" role="status"></p><div class="next-tick-decisions" data-next-tick="/views/next-tick"><p class="next-tick-empty">The button runs brigade tick --dry-run, which can take half a minute, and lists here what the next tick would do; it applies nothing.</p></div></section>
 <main id="view"></main>
+<p id="loading" class="loading" role="status"></p>
 </div>
 </body>
 </html>

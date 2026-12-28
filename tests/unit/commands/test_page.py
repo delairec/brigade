@@ -241,6 +241,7 @@ class PageHomeTest(unittest.TestCase):
                 "blocked_waves": [],
             },
             "last_tick": None,
+            "tasks_not_launched": None,
             "studies": [],
             "orders": [],
             "last_closed_wave": None,
@@ -250,12 +251,6 @@ class PageHomeTest(unittest.TestCase):
             {
                 ("status", "--json"): quiet_home,
                 ("scheduler", "status", "--json"): {"schema_version": 1, "stale": False, "last_tick": None},
-                ("tick", "--dry-run", "--json"): {
-                    "schema_version": 1,
-                    "mode": "dry-run",
-                    "decisions": [],
-                    "tasks_not_launched": [],
-                },
                 ("ledger", "--since", "1d", "--json"): {
                     "schema_version": 1,
                     "view": "overview",

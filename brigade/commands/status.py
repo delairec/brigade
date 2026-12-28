@@ -31,12 +31,14 @@ from brigade.studies.read_last_study_orders import read_last_study_orders
 from brigade.studies.read_quota_resumes import read_quota_resumes
 from brigade.studies.read_studies import read_studies
 from brigade.studies.record_scan_signals import SCAN_KIND
+from brigade.studies.study_run_context import STUDY_KIND
 from brigade.system.read_configuration import CONFIGURATION_OPTIONAL, read_configuration
 from brigade.tick.build_snapshot import ORDER_ENTITY_TYPE
 from brigade.tick.describe_heartbeat import describe_heartbeat
 from brigade.tick.describe_study_facts import describe_study_facts
 from brigade.tick.is_study_due import is_study_due
 from brigade.tick.read_heartbeat import read_heartbeat
+from brigade.tick.read_tasks_not_launched import read_tasks_not_launched
 from brigade.tick.record_stall import SIGNAL_KIND as STALL_KIND
 from brigade.waves.describe_account_park_document import describe_account_park_document
 from brigade.waves.describe_last_closed_wave import describe_last_closed_wave
@@ -45,6 +47,7 @@ from brigade.waves.group_resume_notices import group_resume_notices
 from brigade.waves.list_self_resumed_waves import list_self_resumed_waves
 from brigade.waves.list_unanswered_logins import list_unanswered_logins
 from brigade.waves.read_forge_account_record import read_forge_account_record
+from brigade.waves.read_task_state import PARKED_STATE
 from brigade.waves.read_task_states import read_task_states
 from brigade.waves.read_wave_pause import read_wave_pause
 from brigade.waves.summarize_waves import summarize_waves
@@ -59,6 +62,7 @@ DUE = "due"
 NEVER = "never"
 FINGERPRINT_SEPARATOR = ":"
 QUEUED_STATE = "queued"
+WAITING_STATES = (QUEUED_STATE, PARKED_STATE)
 MERGED_STATE = "merged"
 LIVE_RUN_STATE = "running"
 
@@ -117,6 +121,9 @@ def _list_open_waves(entries: tuple[LedgerEntry, ...], runtime: Runtime) -> list
                 "last_event": summary.last_event,
                 "tasks": len(summary.started.tasks),
                 "task_states": dict(Counter(states.get(task, QUEUED_STATE) for task in summary.started.tasks)),
+                "waiting_tasks": [
+                    task for task in summary.started.tasks if states.get(task, QUEUED_STATE) in WAITING_STATES
+                ],
                 "halt": _describe_wave_halt(entries, summary.started.wave, runtime, record),
             }
         )
@@ -135,9 +142,20 @@ def _describe_quota(entries: tuple[LedgerEntry, ...], waves: list[dict], runtime
     }
 
 
+def _read_last_order_entries(entries: tuple[LedgerEntry, ...]) -> dict[tuple[str, str], LedgerEntry]:
+    return {(entry.event.kind, entry.event.order): entry for entry in entries if isinstance(entry.event, ORDER_EVENTS)}
+
+
+def _describe_parking(entry: LedgerEntry | None, now: datetime) -> dict | None:
+    if entry is None or not isinstance(entry.event, OrderParked):
+        return None
+    return {"step": entry.event.step, "reason": entry.event.reason, "age_s": _measure_age(entry.instant, now)}
+
+
 def _list_studies_to_watch(runtime: Runtime) -> list[dict]:
     entries = read_ledger(runtime.paths.state_root).entries
     last_orders = read_last_study_orders(entries)
+    last_entries = _read_last_order_entries(entries)
     quota_resumes = read_quota_resumes(runtime.paths.state_root, entries)
     studies = []
     for study in read_studies(runtime):
@@ -145,14 +163,14 @@ def _list_studies_to_watch(runtime: Runtime) -> list[dict]:
         facts = describe_study_facts(study, last_order, quota_resumes)
         due = is_study_due(facts, runtime.now)
         if due or facts.parked:
-            studies.append({**describe_study_row(study, last_order), "project": study.project, "due": due})
+            parking = _describe_parking(last_entries.get((STUDY_KIND, study.name)), runtime.now)
+            row = describe_study_row(study, last_order)
+            studies.append({**row, "project": study.project, "due": due, "parking": parking})
     return studies
 
 
 def _list_parked_orders(runtime: Runtime, entries: tuple[LedgerEntry, ...]) -> list[dict]:
-    last_entries = {
-        (entry.event.kind, entry.event.order): entry for entry in entries if isinstance(entry.event, ORDER_EVENTS)
-    }
+    last_entries = _read_last_order_entries(entries)
     orders = (
         convert_order(entity)
         for entity in read_entities(runtime.run_process, runtime.paths.config_root, ORDER_ENTITY_TYPE)
@@ -162,13 +180,11 @@ def _list_parked_orders(runtime: Runtime, entries: tuple[LedgerEntry, ...]) -> l
             "name": order.name,
             "recipe": order.recipe,
             "project": order.project,
-            "run": entry.event.run,
-            "step": entry.event.step,
-            "reason": entry.event.reason,
-            "age_s": _measure_age(entry.instant, runtime.now),
+            "run": last_entries[(order.recipe, order.name)].event.run,
+            **parking,
         }
         for order in orders
-        if (entry := last_entries.get((order.recipe, order.name))) is not None and isinstance(entry.event, OrderParked)
+        if (parking := _describe_parking(last_entries.get((order.recipe, order.name)), runtime.now)) is not None
     ]
 
 
@@ -220,6 +236,13 @@ def _list_stalls(new_signals: list[Signal], entries: tuple[LedgerEntry, ...]) ->
             merged = read_task_states(entries, wave).get(task) == MERGED_STATE
             stalls.append({"project": signal.project, "wave": wave, "task": task, "merged": merged})
     return stalls
+
+
+def _describe_tasks_not_launched(runtime: Runtime) -> dict | None:
+    reading = read_tasks_not_launched(runtime.paths.tasks_not_launched_file)
+    if reading is None:
+        return None
+    return {"ts": reading.ts, "tasks": [task.to_document() for task in reading.tasks]}
 
 
 def _describe_halt(wave: str, pause: dict) -> str:
@@ -315,6 +338,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
         },
         "quota": _describe_quota(entries, waves, runtime),
         "last_tick": describe_heartbeat(read_heartbeat(runtime.paths.heartbeat_file)),
+        "tasks_not_launched": _describe_tasks_not_launched(runtime),
         "studies": _list_studies_to_watch(runtime),
         "orders": _list_parked_orders(runtime, entries),
         "last_closed_wave": describe_last_closed_wave(entries),
@@ -324,7 +348,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
 
 COMMAND = Command(
     path=("status",),
-    help="print the Home document: the projects, the open waves, the waves resumed by themselves, the inbox and the scans holding new signals, the quota, the last tick, the studies, the parked orders, the last wave closed and the last milestone reported",
+    help="print the Home document: the projects, the open waves, the waves resumed by themselves, the inbox and the scans holding new signals, the quota, the last tick, the tasks it did not launch, the studies, the parked orders, the last wave closed and the last milestone reported",
     run=status,
     render_text=_render_text,
 )
