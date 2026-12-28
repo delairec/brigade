@@ -9527,7 +9527,7 @@ DECISION MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendA
 		REF @TASK.B298
 		REF @TASK.B311
 		REF @TASK.B312
-	REJECTED "a page of its own holding the measure, the table and the action: an eighth entry of"
+	REJECTED "a page of its own holding the measure, the table and the action: one more entry of"
 		+ "the rail and a word to learn, for a handful of rows"
 	RATIONALE "the study of mechanisation of 2026-12-26 by max: the Inbox already takes the"
 		+ "decisions and History already shows how time and cost change; a proposal is a pattern,"
@@ -9570,24 +9570,30 @@ DECISION TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroug
 	TITLE "the mockup the user accepted on 2026-12-27, artifact/dashboard-kitchen/index.html, is"
 		+ "the contract of every dashboard task, cited through REFERENCE and COVERS"
 	STATUS active
-	DESC "artifact/dashboard-kitchen/index.html holds version 1798380647-d5ac of the mockup, byte"
+	DESC "artifact/dashboard-kitchen/index.html holds version 1798468509-1594 of the mockup, byte"
 		+ "for byte, one section per page: home, requests, inbox, waves, reports, more, runs,"
 		+ "history, corpus, agents, settings, request, run, past-waves, wave, past-reports, report,"
 		+ "study, task"
 	DESC "it replaces the version accepted on 2026-12-26, 1798314234-705d, every section of which"
 		+ "it keeps under the same id"
-	DESC "that version is the one the user accepted on 2026-12-27, 1798378510-e9cd, with one field"
-		+ "more in its section agents, Profile that brings a task or a milestone up to date; the"
-		+ "user asked for that field on 2026-12-27 and has not seen it drawn"
+	DESC "it is version 1798380647-d5ac with the page History redrawn, History an entry of the rail"
+		+ "and no page of Behind the scenes, as the user accepted on 2026-12-28, and nothing else"
+		+ "changed"
+	DESC "version 1798380647-d5ac is the one the user accepted on 2026-12-27, 1798378510-e9cd, with"
+		+ "one field more in its section agents, Profile that brings a task or a milestone up to"
+		+ "date; the user asked for that field on 2026-12-27 and has not seen it drawn"
 	DESC "a task that delivers or changes a page of the dashboard cites it through REFERENCE,"
 		+ "COVERS naming the section of that page"
 	DESC "the look common to every page is delivered first, by @TASK.B308, which every task of a"
 		+ "page names in AFTER"
 		REF @TASK.B308
-	DESC "Behind the scenes and its pages, Runs, History and Corpus, are read-only; ruled on"
-		+ "2026-12-27, the button Stop this run of the page of one run, @TASK.B319's, is the one"
+	DESC "Behind the scenes and its pages, Runs and Corpus, are read-only, and so is History; ruled"
+		+ "on 2026-12-27, the button Stop this run of the page of one run, @TASK.B319's, is the one"
 		+ "exception"
 		REF @TASK.B319
+	DESC "ruled on 2026-12-28: History is an entry of the rail, between Reports and Behind the"
+		+ "scenes, and no page of Behind the scenes; its page is @TASK.B312's"
+		REF @TASK.B312
 	DESC "a project is paused and resumed from Settings, which the menu of the projects opens"
 	DESC "every such task owes what"
 		+ "@DECISION.EveryDashboardTaskOwesAccessibilityAndACorrectDisplayInANarrowWindow rules"
@@ -9619,6 +9625,8 @@ DECISION TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroug
 		+ "font, « 3b »"
 	REJECTED "the button Stop this run moved to the page of the task, option B, Behind the scenes"
 		+ "then changing nothing: the user chose « 3) A »"
+	REJECTED "History kept a page of Behind the scenes, as drawn until 2026-12-28: the user ruled «"
+		+ "oui on devrait la mettre dans le menu »"
 	RATIONALE "@DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites: the"
 		+ "tasks of M18 each met their SPEC and the dashboard departed from its mockup; the"
 		+ "contract is the file in the repository, its commit pinning its version"
@@ -9649,6 +9657,10 @@ DECISION TheMockupAcceptedOn20261227IsTheContractOfEveryDashboardTaskCitedThroug
 		+ "On peut mettre par défaut le profil général et proposer un champ pour configurer un"
 		+ "autre profil pour ce cas. »; and on what it serves: « oui ça vaut pour la maj d'une"
 		+ "branche de milestone »"
+	SOURCE "the user's ruling of 2026-12-28 on History, until then a page of Behind the scenes: «"
+		+ "oui on devrait la mettre dans le menu »; and on its page as version 1798468509-1594"
+		+ "draws it: « inverse la légende et le camembert, puis ça ira comme ça, ok pour"
+		+ "l'inscrire. »"
 
 DECISION ATaskNamesAModelProfileConfigTomlBindsToAClientAModelAndAnEffortAndAnUnknownProfileHoldsTheTask
 	TITLE "a task names a model profile, which config.toml binds to a client, a model and an"
