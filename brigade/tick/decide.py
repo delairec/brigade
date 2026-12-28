@@ -1,6 +1,7 @@
 import dataclasses
 from datetime import datetime, timedelta
 
+from brigade.inbox.fingerprint_undated_branch import fingerprint_undated_branch
 from brigade.ledger.branch_kept import BranchKept
 from brigade.ledger.format_instant import format_instant
 from brigade.ledger.task_state import FALLBACK_RESUME_REASON, REBUILD_REASON
@@ -42,6 +43,7 @@ from brigade.tick.actions import (
     ResumeWave,
     RunPreflight,
     SignalStall,
+    SignalUndatedBranch,
     StartWave,
     StopOrderRun,
 )
@@ -64,6 +66,7 @@ from brigade.tick.plan_launches import plan_launches
 from brigade.tick.read_integration_branches import IntegrationBranchFacts
 from brigade.tick.read_leftovers import LeftoverFacts
 from brigade.tick.read_planned_halts import read_planned_halts
+from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
 from brigade.waves.read_parked_question import BLOCKED_RUN_REASON
 from brigade.waves.read_task_state import PARKED_STATE
 
@@ -264,7 +267,11 @@ def _find_leftover_keeping_reason(leftover: LeftoverFacts) -> str | None:
     return _find_guarding_reason(leftover)
 
 
-def _decide_leftover(snapshot: Snapshot, leftover: LeftoverFacts, removed_worktrees: set[str]) -> tuple:
+def _decide_leftover(
+    snapshot: Snapshot, leftover: LeftoverFacts | UnproposedBranchFacts, removed_worktrees: set[str]
+) -> tuple:
+    if isinstance(leftover, UnproposedBranchFacts):
+        return _decide_unproposed_branch(snapshot, leftover)
     reason = _find_leftover_keeping_reason(leftover)
     if reason is None:
         worktree = None if leftover.worktree in removed_worktrees else leftover.worktree
@@ -274,6 +281,15 @@ def _decide_leftover(snapshot: Snapshot, leftover: LeftoverFacts, removed_worktr
     return _keep_unnamed(
         snapshot, KeepBranch(project=leftover.project, branch=leftover.branch, reason=reason, head=leftover.head)
     )
+
+
+def _decide_unproposed_branch(snapshot: Snapshot, unproposed: UnproposedBranchFacts) -> tuple:
+    if unproposed.last_move is not None:
+        return (RemoveLeftover(project=unproposed.project, branch=unproposed.branch, worktree=None),)
+    fingerprint = fingerprint_undated_branch(unproposed.project, unproposed.branch, unproposed.head)
+    if fingerprint in snapshot.signalled_undated_branches:
+        return ()
+    return (SignalUndatedBranch(project=unproposed.project, branch=unproposed.branch, head=unproposed.head),)
 
 
 def _plan_leftovers(snapshot: Snapshot, actions: tuple) -> tuple:

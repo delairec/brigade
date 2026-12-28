@@ -9930,3 +9930,23 @@ DECISION APollLeavesOutARegionWhoseRequestIsPendingAndOnlyTheAnswerOfItsLastRequ
 		+ "26.8 to 44.6 s, one over the other"
 	SOURCE "the build run of @TASK.B292"
 		REF @TASK.B292
+
+DECISION AStaleBranchIsComparedWithThePullRequestHeadsTheCloneHoldsAndTheBasesTheForgeStillHolds
+	TITLE "the patch-ids of a stale branch are looked for in the heads of its pull requests the"
+		+ "clone holds, then in the base of each merged one the forge still holds: a head absent"
+		+ "from the clone is not fetched and a base gone from the forge is passed over, neither"
+		+ "stopping the read"
+	STATUS active
+	DESC "binds SPEC 1 of @TASK.B343"
+		REF @TASK.B343
+	DESC "the bases are asked of the forge only when the heads leave a commit out, so a branch"
+		+ "found in its own pull request costs no request"
+	REJECTED "PROJECT.MAIN in place of a base gone from the forge, as an integration branch is"
+		+ "read: a stale branch still has the heads of its pull requests, and its SPEC names the"
+		+ "branch the merged one went into alone"
+	REJECTED "fetching the head of a pull request the clone does not hold: a head so absent was"
+		+ "read as not holding the branch before the task, and the branch is kept and named, no"
+		+ "commit lost"
+	SOURCE "the build run of @TASK.B343 of 2026-12-28, step 3, its SPEC naming no behaviour for"
+		+ "these cases"
+		REF @TASK.B343

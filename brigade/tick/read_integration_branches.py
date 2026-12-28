@@ -7,8 +7,8 @@ from pathlib import Path
 
 from brigade.corpus.read_entities import Entity
 from brigade.errors import BrigadeError, PullRequestCompareFailed
-from brigade.git.check_ancestor import check_ancestor
 from brigade.git.find_remote_branch import RemoteBranch, find_remote_branch
+from brigade.git.holds_every_commit import CommitsSearch, holds_every_commit
 from brigade.git.list_worktrees import list_worktrees
 from brigade.git.read_branch_head import read_branch_head
 from brigade.ledger.branch_base_gone import BranchBaseGone
@@ -28,7 +28,6 @@ from brigade.waves.summarize_waves import ENDING_EVENTS
 PATH_FIELD = "PATH"
 MAIN_FIELD = "MAIN"
 MERGED_PULL_REQUEST = "merged"
-DESCENDING = 0
 NO_WAVE = None
 NO_MILESTONE = None
 
@@ -129,8 +128,10 @@ class _BranchReading:
     repository: Path
 
 
-def _is_within(branch_reading: _BranchReading, head: str, ref: str) -> bool:
-    return check_ancestor(branch_reading.run_process, branch_reading.repository, head, ref).exit_code == DESCENDING
+def _is_held_by(branch_reading: _BranchReading, head: str, refs: tuple[str, ...]) -> bool:
+    return holds_every_commit(
+        branch_reading.run_process, CommitsSearch(repository=branch_reading.repository, head=head, refs=refs)
+    )
 
 
 def _locate_base(branch_reading: _BranchReading, recorded: _RecordedBranch) -> str:
@@ -142,7 +143,8 @@ def _locate_base(branch_reading: _BranchReading, recorded: _RecordedBranch) -> s
 def _has_reached_forge(
     branch_reading: _BranchReading, recorded: _RecordedBranch, head: str, merged: PullRequestFacts | None
 ) -> bool:
-    if merged is not None and _is_within(branch_reading, head, merged.head):
+    merged_heads = () if merged is None else (merged.head,)
+    if merged_heads and _is_held_by(branch_reading, head, merged_heads):
         return True
     base = locate_forge_branch(
         branch_reading.run_process,
@@ -150,7 +152,7 @@ def _has_reached_forge(
         _locate_base(branch_reading, recorded),
         functools.partial(branch_reading.reading.read_environment, branch_reading.project),
     )
-    return _is_within(branch_reading, head, base)
+    return _is_held_by(branch_reading, head, (*merged_heads, base))
 
 
 def _is_locked(branch_reading: _BranchReading, worktree: Path) -> bool:

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from brigade.collecting.read_local_branches import LocalBranches
 from brigade.corpus.prepare_project_tree import prepare_project_tree
 from brigade.corpus.read_entities import Entity, read_entities
 from brigade.corpus.read_entity import read_entity
@@ -15,8 +16,10 @@ from brigade.git.check_ancestor import check_ancestor
 from brigade.git.describe_merge_command import describe_merge_command
 from brigade.git.has_uncommitted_changes import has_uncommitted_changes
 from brigade.git.resolve_commit import resolve_commit
+from brigade.inbox.fingerprint_undated_branch import UNDATED_BRANCH_KIND
 from brigade.ledger.branch_kept import BranchKept
 from brigade.ledger.format_instant import format_instant
+from brigade.ledger.inbox_recorded import InboxRecorded
 from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.milestone_branch_cut import MilestoneBranchCut
 from brigade.ledger.milestone_closed import MilestoneClosed
@@ -78,6 +81,7 @@ from brigade.tick.read_integration_branches import (
 )
 from brigade.tick.read_leftovers import LeftoverFacts, LeftoverReading, read_leftovers
 from brigade.tick.read_relaunch_facts import is_rebase_done, is_stopped_by_login
+from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
 from brigade.tick.study_facts import StudyFacts
 from brigade.waves.count_repair_rounds import count_repair_rounds
 from brigade.waves.describe_milestone_merge import describe_milestone_merge
@@ -410,8 +414,9 @@ class Snapshot:
     rate_limits: tuple[RateLimit, ...] = ()
     milestones: tuple[MilestoneFacts, ...] = ()
     integration_branches: tuple[IntegrationBranchFacts, ...] = ()
-    leftovers: tuple[LeftoverFacts, ...] = ()
+    leftovers: tuple[LeftoverFacts | UnproposedBranchFacts, ...] = ()
     kept_branches: frozenset[BranchKept] = frozenset()
+    signalled_undated_branches: frozenset[str] = frozenset()
     fallback: FallbackFacts | None = None
 
     def to_document(self) -> dict:
@@ -494,7 +499,7 @@ def _list_preflight_failures(preflighted: TaskPreflighted) -> tuple[PreflightFai
 class ForgeReaders:
     read_pull_request: Callable[[str, str], PullRequestFacts | None]
     read_environment: Callable[[Entity, str], dict]
-    read_stale_branches: Callable[[Entity], list[dict]]
+    read_local_branches: Callable[[Entity], LocalBranches]
     silenced_projects: frozenset[str] = frozenset()
 
 
@@ -1279,7 +1284,9 @@ def _read_integration_branches(
     )
 
 
-def _read_leftovers(runtime: Runtime, reading: WaveReading, projects: frozenset[str]) -> tuple[LeftoverFacts, ...]:
+def _read_leftovers(
+    runtime: Runtime, reading: WaveReading, projects: frozenset[str]
+) -> tuple[LeftoverFacts | UnproposedBranchFacts, ...]:
     return read_leftovers(
         runtime.run_process,
         LeftoverReading(
@@ -1291,13 +1298,30 @@ def _read_leftovers(runtime: Runtime, reading: WaveReading, projects: frozenset[
             ),
             state_root=runtime.paths.state_root,
             is_alive=is_recorded_process_alive,
-            read_stale_branches=reading.forge.read_stale_branches,
+            read_local_branches=reading.forge.read_local_branches,
+            read_environment=reading.forge.read_environment,
+            now=runtime.now,
         ),
     )
 
 
 def _read_kept_branches(reading: WaveReading) -> frozenset[BranchKept]:
     return frozenset(event for event in reading.events if isinstance(event, BranchKept))
+
+
+def _read_signalled_undated_branches(reading: WaveReading) -> frozenset[str]:
+    return frozenset(
+        event.fingerprint
+        for event in reading.events
+        if isinstance(event, InboxRecorded) and event.kind == UNDATED_BRANCH_KIND
+    )
+
+
+def _read_named_branches(reading: WaveReading) -> dict[str, frozenset]:
+    return {
+        "kept_branches": _read_kept_branches(reading),
+        "signalled_undated_branches": _read_signalled_undated_branches(reading),
+    }
 
 
 def _read_recipe_refusal(facts: OrderFacts, find_refusal: Callable[[], str | None]) -> str | None:
@@ -1360,6 +1384,6 @@ def build_snapshot(
         milestones=_read_milestones(runtime, reading, projects_read),
         integration_branches=_read_integration_branches(runtime, configuration, reading, projects_read),
         leftovers=_read_leftovers(runtime, reading, projects_read),
-        kept_branches=_read_kept_branches(reading),
+        **_read_named_branches(reading),
         fallback=_read_fallback_facts(configuration),
     )

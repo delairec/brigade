@@ -16,6 +16,7 @@ from unittest.mock import ANY
 from brigade.collectors import pr_threads
 from brigade.commands.tick import COMMAND
 from brigade.errors import BrigadeError, CommandFailed, StandingDown, UsageError
+from brigade.inbox.dismiss_signal import dismiss_signal
 from brigade.inbox.read_inbox import Signal, read_inbox
 from brigade.ledger.inbox_recorded import InboxRecorded
 from brigade.ledger.ledger_entry import LedgerEntry
@@ -601,6 +602,8 @@ MACHINE_OUTPUTS = {
     ("git", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"): "",
     ("git", "branch", "--quiet", "-D"): "",
     ("git", "merge-base"): "",
+    ("git", "rev-list"): "",
+    ("git", "cherry"): "",
     ("git", "fetch"): "",
     ("git", "ls-remote"): "",
     ("git", "diff"): "",
@@ -7447,7 +7450,8 @@ CLOSE_OF_M4 = {
     "pr": 90,
 }
 DELETION_OF_THE_MILESTONE_BRANCH = ("git", "branch", "--quiet", "-D", "integration/tides")
-MILESTONE_BRANCH_WITHIN_MAIN = ("git", "merge-base", "--is-ancestor", WAVE_HEAD, "main")
+MILESTONE_BRANCH_OUTSIDE_MAIN = ("git", "rev-list", WAVE_HEAD, "--not", "main")
+MILESTONE_BRANCH_FOUND_IN_MAIN = ("git", "cherry", "main", WAVE_HEAD)
 
 
 CUT_OF_M5 = {**CUT_OF_M4, "milestone": "M5", "branch": "integration/reefs"}
@@ -7508,9 +7512,20 @@ class TickRemovingTheBranchOfAClosedMilestoneTest(unittest.TestCase):
             [("git", "worktree", "remove", "--force", str(self.worktree)), DELETION_OF_THE_MILESTONE_BRANCH],
         )
 
+    def test_should_remove_the_branch_whose_commits_a_rebase_rewrote_before_they_reached_the_main_branch(self):
+        # Arrange
+        self.machine.answers[MILESTONE_BRANCH_OUTSIDE_MAIN] = ProcessAnswer(stdout=f"{WAVE_HEAD}\n")
+        self.machine.answers[MILESTONE_BRANCH_FOUND_IN_MAIN] = ProcessAnswer(stdout=f"- {WAVE_HEAD}\n")
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), self.runtime)
+
+        # Assert
+        self.assertIn(DELETION_OF_THE_MILESTONE_BRANCH, self.machine.argvs)
+
     def test_should_name_on_stderr_the_branch_of_the_closed_milestone_it_keeps_with_its_reason(self):
         # Arrange
-        self.machine.answers[MILESTONE_BRANCH_WITHIN_MAIN] = ProcessAnswer(exit_code=1)
+        self.machine.answers[MILESTONE_BRANCH_OUTSIDE_MAIN] = ProcessAnswer(stdout=f"{WAVE_HEAD}\n")
         errors = io.StringIO()
 
         # Act
@@ -7527,7 +7542,7 @@ class TickRemovingTheBranchOfAClosedMilestoneTest(unittest.TestCase):
     def test_should_name_the_branch_it_keeps_once_in_a_tick_of_several_rounds(self):
         # Arrange
         write_ledger(self.root, [CUT_OF_M4, CLOSE_OF_M4, CUT_OF_M5, CLOSE_OF_M5])
-        self.machine.answers[MILESTONE_BRANCH_WITHIN_MAIN] = ProcessAnswer(exit_code=1)
+        self.machine.answers[MILESTONE_BRANCH_OUTSIDE_MAIN] = ProcessAnswer(stdout=f"{WAVE_HEAD}\n")
         self.machine.answers[HEAD_OF_THE_REEFS_BRANCH] = ProcessAnswer(stdout=f"{REEFS_HEAD}\n")
         self.machine.answers[("git", "branch", "--quiet", "-D", "integration/reefs")] = ProcessAnswer()
         errors = io.StringIO()
@@ -7541,7 +7556,7 @@ class TickRemovingTheBranchOfAClosedMilestoneTest(unittest.TestCase):
 
     def test_should_name_the_branch_it_keeps_once_across_ticks(self):
         # Arrange
-        self.machine.answers[MILESTONE_BRANCH_WITHIN_MAIN] = ProcessAnswer(exit_code=1)
+        self.machine.answers[MILESTONE_BRANCH_OUTSIDE_MAIN] = ProcessAnswer(stdout=f"{WAVE_HEAD}\n")
         errors = io.StringIO()
 
         # Act
@@ -7554,7 +7569,7 @@ class TickRemovingTheBranchOfAClosedMilestoneTest(unittest.TestCase):
 
     def test_should_remove_nothing_of_the_branch_it_keeps(self):
         # Arrange
-        self.machine.answers[MILESTONE_BRANCH_WITHIN_MAIN] = ProcessAnswer(exit_code=1)
+        self.machine.answers[MILESTONE_BRANCH_OUTSIDE_MAIN] = ProcessAnswer(stdout=f"{WAVE_HEAD}\n")
 
         # Act
         with contextlib.redirect_stderr(io.StringIO()):
@@ -7565,7 +7580,7 @@ class TickRemovingTheBranchOfAClosedMilestoneTest(unittest.TestCase):
 
     def test_should_name_the_branch_it_keeps_with_its_reason_on_a_dry_run(self):
         # Arrange
-        self.machine.answers[MILESTONE_BRANCH_WITHIN_MAIN] = ProcessAnswer(exit_code=1)
+        self.machine.answers[MILESTONE_BRANCH_OUTSIDE_MAIN] = ProcessAnswer(stdout=f"{WAVE_HEAD}\n")
 
         # Act
         document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), self.runtime)
@@ -7583,6 +7598,218 @@ class TickRemovingTheBranchOfAClosedMilestoneTest(unittest.TestCase):
                 }
             ],
         )
+
+
+AGENT_HEAD = "d1d1d1d"
+LOCAL_BRANCHES = ("git", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads")
+BRANCHES_WITHIN = ("git", "for-each-ref", "--merged")
+REFLOG = ("git", "reflog", "show")
+DELETION_OF_THE_AGENT_BRANCH = ("git", "branch", "--quiet", "-D", "worktree-agent-d1")
+MOVED_IN_SEPTEMBER = "worktree-agent-d1@{2026-09-01T09:00:00+00:00}\n"
+SIGNAL_OF_THE_AGENT_BRANCH = Signal(
+    id="6a16ffc7a2928dff63dfb7095c5b50fb6476e47cdc2e3d60d145b2858c14dacc",
+    fingerprint="undated_branch:tidepool:worktree-agent-d1:d1d1d1d",
+    kind="undated_branch",
+    project="tidepool",
+    count=1,
+    age_s=0,
+    status="new",
+    evidence={
+        "project": "tidepool",
+        "branch": "worktree-agent-d1",
+        "head": "d1d1d1d",
+        "reason": "git no longer holds the date of its last move, so brigade cannot tell that it has not moved for"
+        " seven days",
+    },
+)
+PULL_REQUEST_OF_THE_AGENT_BRANCH = {
+    "number": 7,
+    "head": "worktree-agent-d1",
+    "state": "merged",
+    "head_sha": "c0ffee9",
+    "base": "main",
+}
+STALE_AGENT_BRANCH_FACTS = {
+    ("git", "rev-parse", "--verify", "--quiet", "refs/heads/worktree-agent-d1"): ProcessAnswer(
+        stdout=f"{AGENT_HEAD}\n"
+    ),
+    ("git", "rev-parse", "--verify", "--quiet", "--end-of-options", "c0ffee9^{commit}"): ProcessAnswer(
+        stdout="c0ffee9\n"
+    ),
+    ("git", "rev-list", AGENT_HEAD): ProcessAnswer(stdout=f"{AGENT_HEAD}\n"),
+}
+
+
+class AgentBranchDeletingRunnerDouble(ScriptedProcessRunner):
+    def run(self, request):
+        record = super().run(request)
+        if request.argv == DELETION_OF_THE_AGENT_BRANCH:
+            self.answers[LOCAL_BRANCHES] = ProcessAnswer(stdout="main\n")
+        return record
+
+
+class TickOfABranchAnAgentLeftTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write_operational_corpus(self.root)
+        (self.root / "config" / "config.toml").write_text(CLIENT_AND_DOCUMENT_CONFIGURATION, encoding="utf-8")
+        (self.root / "cache" / "refs" / "tidepool" / WAVE_HEAD).mkdir(parents=True)
+
+    def create_runtime(self, forge: str, reflog: str, pull_requests: tuple[dict, ...] = ()) -> Runtime:
+        corpus = {
+            "STUDY": PAUSED_BUILT_IN_STUDIES,
+            "PROJECT": {
+                "tidepool": (("PATH", str(self.root / "tidepool")), ("MAIN", "main"), ("FORGE", forge)),
+            },
+            "TASK": {},
+        }
+        self.machine = AgentBranchDeletingRunnerDouble(
+            {
+                **MACHINE_ANSWERS,
+                ("awawa", "status", "MILESTONE"): NO_ACTIVE_MILESTONE,
+                LOCAL_BRANCHES: ProcessAnswer(stdout="main\nworktree-agent-d1\n"),
+                BRANCHES_WITHIN: ProcessAnswer(stdout=f"{MAIN_HEAD} main\n{AGENT_HEAD} worktree-agent-d1\n"),
+                REFLOG: ProcessAnswer(stdout=reflog),
+            },
+            fallback=create_corpus_double(corpus),
+        )
+        forge_double = create_forge(NO_PULL_REQUEST, NO_DETAILS_ASKED)
+        forge_double.list_pull_requests = lambda request, runtime: {
+            "schema_version": 1,
+            "pull_requests": list(pull_requests),
+        }
+        return create_test_runtime(
+            create_test_paths(self.root),
+            run_process=self.machine.run,
+            resolve_plugin=create_plugin_resolution(TURN_COUNTING_PROBE, forge_double),
+        )
+
+    def test_should_remove_it_when_it_heads_no_pull_request_on_a_forge_or_off_it(self):
+        for forge, main in [("github", "origin/main"), ("none", "main")]:
+            with self.subTest(forge=forge):
+                # Arrange
+                runtime = self.create_runtime(forge, MOVED_IN_SEPTEMBER)
+
+                # Act
+                COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+                # Assert
+                self.assertIn(DELETION_OF_THE_AGENT_BRANCH, self.machine.argvs)
+                self.assertEqual(
+                    select_argvs_opening_on(self.machine.argvs, BRANCHES_WITHIN)[0][: len(BRANCHES_WITHIN) + 1],
+                    (*BRANCHES_WITHIN, main),
+                )
+
+    def test_should_print_it_among_the_leftovers_and_its_removal_among_the_decisions_of_a_dry_run(self):
+        # Arrange
+        runtime = self.create_runtime("none", MOVED_IN_SEPTEMBER)
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), runtime)
+
+        # Assert
+        self.assertEqual(
+            document["snapshot"]["leftovers"],
+            [
+                {
+                    "project": "tidepool",
+                    "branch": "worktree-agent-d1",
+                    "head": "d1d1d1d",
+                    "last_move": "2026-09-01T09:00:00Z",
+                }
+            ],
+        )
+        self.assertEqual(
+            document["decisions"],
+            [{"action": "RemoveLeftover", "project": "tidepool", "branch": "worktree-agent-d1", "worktree": None}],
+        )
+
+    def test_should_print_its_signal_among_the_decisions_of_a_dry_run_when_its_last_move_cannot_be_dated(self):
+        # Arrange
+        runtime = self.create_runtime("none", "")
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), runtime)
+
+        # Assert
+        self.assertEqual(
+            document["decisions"],
+            [
+                {
+                    "action": "SignalUndatedBranch",
+                    "project": "tidepool",
+                    "branch": "worktree-agent-d1",
+                    "head": "d1d1d1d",
+                }
+            ],
+        )
+
+    def test_should_signal_it_once_across_ticks_when_its_last_move_cannot_be_dated(self):
+        # Arrange
+        runtime = self.create_runtime("none", "")
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+        COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+        # Assert
+        self.assertEqual(
+            read_inbox(runtime.paths.state_root, FIXED_NOW),
+            (SIGNAL_OF_THE_AGENT_BRANCH,),
+        )
+        self.assertNotIn(DELETION_OF_THE_AGENT_BRANCH, self.machine.argvs)
+
+    def test_should_leave_its_signal_dismissed_at_the_tick_that_follows_the_dismissal(self):
+        # Arrange
+        runtime = self.create_runtime("none", "")
+        COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+        [signal] = read_inbox(runtime.paths.state_root, FIXED_NOW)
+        dismiss_signal(runtime.paths, FIXED_NOW, signal)
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+        # Assert
+        [after_the_tick] = read_inbox(runtime.paths.state_root, FIXED_NOW)
+        self.assertEqual(after_the_tick.status, "dismissed")
+
+    def test_should_remove_it_once_stale_when_its_pull_request_holds_its_commits_rewritten(self):
+        # Arrange
+        runtime = self.create_runtime("github", "", (PULL_REQUEST_OF_THE_AGENT_BRANCH,))
+        self.machine.answers.update(STALE_AGENT_BRANCH_FACTS)
+        self.machine.answers[("git", "cherry", "c0ffee9", AGENT_HEAD)] = ProcessAnswer(stdout=f"- {AGENT_HEAD}\n")
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+        # Assert
+        self.assertIn(DELETION_OF_THE_AGENT_BRANCH, self.machine.argvs)
+        self.assertEqual(read_inbox(runtime.paths.state_root, FIXED_NOW), ())
+
+    def test_should_keep_it_stale_and_name_it_once_when_it_holds_a_commit_or_a_merge_commit_of_its_own(self):
+        for case, found in [("a commit", f"+ {AGENT_HEAD}\n"), ("a merge commit", "")]:
+            with self.subTest(case=case):
+                # Arrange
+                write_ledger(self.root, [])
+                runtime = self.create_runtime("github", "", (PULL_REQUEST_OF_THE_AGENT_BRANCH,))
+                self.machine.answers.update(STALE_AGENT_BRANCH_FACTS)
+                self.machine.answers[("git", "cherry")] = ProcessAnswer(stdout=found)
+                errors = io.StringIO()
+
+                # Act
+                with contextlib.redirect_stderr(errors):
+                    COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+                    COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+                # Assert
+                self.assertEqual(
+                    errors.getvalue().count(
+                        "brigade tick: the branch worktree-agent-d1 of tidepool kept at d1d1d1d:"
+                        " a commit outside the merged pull request\n"
+                    ),
+                    1,
+                )
+                self.assertNotIn(DELETION_OF_THE_AGENT_BRANCH, self.machine.argvs)
 
 
 MILESTONE_PULL_REQUEST_OPEN = {**INTEGRATION_PULL_REQUEST_OPEN_INTO_MAIN, "number": 77}
