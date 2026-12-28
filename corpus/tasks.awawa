@@ -24962,7 +24962,8 @@ TASK B343
 	TITLE "The tick removes a merged local branch whose commits a rebase rewrote, found by their"
 		+ "patch-id, and a local branch heading no pull request once the main branch contains it,"
 		+ "no worktree holds it and it has not moved for seven days"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 504
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
