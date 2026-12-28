@@ -513,7 +513,7 @@ class BrigadeServeOfAWaveTest(WaveTickTestCase):
         self.assertEqual(status, 200, body)
         self.assertIn(
             '<div class="callout tone-you"><p>wave shop_w1 parked: forge_account;'
-            " it waits for brigade wave resume shop_w1</p></div>",
+            " it resumes by itself once the forge account answers, or by brigade wave resume shop_w1</p></div>",
             body,
         )
 
@@ -558,7 +558,8 @@ class BrigadeServeHomeTest(BrigadeServeTestCase):
         self.assertIn(
             '<section class="block"><div class="block-head"><h2>Needs you</h2><p>What stays stopped until you act, most blocking first.</p></div><ul class="needs-you-list">'
             '<li class="needs-you tone-you"><span class="mark">II</span>'
-            "<div><h3>Wave shop_w1 is halted</h3><p>parked on forge_account</p></div>",
+            "<div><h3>Wave shop_w1 is halted</h3><p>parked since 2026-11-18 10:00Z: the forge account does not answer:"
+            " the next tick asks it again; it resumes by itself once the account answers</p></div>",
             body,
         )
 

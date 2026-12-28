@@ -64,6 +64,7 @@ Every command of brigade, what it does in one line, and the page that documents 
 | `brigade note <text>` | record a note in the inbox | [Inbox](Inbox.md) |
 | `brigade inbox list\|show\|dismiss` | list, show and dismiss the signals of the inbox and show its study answers | [Inbox](Inbox.md) |
 | `brigade inbox ratify` | ratify a pattern by its action | [Inbox](Inbox.md) |
+| `brigade notice dismiss <notice>` | dismiss the notice of the waves a tick resumed by itself, which Home and `brigade status` show | [Tick and scheduler](Tick-and-scheduler.md) |
 | `brigade report list\|show` | print one row per report, of a milestone, of a task or of a wave, and per order result, or one of them rendered from its entity | — |
 | `brigade ledger [budgets\|compare]` | read the event ledger: an overview, a task or a project | [Ledger](Ledger.md) |
 | `brigade process list\|show` | list the subprocesses brigade started and show those of one run, tick or command | [Trails](Trails.md) |

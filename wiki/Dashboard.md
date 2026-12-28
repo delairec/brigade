@@ -72,10 +72,14 @@ Its seven views:
   reported and whether it reached main, and when the tick last ran; then four tiles: the open waves and how many are halted, the live runs, what waits for
   the user with the age of the oldest, and the quota tokens of the window, with thousands separators, with the waves
   it blocks. **Needs you** lists what waits for the user, one row each with a mark, a title, why, and one action, a
-  link to the view to act in or the command to copy: a halted wave with its reason, the proposed patterns of the
+  link to the view to act in or the command to copy: a halted wave with its reason, one parked on the forge account
+  saying which login does not answer, since when, why, and that it resumes by itself or, for a refused token, the
+  command to run once the login is repaired, the proposed patterns of the
   inbox as one row with their count, the scans holding new signals as one row, a pull request of a milestone waiting
   for the user's merge and a parked order, or says nothing needs the user; the stall signals whose task merged since
-  close the list as one faint row. **At work** is a table of the open waves, each with its project, its state as a
+  close the list as one faint row. **Resumed by itself**, shown only while it holds a notice, names the waves a tick
+  resumed once the forge account answered, with how long each was parked; the waves one tick resumed stand in one
+  notice, which its button Dismiss takes off Home and `brigade status` for good. **At work** is a table of the open waves, each with its project, its state as a
   pill, a strip of its tasks by state with how many merged, its live run, and why nothing runs: each queued or parked
   task the next tick does not launch with its cause, read from the `tasks_not_launched` of
   `brigade tick --dry-run --json`; **Last 24 hours** counts the waves
@@ -223,6 +227,7 @@ no project holds one, or no registry exists, it starts none. Stopping `brigade s
 | `/api/inbox/ratify/<pattern>?kind=<kind>` | `brigade inbox ratify <pattern> --kind=<kind>`, the kind optional |
 | `/api/inbox/dismiss/<id>`             | `brigade inbox dismiss <id>`, a signal or a pattern |
 | `/api/inbox/dismiss-all/<pattern>`    | `brigade inbox dismiss --with-repeats <pattern>` |
+| `/api/notices/<notice>/dismiss`       | `brigade notice dismiss <notice>`  |
 | `/api/projects/<project>/pause`       | `brigade project pause <project>`  |
 | `/api/projects/<project>/resume`      | `brigade project resume <project>` |
 | `/api/waves/<id>/resume`              | `brigade wave resume <id>`         |

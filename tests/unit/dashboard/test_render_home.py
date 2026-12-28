@@ -28,6 +28,7 @@ STATUS = {
         {"name": "elm", "paused": True, "forge": "none", "remote": None, "corpus": False},
     ],
     "waves": [ELM_W1],
+    "self_resumed_waves": [],
     "live_runs": [],
     "awaiting_merge": [],
     "inbox": {"new_signals": 0, "scans": [], "stalls": []},
@@ -81,6 +82,20 @@ def create_home(status_change: dict) -> HomeDocuments:
         inbox=EMPTY_INBOX,
         dry_run=NO_TASK_WAITING,
     )
+
+
+def create_wave_parked_on_the_account(finding: str) -> dict:
+    return {
+        **OAK_W2_BLOCKED,
+        "last_event": "wave.parked",
+        "halt": {
+            "reason": "forge_account",
+            "resume_at": None,
+            "since": "2026-10-19T08:20:00Z",
+            "age_s": 2400,
+            "unanswered_logins": [{"login": "octo-cli", "finding": finding}],
+        },
+    }
 
 
 class RenderHomeSentenceTest(unittest.TestCase):
@@ -415,6 +430,39 @@ class RenderHomeNeedsYouTest(unittest.TestCase):
         # Assert
         self.assertIn("<p>parked on a question</p>", fragment)
 
+    def test_should_say_why_a_wave_is_parked_on_the_forge_account_and_that_it_resumes_by_itself(self):
+        # Arrange
+        rows = [
+            ("token_not_given", "the keyring of this machine did not give the token of the login octo-cli"),
+            ("forge_out_of_reach", "the forge could not be reached to check the login octo-cli"),
+        ]
+        for finding, cause in rows:
+            with self.subTest(finding):
+                # Act
+                fragment = render_home(create_home({"waves": [create_wave_parked_on_the_account(finding)]}))
+
+                # Assert
+                self.assertIn(
+                    '<li class="needs-you tone-you"><span class="mark">II</span>'
+                    "<div><h3>Wave oak_w2 is halted</h3><p>parked since 2026-10-19 08:20Z:"
+                    f" the forge account does not answer: {cause}; it resumes by itself once the account answers</p></div>"
+                    '<div class="act"><a class="btn btn-primary" href="#waves/oak_w2">Open wave oak_w2</a></div></li>',
+                    fragment,
+                )
+
+    def test_should_give_the_command_that_resumes_a_wave_whose_forge_token_is_refused(self):
+        # Act
+        fragment = render_home(create_home({"waves": [create_wave_parked_on_the_account("token_refused")]}))
+
+        # Assert
+        self.assertIn(
+            "<div><h3>Wave oak_w2 is halted</h3><p>parked since 2026-10-19 08:20Z: the forge account does not answer:"
+            " the token of the login octo-cli is refused by the forge; repair the login octo-cli,"
+            " then run brigade wave resume oak_w2</p></div>"
+            '<div class="act"><code class="cmd">brigade wave resume oak_w2</code></div></li>',
+            fragment,
+        )
+
     def test_should_say_nothing_needs_the_user(self):
         # Act
         fragment = render_home(HOME)
@@ -581,6 +629,34 @@ class RenderHomeAtWorkTest(unittest.TestCase):
             '<li><a href="#ledger">3 failed tick actions</a></li></ul></section>',
             fragment,
         )
+
+    def test_should_hold_one_notice_per_tick_that_resumed_waves_right_after_what_needs_the_user(self):
+        # Arrange
+        oak_w2 = {
+            "notice": "20261019T082000Z",
+            "wave": "oak_w2",
+            "project": "oak",
+            "resumed_at": "2026-10-19T08:20:00Z",
+            "parked_s": 7800,
+        }
+        elm_w1 = {**oak_w2, "wave": "elm_w1", "project": "elm"}
+        oak_w3 = {**oak_w2, "notice": "20261019T084000Z", "wave": "oak_w3", "resumed_at": "2026-10-19T08:40:00Z"}
+
+        # Act
+        fragment = render_home(create_home({"self_resumed_waves": [oak_w2, elm_w1, oak_w3]}))
+
+        # Assert
+        section = fragment.partition("<h2>Resumed by itself</h2>")[2].partition("<h2>At work</h2>")[0]
+        self.assertEqual(section.count("<li "), 2)
+        self.assertEqual(section.count('data-post="/api/notices/20261019T082000Z/dismiss"'), 1)
+        self.assertEqual(section.count('data-post="/api/notices/20261019T084000Z/dismiss"'), 1)
+
+    def test_should_hold_no_section_of_resumed_waves_without_a_notice(self):
+        # Act
+        fragment = render_home(HOME)
+
+        # Assert
+        self.assertNotIn("Resumed by itself", fragment)
 
     def test_should_lay_the_projects_in_a_table_with_their_state_their_open_waves_and_their_button(self):
         # Act

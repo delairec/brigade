@@ -11,6 +11,7 @@ CONFIGURATION_FILE = "config.toml"
 LOCK_DIRECTORY = "locks"
 SETUP_DIRECTORY = "setups"
 HEARTBEAT_FILE = "tick.json"
+FORGE_ACCOUNT_FILE = "forge-account.json"
 SCHEMA_FILE = "_schema.awawa"
 RUN_DIRECTORY_VARIABLE = "BRIGADE_RUN_DIR"
 HOME_VARIABLE = "HOME"
@@ -45,6 +46,10 @@ class Paths:
     @property
     def heartbeat_file(self) -> Path:
         return self.state_root / HEARTBEAT_FILE
+
+    @property
+    def forge_account_file(self) -> Path:
+        return self.state_root / FORGE_ACCOUNT_FILE
 
     @property
     def schema_file(self) -> Path:

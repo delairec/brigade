@@ -3,7 +3,7 @@ of another page is unknown.
 
 Each word has one row and one sense. The kind of a row says what the word is: a `command` of `brigade --help`, an
 `argument`, an `entity` or a `field` of the registry's schema, or a `concept`. The milestone and the task of a row name
-the task of the corpus that delivers the word in that sense. `tests/guards/test_glossary.py` holds the table to the
+the task of the corpus that delivers the word in that sense, `-` standing for a task of no milestone. `tests/guards/test_glossary.py` holds the table to the
 code and the corpus: every command group and subcommand, every entity and every field of the schema has its row, and a
 row names a word the code or the corpus carries.
 
@@ -96,6 +96,7 @@ row names a word the code or the corpus carries.
 | `brigade ledger budgets` | command | p50 and p90 turns per procedure over its last runs, and the turn cap of each role | [Ledger](Ledger.md) | M0 | B05 |
 | `brigade ledger compare` | command | two ranges of days against each other, or one range against reference figures | [Ledger](Ledger.md) | M0 | B05 |
 | `brigade note` | command | record a note in the inbox | [Inbox](Inbox.md) | M2 | B22 |
+| `brigade notice dismiss` | command | dismiss the notice of the waves a tick resumed by itself | [Tick and scheduler](Tick-and-scheduler.md) | - | B342 |
 | `brigade order answer` | command | validate the answer of the judge step of a run of an order against the schema it names and record it | [Recipes](Recipes.md) | M8 | B51 |
 | `brigade order cancel` | command | cancel an order, archived and never due again | [Recipes](Recipes.md) | M8 | B51 |
 | `brigade order context` | command | print the documents of a run of an order and the schema of the answer its judge step writes | [Recipes](Recipes.md) | M8 | B51 |

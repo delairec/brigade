@@ -20,3 +20,15 @@ class WaveResumedTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(document, {"wave": "tidepool_w16", "reason": "forge_account"})
+
+    def test_should_say_that_the_tick_resumed_the_wave_by_itself(self):
+        # Arrange
+        event = WaveResumed(wave="tidepool_w16", reason="forge_account", by_tick=True)
+
+        # Act
+        document = event.to_document()
+        read = WaveResumed.from_document(document)
+
+        # Assert
+        self.assertEqual(document, {"wave": "tidepool_w16", "reason": "forge_account", "by_tick": True})
+        self.assertEqual(read, WaveResumed(wave="tidepool_w16", reason="forge_account", by_tick=True))

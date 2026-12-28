@@ -231,7 +231,10 @@ class WaveShowOfTheLedgerTest(unittest.TestCase):
             (
                 "parked",
                 [WAVE_STARTED, WAVE_PARKED],
-                "wave tidepool_w16 parked: forge_account; it waits for brigade wave resume tidepool_w16",
+                (
+                    "wave tidepool_w16 parked: forge_account; it resumes by itself once the forge account answers,"
+                    " or by brigade wave resume tidepool_w16"
+                ),
             ),
         ]:
             with self.subTest(case=case):

@@ -192,7 +192,7 @@ class DescribeAccountTest(unittest.TestCase):
         account = describe_account(UNBOUND_REQUEST, runtime)
 
         # Assert
-        self.assertEqual(account, {"schema_version": 1, "login": "Clauche-bot"})
+        self.assertEqual(account, {"schema_version": 1, "login": "Clauche-bot", "refused": False})
 
     def test_should_name_no_account_when_none_is_active(self):
         # Arrange
@@ -203,7 +203,28 @@ class DescribeAccountTest(unittest.TestCase):
         account = describe_account(UNBOUND_REQUEST, runtime)
 
         # Assert
-        self.assertEqual(account, {"schema_version": 1, "login": None})
+        self.assertEqual(account, {"schema_version": 1, "login": None, "refused": False})
+
+    def test_should_tell_a_token_the_forge_refuses_from_a_forge_out_of_reach(self):
+        # Arrange
+        rows = [
+            ("HTTP 401: Bad credentials (https://api.github.com/graphql)", True),
+            ("HTTP 403: Maximum number of login attempts exceeded. (https://api.github.com/graphql)", True),
+            ("HTTP 403: You have exceeded a secondary rate limit. (https://api.github.com/graphql)", False),
+            ("HTTP 502: Bad Gateway (https://api.github.com/graphql)", False),
+            ('Post \\"https://api.github.com/graphql\\": dial tcp: connect: connection refused', False),
+        ]
+        for error, refused in rows:
+            with self.subTest(error):
+                gh = create_gh(
+                    f'{{"hosts": {{"github.com": [{{"state": "error", "error": "{error}", "active": true, "login": ""}}]}}}}'
+                )
+
+                # Act
+                account = describe_account(UNBOUND_REQUEST, create_test_runtime(run_process=gh))
+
+                # Assert
+                self.assertEqual(account, {"schema_version": 1, "login": None, "refused": refused})
 
     def test_should_run_gh_with_the_environment_the_request_carries(self):
         # Arrange
@@ -622,7 +643,7 @@ class DescribeAccountOfAnUnreadableHostsDocumentTest(unittest.TestCase):
         account = describe_account(UNBOUND_REQUEST, runtime)
 
         # Assert
-        self.assertEqual(account, {"schema_version": 1, "login": None})
+        self.assertEqual(account, {"schema_version": 1, "login": None, "refused": False})
 
 
 class OpenIssueTest(unittest.TestCase):

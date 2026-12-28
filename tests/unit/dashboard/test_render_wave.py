@@ -763,6 +763,7 @@ class RenderWaveWaitsTest(unittest.TestCase):
 
         # Assert
         self.assertIn(
-            '<div class="callout tone-you"><p>wave w4 parked: forge_account; it waits for brigade wave resume w4</p></div>',
+            '<div class="callout tone-you"><p>wave w4 parked: forge_account; it resumes by itself once the'
+            " forge account answers, or by brigade wave resume w4</p></div>",
             fragment,
         )

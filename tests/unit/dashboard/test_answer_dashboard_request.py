@@ -431,7 +431,7 @@ INBOX_HOLDING_A_NOTE_AND_A_PATTERN = (
 )
 
 HOME = (
-    '{"schema_version": 1, "projects": [{"name": "oak", "paused": false, "forge": "none", "remote": null, "corpus": false}], "waves": [], "live_runs": [],'
+    '{"schema_version": 1, "projects": [{"name": "oak", "paused": false, "forge": "none", "remote": null, "corpus": false}], "waves": [], "self_resumed_waves": [], "live_runs": [],'
     ' "awaiting_merge": [], "inbox": {"new_signals": 0, "scans": [], "stalls": []},'
     ' "quota": {"window_hours": 5, "usage": {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 0,'
     ' "cache_read_input_tokens": 0}, "runs_without_usage": 0, "blocked_waves": []}, "last_tick": null, "studies": [], "orders": [],'
@@ -501,6 +501,7 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
             ("/api/projects/oak/pause", ("project", "pause", "--json", "oak")),
             ("/api/projects/oak/resume", ("project", "resume", "--json", "oak")),
             ("/api/waves/w4/resume", ("wave", "resume", "--json", "w4")),
+            ("/api/notices/20261019T082000Z/dismiss", ("notice", "dismiss", "--json", "20261019T082000Z")),
             ("/api/waves/w4/tasks/B28/requeue", ("wave", "requeue", "--json", "w4", "B28")),
         ]
         for target, arguments in rows:
@@ -534,6 +535,21 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(response.status, 404)
+
+    def test_should_answer_not_found_for_a_notice_dismissed_since_the_page_was_shown(self):
+        # Arrange
+        runner = ScriptedProcessRunner(
+            {
+                (PYTHON, ENTRY_POINT, "notice", "dismiss"): ProcessAnswer(exit_code=1, stderr="no notice is shown\n"),
+                (PYTHON, ENTRY_POINT, "status", "--json"): ProcessAnswer(stdout=HOME),
+            }
+        )
+
+        # Act
+        response = answer_post("/api/notices/20261019T082000Z/dismiss", create_test_runtime(run_process=runner.run))
+
+        # Assert
+        self.assertEqual(response.status, 404)
 
     def test_should_answer_a_server_error_for_a_pattern_or_a_signal_the_inbox_lists(self):
         # Arrange
@@ -571,6 +587,9 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
             "/views/inbox/dismiss/FlakyTests",
             "inbox/dismiss/FlakyTests",
             "waves/w4/resume",
+            "/api/notices/20261019T082000Z/resume",
+            "/api/runs/20261019T082000Z/dismiss",
+            "/api/notices/20261019T082000Z/dismiss/oak",
         ]
         runtime = create_test_runtime()
         for target in rows:
@@ -1255,6 +1274,34 @@ class AnswerDashboardRequestOfAViewOfOneProjectTest(unittest.TestCase):
         # Assert
         self.assertNotIn(b"elm", response.body)
         self.assertIn(b"blocking oak_w2", response.body)
+
+    def test_should_leave_out_of_home_the_waves_of_the_others_that_resumed_by_themselves(self):
+        # Arrange
+        home = json.loads(HOME)
+        home["self_resumed_waves"] = [
+            {
+                "notice": "20261019T082000Z",
+                "wave": "oak_w2",
+                "project": "oak",
+                "resumed_at": "2026-10-19T08:20:00Z",
+                "parked_s": 7800,
+            },
+            {
+                "notice": "20261019T082000Z",
+                "wave": "elm_w1",
+                "project": "elm",
+                "resumed_at": "2026-10-19T08:20:00Z",
+                "parked_s": 7800,
+            },
+        ]
+        runner = create_home_runner(json.dumps(home))
+
+        # Act
+        response = answer_get("/views/status?project=oak", create_test_runtime(run_process=runner.run))
+
+        # Assert
+        self.assertIn(b"oak_w2", response.body)
+        self.assertNotIn(b"elm_w1", response.body)
 
     def test_should_leave_out_of_home_the_tasks_waiting_in_the_waves_of_the_others(self):
         # Arrange

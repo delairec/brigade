@@ -24,3 +24,21 @@ class ReadTaskMilestonesTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(milestones, {"B7": "M1", "B257": "M8"})
+
+    def test_should_read_a_dash_for_a_task_that_names_no_milestone(self):
+        # Arrange
+        tasks = (
+            "TASK B342\n"
+            '\tTITLE "a fix of the tick"\n'
+            '\tSPEC "it names no milestone"\n'
+            "\n"
+            "TASK B257\n"
+            '\tTITLE "the glossary"\n'
+            "\tMILESTONE @MILESTONE.M8\n"
+        )
+
+        # Act
+        milestones = read_task_milestones(tasks)
+
+        # Assert
+        self.assertEqual(milestones, {"B342": "-", "B257": "M8"})

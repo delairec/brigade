@@ -228,7 +228,8 @@ class BrigadeWaveOperatorPathTest(WaveTickTestCase):
         # Assert
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn(
-            "wave shop_w2 parked: forge_account; it waits for brigade wave resume shop_w2",
+            "wave shop_w2 parked: forge_account; it resumes by itself once the forge account answers,"
+            " or by brigade wave resume shop_w2",
             completed.stdout.splitlines(),
         )
 

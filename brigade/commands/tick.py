@@ -22,6 +22,7 @@ from brigade.commands._read_forge_environment import FORGE_KIND, ForgeSlot, read
 from brigade.commands._remember_forge_logins import remember_forge_logins
 from brigade.commands._repair_red_head import repair_red_head
 from brigade.commands._resolve_order import resolve_order
+from brigade.commands._silence_forge_logins import silence_forge_logins
 from brigade.commands.run_start import run
 from brigade.corpus.prepare_project_tree import prepare_project_tree
 from brigade.corpus.read_entities import Entity
@@ -46,9 +47,7 @@ from brigade.ledger.task_reported import TaskReported
 from brigade.ledger.task_state import TaskState
 from brigade.ledger.task_verdict import TaskVerdict
 from brigade.ledger.tick_action_failed import TickActionFailed
-from brigade.ledger.wave_blocked import WaveBlocked
 from brigade.ledger.wave_closed import WaveClosed
-from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
 from brigade.orders.convert_order import Order
 from brigade.orders.detach_order_run import detach_order_run
@@ -135,7 +134,7 @@ from brigade.tick.actions import (
     StopOrderRun,
 )
 from brigade.tick.apply_actions import apply_actions
-from brigade.tick.build_snapshot import CLIENT_LOGIN_REASON, ForgeReaders, Snapshot, build_snapshot
+from brigade.tick.build_snapshot import ForgeReaders, Snapshot, build_snapshot
 from brigade.tick.decide import decide
 from brigade.tick.describe_holding_head import describe_holding_head
 from brigade.tick.find_holding_head import find_holding_head
@@ -143,6 +142,7 @@ from brigade.tick.find_wave_start_hold import find_wave_start_hold
 from brigade.tick.head_proof import HoldingHead
 from brigade.tick.heartbeat import Heartbeat
 from brigade.tick.ledger_reading_keeper import LedgerReadingKeeper
+from brigade.tick.pause_wave import pause_wave
 from brigade.tick.plan_connectors import plan_connectors
 from brigade.tick.plan_launches import plan_launches
 from brigade.tick.prepare_task_worktree import prepare_task_worktree
@@ -157,6 +157,7 @@ from brigade.tick.remove_integration_branch import remove_integration_branch
 from brigade.tick.remove_leftover import remove_leftover
 from brigade.tick.remove_task_worktree import remove_task_worktree
 from brigade.tick.run_cycles import Cycles, CyclesOutcome, run_cycles
+from brigade.tick.settle_forge_account import ForgeAccountDemand, SettledForgeAccount, settle_forge_account
 from brigade.tick.tick_forge import TickForge
 from brigade.tick.write_build_brief import write_build_brief
 from brigade.tick.write_rebuild_brief import write_rebuild_brief
@@ -168,13 +169,16 @@ from brigade.verify.record_verdict import REVIEW_SLOT
 from brigade.waves.compose_milestone_title import MilestoneTitleDemand, compose_milestone_title
 from brigade.waves.cut_milestone_branch import MilestoneBranchDemand, cut_milestone_branch
 from brigade.waves.describe_wave_halt import describe_wave_halt
+from brigade.waves.list_unanswered_logins import list_unanswered_logins
 from brigade.waves.locate_branch_worktree import locate_branch_worktree
 from brigade.waves.locate_forge_branch import locate_forge_branch
 from brigade.waves.locate_project_main import locate_project_main
 from brigade.waves.pull_request_titles import PullRequestTitles
+from brigade.waves.read_forge_account_record import read_forge_account_record
 from brigade.waves.rebase_milestone_branches import MilestoneBranchesRebase, rebase_milestone_branches
 from brigade.waves.start_preflighted_wave import PreflightedWaveStart, start_preflighted_wave
 from brigade.waves.start_project_wave import WaveStart, start_project_wave
+from brigade.waves.unanswered_login import UnansweredLogin
 
 DOCUMENT_SCHEMA_VERSION = 1
 BUILD_PROCEDURE = "build-task"
@@ -210,6 +214,7 @@ REVIEW_THREADS_COLLECTOR = "pr-threads"
 BEGINNING = date(1970, 1, 1)
 NO_PARAMETERS = {}
 NO_REFRESH = False
+NO_PROJECT_SILENCED = frozenset()
 
 
 def _locate_heartbeat(runtime: Runtime):
@@ -803,21 +808,6 @@ def _park_task(runtime: Runtime, action: ParkTask) -> None:
     )
 
 
-def _halt_wave(action: PauseWave) -> WaveParked | WaveBlocked:
-    if action.resume_at is None:
-        return WaveParked(wave=action.wave, reason=action.reason)
-    return WaveBlocked(wave=action.wave, reason=action.reason, resume_at=action.resume_at)
-
-
-def _pause_wave(runtime: Runtime, action: PauseWave) -> None:
-    append_event(runtime.paths, runtime.now, _halt_wave(action))
-    if action.reason == CLIENT_LOGIN_REASON:
-        sys.stderr.write(
-            f"brigade tick: the wave {action.wave} parked: the login of its AI client is lost;"
-            f" sign in to the client again, then run brigade wave resume {action.wave}\n"
-        )
-
-
 def _collect_check_runs(runtime: Runtime, configuration: Configuration, action: CollectCheckRuns) -> None:
     project = find_project(read_projects(runtime), action.project)
     path = Path(read_project_field(project, PATH_FIELD))
@@ -902,7 +892,7 @@ def _list_executors(runtime: Runtime, configuration: Configuration) -> dict:
         OpenMergeWorktree: lambda action: _open_merge_worktree(runtime, action),
         **_list_task_run_executors(runtime, configuration),
         **_list_recipe_executors(runtime),
-        PauseWave: lambda action: _pause_wave(runtime, action),
+        PauseWave: lambda action: pause_wave(runtime, action),
         ResumeWave: lambda action: append_event(
             runtime.paths, runtime.now, WaveResumed(wave=action.wave, reason=action.reason)
         ),
@@ -966,11 +956,61 @@ def _read_stale_branches_of(runtime: Runtime, configuration: Configuration) -> C
     return read
 
 
-def _read_the_forge(runtime: Runtime, configuration: Configuration) -> ForgeReaders:
+@dataclasses.dataclass(frozen=True)
+class _AnsweringForge:
+    runtime: Runtime
+    silenced_projects: frozenset[str]
+
+
+def _read_the_forge(answering: _AnsweringForge, configuration: Configuration) -> ForgeReaders:
+    runtime = answering.runtime
     return ForgeReaders(
         read_pull_request=_follow_pull_requests(runtime, configuration),
         read_environment=_read_environment_of_project(runtime, configuration),
         read_stale_branches=_read_stale_branches_of(runtime, configuration),
+        silenced_projects=answering.silenced_projects,
+    )
+
+
+def _resolve_the_forges(runtime: Runtime) -> dict[str, object]:
+    names = {read_project_forge(project) for project in read_projects(runtime) if is_on_a_forge(project)}
+    return {name: runtime.resolve_plugin(FORGE_KIND, name) for name in sorted(names)}
+
+
+def _settle_the_forge_account(runtime: Runtime, configuration: Configuration) -> SettledForgeAccount:
+    if not runtime.paths.schema_file.exists():
+        return SettledForgeAccount()
+    return settle_forge_account(
+        runtime,
+        ForgeAccountDemand(
+            logins=tuple(dict.fromkeys(configuration.forge_accounts.values())),
+            resolve_forges=lambda: _resolve_the_forges(runtime),
+        ),
+    )
+
+
+def _list_silenced_projects(
+    runtime: Runtime, configuration: Configuration, unanswered: tuple[UnansweredLogin, ...]
+) -> frozenset[str]:
+    if configuration.forge_accounts.get(CLI_KEY) not in {login.login for login in unanswered}:
+        return NO_PROJECT_SILENCED
+    return frozenset(project.name for project in filter(is_on_a_forge, read_projects(runtime)))
+
+
+def _leave_out_the_unanswered_logins(
+    runtime: Runtime, configuration: Configuration, unanswered: tuple[UnansweredLogin, ...]
+) -> _AnsweringForge:
+    logins = frozenset(login.login for login in unanswered)
+    return _AnsweringForge(
+        runtime=dataclasses.replace(runtime, resolve_plugin=silence_forge_logins(runtime.resolve_plugin, logins)),
+        silenced_projects=_list_silenced_projects(runtime, configuration, unanswered),
+    )
+
+
+def _list_logins_left_unanswered(runtime: Runtime) -> tuple[UnansweredLogin, ...]:
+    return list_unanswered_logins(
+        runtime.read_ledger(runtime.paths.state_root).entries,
+        read_forge_account_record(runtime.paths.forge_account_file),
     )
 
 
@@ -979,10 +1019,13 @@ def _find_order_recipe_refusal(runtime: Runtime, order: Order) -> str | None:
     return find_recipe_refusal(resolved.recipe, equip_recipe_resolvers(resolved.project, runtime))
 
 
-def _plan_registered_connectors(runtime: Runtime) -> tuple:
+def _plan_registered_connectors(answering: _AnsweringForge) -> tuple:
+    runtime = answering.runtime
     if not runtime.paths.schema_file.exists():
         return ()
-    return plan_connectors(read_projects(runtime))
+    return plan_connectors(
+        tuple(project for project in read_projects(runtime) if project.name not in answering.silenced_projects)
+    )
 
 
 def _record_failure(runtime: Runtime, event: TickActionFailed) -> None:
@@ -1010,15 +1053,22 @@ def _name_the_merge_commands(named: set[str], actions: tuple) -> tuple:
     return tuple(action for action in actions if action not in commands)
 
 
-def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuration) -> CyclesOutcome:
-    forge = _read_the_forge(runtime, configuration)
-    merge_commands: set[str] = set()
-    stalls: list[SignalStall] = []
-    apply = functools.partial(
+def _bind_the_executors(runtime: Runtime, configuration: Configuration) -> Callable:
+    return functools.partial(
         apply_actions,
         executors=_list_executors(runtime, configuration),
         record_failure=lambda event: _record_failure(runtime, event),
     )
+
+
+def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuration) -> CyclesOutcome:
+    settled = _settle_the_forge_account(runtime, configuration)
+    answering = _leave_out_the_unanswered_logins(runtime, configuration, settled.unanswered)
+    runtime = answering.runtime
+    forge = _read_the_forge(answering, configuration)
+    merge_commands: set[str] = set()
+    stalls: list[SignalStall] = []
+    apply = _bind_the_executors(runtime, configuration)
     outcome = run_cycles(
         Cycles(
             build_snapshot=lambda: _name_the_blocked_milestone_rebases(
@@ -1033,9 +1083,9 @@ def _apply_the_actions_of_the_tick(runtime: Runtime, configuration: Configuratio
         )
     )
     signals = apply(tuple(stalls))
-    connectors = apply(_plan_registered_connectors(runtime))
+    connectors = apply(_plan_registered_connectors(answering))
     return CyclesOutcome(
-        actions_applied=outcome.actions_applied + signals.applied + connectors.applied,
+        actions_applied=settled.recorded + outcome.actions_applied + signals.applied + connectors.applied,
         actions_failed=outcome.actions_failed + len(signals.failed) + len(connectors.failed),
         merge_commands=tuple(sorted(merge_commands)),
     )
@@ -1134,8 +1184,10 @@ def _list_waves_not_started(snapshot: Snapshot) -> list[dict]:
 
 def _plan_dry(runtime: Runtime) -> dict:
     configuration = read_configuration(runtime, CONFIGURATION_OPTIONAL)
+    answering = _leave_out_the_unanswered_logins(runtime, configuration, _list_logins_left_unanswered(runtime))
+    runtime = answering.runtime
     snapshot = build_snapshot(
-        runtime, configuration, _read_the_forge(runtime, configuration), _find_order_recipe_refusal
+        runtime, configuration, _read_the_forge(answering, configuration), _find_order_recipe_refusal
     )
     list_check_runs_of = functools.cache(lambda forge_name: list_branch_check_runs(runtime, configuration, forge_name))
     actions = decide(snapshot)
@@ -1145,7 +1197,7 @@ def _plan_dry(runtime: Runtime) -> dict:
         "snapshot": snapshot.to_document(),
         "decisions": [
             _describe_decided_action(runtime, list_check_runs_of, action)
-            for action in (*actions, *_plan_registered_connectors(runtime))
+            for action in (*actions, *_plan_registered_connectors(answering))
         ],
         "tasks_not_launched": [
             held.to_document() for held in plan_launches(snapshot, read_planned_halts(snapshot, actions)).held

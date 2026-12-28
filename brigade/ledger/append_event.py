@@ -15,6 +15,7 @@ from brigade.ledger.milestone_pr_opened import MilestonePrOpened
 from brigade.ledger.milestone_rebase_launched import MilestoneRebaseLaunched
 from brigade.ledger.milestone_rebased import MilestoneRebased
 from brigade.ledger.milestone_reported import MilestoneReported
+from brigade.ledger.notice_dismissed import NoticeDismissed
 from brigade.ledger.order_done import OrderDone
 from brigade.ledger.order_parked import OrderParked
 from brigade.ledger.order_started import OrderStarted
@@ -82,6 +83,7 @@ AppendedEvent = (
     | TickActionFailed
     | InboxRecorded
     | InboxDismissed
+    | NoticeDismissed
     | BudgetApplied
     | BranchKept
     | BranchBaseGone
