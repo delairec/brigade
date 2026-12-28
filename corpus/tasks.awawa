@@ -22519,7 +22519,8 @@ TASK B293
 	TITLE "The tick sleeps after three ticks with nothing left, or twelve awaiting the user alone:"
 		+ "a light watch every five minutes, a command that changes something, brigade scheduler"
 		+ "wake or a button of the dashboard wakes it, one full tick a day"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 508
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
