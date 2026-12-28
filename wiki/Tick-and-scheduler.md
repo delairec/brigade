@@ -79,10 +79,11 @@ A tick that has nothing to do stops running in full. At its end, each tick is on
 | awaiting the user alone | something is left, nothing keeps it awake, and every open wave and every open pull request of a milestone waits for an act of the user or an instant the watch holds | 12 ticks in a row, each with nothing left or awaiting the user alone |
 | kept awake | brigade or a machine still has something to do | never: both counts start again |
 
-An act of the user is the merge of a pull request ready for them, or the merge command of a project of `FORGE none`
-under `AUTO_MERGE none`; `brigade wave resume` on a wave parked for any reason but the forge account;
-`brigade wave requeue` on a parked task; the answer to an open question that holds a queued task. A wave blocked on
-the quota waits for its `resume_at`, which the watch holds.
+An act of the user is the merge of a pull request ready for them; the merge command of a project of `FORGE none` under
+`AUTO_MERGE none`; `brigade wave resume` on a wave parked for any reason but the forge account; `brigade wave requeue`
+on a parked task; the answer to an open question that holds a queued task. A wave blocked on the quota waits for its
+`resume_at`, which the watch holds. A check of the pull request of a milestone that concluded neutral or skipped does
+not hold its merge back: only one that failed, timed out or failed to start does.
 
 What keeps the tick awake is a live run; a run to launch, one the slots hold included; a pending check on a head it
 follows; a merge, a rebase, a branch to cut or a report of its own to do; an action that failed; a wave parked on the

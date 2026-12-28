@@ -28,7 +28,7 @@ def _describe_failure(action: object, error: BrigadeError) -> TickActionFailed:
 
 def apply_actions(
     actions: tuple,
-    executors: Mapping[type, Callable[[object], HoldingHead | None]],
+    executors: Mapping[type, Callable[[object], object]],
     record_failure: Callable[[TickActionFailed], None],
 ) -> AppliedActions:
     failed = []
@@ -38,11 +38,11 @@ def apply_actions(
         if execute is None:
             raise BrigadeError(f"the tick has no executor for the action {type(action).__name__}")
         try:
-            held_by = execute(action)
+            answer = execute(action)
         except BrigadeError as error:
             record_failure(_describe_failure(action, error))
             failed.append(action)
         else:
-            if held_by is not None:
-                held.append(HeldAction(action=action, held_by=held_by))
+            if isinstance(answer, HoldingHead):
+                held.append(HeldAction(action=action, held_by=answer))
     return AppliedActions(applied=len(actions) - len(failed), failed=tuple(failed), held=tuple(held))

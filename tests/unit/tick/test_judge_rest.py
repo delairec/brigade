@@ -51,6 +51,13 @@ READY_TASK = TaskFacts(
     verdict=RecordedVerdict(head=HEAD, verdict="pass"),
     reported=True,
 )
+PASSED_BESIDE_A_NEUTRAL_CHECK = dataclasses.replace(
+    PASSED,
+    checks=(
+        CheckConclusion(name="tests", conclusion="success"),
+        CheckConclusion(name="code-scanning", conclusion="neutral"),
+    ),
+)
 QUEUED_TASK = TaskFacts(name="S4", branch="feature/S4-task", after=("S3",))
 MERGE_OF_7 = Awaited(act="the merge of pull request 7 of shop", project="shop", pull_request=7)
 LAUNCH_S3 = LaunchTask(
@@ -176,10 +183,15 @@ class JudgeRestAwaitingTheUserAloneTest(unittest.TestCase):
         blocked = dataclasses.replace(
             MILESTONE, behind_main=True, blocked_rebase=BlockedRun(run="r1", question="Which side wins?")
         )
+        beside_a_neutral_check = dataclasses.replace(MILESTONE, pull_request=PASSED_BESIDE_A_NEUTRAL_CHECK)
         question = "an answer on the rebase of integration/tides: Which side wins?"
-        rows = [(MILESTONE, (MERGE_OF_7,)), (blocked, (Awaited(act=question, project="shop"),))]
-        for milestone, awaits in rows:
-            with self.subTest(awaits=awaits):
+        rows = [
+            ("its checks passed", MILESTONE, (MERGE_OF_7,)),
+            ("a check concluded neutral", beside_a_neutral_check, (MERGE_OF_7,)),
+            ("a rebase blocked on a question", blocked, (Awaited(act=question, project="shop"),)),
+        ]
+        for name, milestone, awaits in rows:
+            with self.subTest(name):
                 # Act
                 rest = judge_rest(create_reading(milestones=(milestone,)))
 

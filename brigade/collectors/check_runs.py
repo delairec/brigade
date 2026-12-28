@@ -13,12 +13,12 @@ from brigade.registry.require_project_at import require_project_at
 from brigade.runtime import Runtime
 from brigade.system.ask_check_runs import CheckRunsQuery, ask_check_runs
 from brigade.system.ask_job_steps import JobStepsQuery, ask_job_steps
+from brigade.system.is_conclusion_failing import is_conclusion_failing
 from brigade.system.parse_configuration import CLI_KEY
 from brigade.system.read_account_environment import ForgeAccount, read_account_environment
 
 NAME = "check-runs"
 MAIN_FIELD = "MAIN"
-FAILING_CONCLUSIONS = ("failure", "timed_out", "startup_failure")
 FAILED_STEP = "failure"
 FRESH_AT_EACH_CALL = False
 
@@ -56,7 +56,7 @@ def _list_failing_check_runs(reading: _ForgeReading, branch: str, runtime: Runti
     return [
         _describe_failing_check_run(check_run, reading, runtime)
         for check_run in check_runs
-        if check_run["conclusion"] in FAILING_CONCLUSIONS
+        if is_conclusion_failing(check_run["conclusion"])
     ]
 
 

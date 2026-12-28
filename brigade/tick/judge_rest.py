@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from brigade.ledger.format_instant import format_instant
 from brigade.orders.is_order_due import is_order_due
+from brigade.system.is_conclusion_failing import is_conclusion_failing
 from brigade.system.pull_request_facts import PullRequestFacts
-from brigade.tick.are_checks_passed import are_checks_passed
 from brigade.tick.build_snapshot import MilestoneFacts, ProjectFacts, Snapshot, TaskFacts, WaveFacts
 from brigade.tick.describe_holding_head import describe_holding_head
 from brigade.tick.find_launch_hold import SLOTS_HOLD_PREFIX
@@ -156,6 +156,10 @@ def _list_wave_acts(wave: WaveFacts, waiting: _Waiting) -> tuple[Awaited | None,
     return (_describe_resume(wave), *(merge for merge in merges if merge is not None))
 
 
+def _is_any_check_failing(pull_request: PullRequestFacts) -> bool:
+    return any(is_conclusion_failing(check.conclusion) for check in pull_request.checks)
+
+
 def _find_milestone_act(milestone: MilestoneFacts, waiting: _Waiting) -> Awaited | None:
     hold = waiting.holds.get((milestone.project, milestone.milestone))
     if hold is not None:
@@ -166,8 +170,7 @@ def _find_milestone_act(milestone: MilestoneFacts, waiting: _Waiting) -> Awaited
             act=f"an answer on the rebase of {milestone.branch}: {question}",
             project=milestone.project,
         )
-    project = waiting.projects[milestone.project]
-    if milestone.behind_main or not are_checks_passed(milestone.pull_request, project, waiting.snapshot.now):
+    if milestone.behind_main or _is_any_check_failing(milestone.pull_request):
         return AT_WORK
     return _await_merge(milestone.project, milestone.pull_request)
 

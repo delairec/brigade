@@ -87,6 +87,18 @@ class ApplyActionsHeldByAHeadTest(unittest.TestCase):
             applied, AppliedActions(applied=1, failed=(), held=(HeldAction(action=launch, held_by=red_main),))
         )
 
+    def test_should_hold_no_action_whose_executor_answers_the_event_it_recorded(self):
+        # Arrange
+        resume = LaunchRunDouble(project="shop", wave="shop_w1", task="S3")
+        recorded_event = {"type": "wave.resumed", "wave": "shop_w1"}
+        failures = []
+
+        # Act
+        applied = apply_actions((resume,), {LaunchRunDouble: lambda action: recorded_event}, failures.append)
+
+        # Assert
+        self.assertEqual(applied, AppliedActions(applied=1, failed=(), held=()))
+
 
 class ApplyActionsWithAFailingActionTest(unittest.TestCase):
     def test_should_apply_the_actions_that_follow_a_failed_one(self):
