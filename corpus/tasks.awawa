@@ -22523,6 +22523,8 @@ TASK B293
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
+	CORRECTS 21
+	CORRECTS 206
 	DESC "one of the fixes that come before @MILESTONE.M20, as"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
 		+ "rules: it names no milestone; delivers"
@@ -22922,6 +22924,9 @@ TASK B293
 		REF @TASK.B308
 	SOURCE "ratified by the user on 2026-12-28, in the pull request that refines it: « oui ok », to"
 		+ "the question whether B293 goes to todo there"
+	SOURCE "the delivery of this task, on what it corrects: pull request #21 brought the timer"
+		+ "whose every firing runs a full tick, and #206 the connectors every tick plans for each"
+		+ "project on a forge, whether they find a fact or not"
 
 TASK B294
 	TITLE "A project naming no PLAN_REVIEW has the plan of its requests merged by the user: ask is"
