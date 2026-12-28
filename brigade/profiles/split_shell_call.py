@@ -5,10 +5,8 @@ from dataclasses import dataclass, field
 
 from brigade.profiles.shell_call import ShellCall, ShellCommand
 
-OPERATORS = ";&|()<>\n"
-BLANKS = " \t\r"
+TOKEN = re.compile(r"""(?P<operator>[;&|()<>\n]+)|\#[^\n]*|(?:'[^']*'|"(?:\\.|[^"\\])*"|\\.|[^ \t\r;&|()<>\n])+""")
 HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)(\w+)\1")
-COMMENT_LINE = re.compile(r"^\s*#.*$", re.MULTILINE)
 COMMENT = "#"
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
 VARIABLE = re.compile(r"\$\{?(\w+)\}?")
@@ -19,6 +17,12 @@ KEEPERS = ("tee", "cat")
 TEE = "tee"
 NO_FILE = "/dev/null"
 AND = "&&"
+
+
+@dataclass(frozen=True)
+class _Token:
+    text: str
+    is_operator: bool
 
 
 @dataclass
@@ -49,22 +53,20 @@ def _drop_heredoc_bodies(text: str) -> str:
     return "\n".join(kept)
 
 
-def _list_tokens(text: str) -> list[str]:
-    readable = COMMENT_LINE.sub("", _drop_heredoc_bodies(text.replace("\\\n", " ")))
-    lexer = shlex.shlex(readable, posix=True, punctuation_chars=OPERATORS)
-    lexer.whitespace = BLANKS
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    return list(lexer)
+def _read_token(match: re.Match[str]) -> _Token:
+    if match["operator"]:
+        return _Token(match[0], is_operator=True)
+    return _Token(shlex.split(match[0])[0], is_operator=False)
 
 
-def _is_operator(token: str) -> bool:
-    return token != "" and all(character in OPERATORS for character in token)
+def _list_tokens(text: str) -> list[_Token]:
+    readable = _drop_heredoc_bodies(text.replace("\\\n", " "))
+    return [_read_token(match) for match in TOKEN.finditer(readable) if not match[0].startswith(COMMENT)]
 
 
-def _redirect(stage: _Stage, operator: str, tokens: Iterator[str]) -> None:
+def _redirect(stage: _Stage, operator: str, tokens: Iterator[_Token]) -> None:
     descriptor = stage.words.pop() if stage.words and stage.words[-1].isdigit() else None
-    target = next(tokens, NO_FILE)
+    target = next((token.text for token in tokens), NO_FILE)
     if ">" in operator and descriptor is None and target != NO_FILE and not target.isdigit():
         stage.written_to = target
 
@@ -78,20 +80,16 @@ def _join(reading: _Reading, operator: str) -> None:
         reading.pipelines.append([_Stage()])
 
 
-def _read_pipelines(tokens: list[str]) -> _Reading:
+def _read_pipelines(tokens: list[_Token]) -> _Reading:
     reading = _Reading()
     remaining = iter(tokens)
-    in_comment = False
     for token in remaining:
-        in_comment = (in_comment or token == COMMENT) and "\n" not in token
-        if in_comment:
-            continue
-        if not _is_operator(token):
-            reading.stage.words.append(token)
-        elif "<" in token or ">" in token:
-            _redirect(reading.stage, token, remaining)
+        if not token.is_operator:
+            reading.stage.words.append(token.text)
+        elif "<" in token.text or ">" in token.text:
+            _redirect(reading.stage, token.text, remaining)
         else:
-            _join(reading, token)
+            _join(reading, token.text)
     return reading
 
 

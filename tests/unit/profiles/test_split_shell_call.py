@@ -47,6 +47,13 @@ class SplitShellCallTest(unittest.TestCase):
             ("while ! a; do b; done", (ShellCommand(("a",)), ShellCommand(("b",)))),
             ("until a; do b; done", (ShellCommand(("a",)), ShellCommand(("b",)))),
             ("{ time a; }", (ShellCommand(("a",)),)),
+            ("grep '|' file", (ShellCommand(("grep", "|", "file")),)),
+            ("cut -d ';' -f1 file; pwd", (ShellCommand(("cut", "-d", ";", "-f1", "file")), ShellCommand(("pwd",)))),
+            ("find . -exec rm {} \\; -print", (ShellCommand(("find", ".", "-exec", "rm", "{}", ";", "-print")),)),
+            ('grep ">" file', (ShellCommand(("grep", ">", "file")),)),
+            (r'grep "a\"; b" file', (ShellCommand(("grep", 'a"; b', "file")),)),
+            ("grep '#' file", (ShellCommand(("grep", "#", "file")),)),
+            ("git status # don't stop\ngit diff", (ShellCommand(("git", "status")), ShellCommand(("git", "diff")))),
         ]:
             with self.subTest(text=text):
                 # Act
@@ -96,6 +103,8 @@ class SplitShellCallTest(unittest.TestCase):
             ("make | tail -5", ShellCommand(words=("make",), filtered=True)),
             ("make | tee log", ShellCommand(words=("make",), written_to="log")),
             ("make | cat", ShellCommand(words=("make",))),
+            ("make > 'the log'", ShellCommand(words=("make",), written_to="the log")),
+            ("make >", ShellCommand(words=("make",))),
         ]:
             with self.subTest(text=text):
                 # Act
