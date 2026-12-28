@@ -46,9 +46,14 @@ CUT_OF_ANOTHER_PROJECT = LedgerEntry(
 )
 TIDES_HEAD = ("git", "rev-parse", "--verify", "--quiet", "refs/heads/integration/tides")
 W3_HEAD = ("git", "rev-parse", "--verify", "--quiet", "refs/heads/integration/shop_w3")
-TIDES_IN_ITS_PULL_REQUEST = ("git", "merge-base", "--is-ancestor", "5ff69cd", "48537f8")
-TIDES_IN_MAIN = ("git", "merge-base", "--is-ancestor", "5ff69cd", "main")
-W3_IN_ITS_MILESTONE_BRANCH = ("git", "merge-base", "--is-ancestor", "9c1e2d3", "integration/currents")
+TIDES_OUTSIDE_ITS_PULL_REQUEST = ("git", "rev-list", "5ff69cd", "--not", "48537f8")
+TIDES_OUTSIDE_ITS_PULL_REQUEST_AND_MAIN = ("git", "rev-list", "5ff69cd", "--not", "48537f8", "main")
+TIDES_OUTSIDE_MAIN = ("git", "rev-list", "5ff69cd", "--not", "main")
+TIDES_FOUND_IN_ITS_PULL_REQUEST = ("git", "cherry", "48537f8", "5ff69cd")
+TIDES_FOUND_IN_MAIN = ("git", "cherry", "main", "5ff69cd")
+W3_OUTSIDE_ITS_MILESTONE_BRANCH = ("git", "rev-list", "9c1e2d3", "--not", "integration/currents")
+W3_FOUND_IN_ITS_MILESTONE_BRANCH = ("git", "cherry", "integration/currents", "9c1e2d3")
+BOTH_COMMITS_OF_TIDES = ProcessAnswer(stdout="5ff69cd\n5ff69cc\n")
 WORKTREE_LISTING = ("git", "worktree", "list", "--porcelain", "-z")
 
 
@@ -141,7 +146,7 @@ class ReadMilestoneBranchesTest(ReadIntegrationBranchesTestCase):
     def test_should_read_an_active_milestone_branch_whose_pull_request_is_open_as_heading_no_merged_one(self):
         # Arrange
         git = RecordingProcessRunner(
-            {TIDES_HEAD: ProcessAnswer(stdout="5ff69cd\n"), TIDES_IN_MAIN: ProcessAnswer(exit_code=1)}
+            {TIDES_HEAD: ProcessAnswer(stdout="5ff69cd\n"), TIDES_OUTSIDE_MAIN: ProcessAnswer(stdout="5ff69cd\n")}
         )
         reading = self.create_reading(
             (CUT_OF_M4,), {(str(self.repository), "integration/tides"): create_pull_request("open")}
@@ -195,15 +200,46 @@ class ReadMilestoneBranchesTest(ReadIntegrationBranchesTestCase):
 
 
 class ReadTheForgeReachOfABranchTest(ReadIntegrationBranchesTestCase):
-    def test_should_tell_whether_the_local_head_is_within_the_merged_pull_request(self):
-        for exit_code, reached_forge in [(0, True), (1, False)]:
-            with self.subTest(exit_code=exit_code):
+    def test_should_tell_whether_every_commit_of_a_milestone_branch_reached_the_forge(self):
+        for case, answers, reached_forge in [
+            ("within its merged pull request", {TIDES_OUTSIDE_ITS_PULL_REQUEST_AND_MAIN: BOTH_COMMITS_OF_TIDES}, True),
+            ("within the main branch", {TIDES_OUTSIDE_ITS_PULL_REQUEST: BOTH_COMMITS_OF_TIDES}, True),
+            (
+                "rewritten by a rebase before its pull request merged",
+                {
+                    TIDES_OUTSIDE_ITS_PULL_REQUEST: BOTH_COMMITS_OF_TIDES,
+                    TIDES_FOUND_IN_ITS_PULL_REQUEST: ProcessAnswer(stdout="- 5ff69cc\n- 5ff69cd\n"),
+                    TIDES_OUTSIDE_ITS_PULL_REQUEST_AND_MAIN: BOTH_COMMITS_OF_TIDES,
+                },
+                True,
+            ),
+            (
+                "one commit found in its pull request, the other in the main branch",
+                {
+                    TIDES_OUTSIDE_ITS_PULL_REQUEST: BOTH_COMMITS_OF_TIDES,
+                    TIDES_FOUND_IN_ITS_PULL_REQUEST: ProcessAnswer(stdout="- 5ff69cc\n+ 5ff69cd\n"),
+                    TIDES_OUTSIDE_ITS_PULL_REQUEST_AND_MAIN: BOTH_COMMITS_OF_TIDES,
+                    TIDES_FOUND_IN_MAIN: ProcessAnswer(stdout="+ 5ff69cc\n- 5ff69cd\n"),
+                },
+                True,
+            ),
+            (
+                "a commit of its own",
+                {
+                    TIDES_OUTSIDE_ITS_PULL_REQUEST: BOTH_COMMITS_OF_TIDES,
+                    TIDES_FOUND_IN_ITS_PULL_REQUEST: ProcessAnswer(stdout="- 5ff69cc\n+ 5ff69cd\n"),
+                    TIDES_OUTSIDE_ITS_PULL_REQUEST_AND_MAIN: BOTH_COMMITS_OF_TIDES,
+                    TIDES_FOUND_IN_MAIN: ProcessAnswer(stdout="- 5ff69cc\n+ 5ff69cd\n"),
+                },
+                False,
+            ),
+        ]:
+            with self.subTest(case=case):
                 # Arrange
                 git = RecordingProcessRunner(
                     {
                         TIDES_HEAD: ProcessAnswer(stdout="5ff69cd\n"),
-                        TIDES_IN_ITS_PULL_REQUEST: ProcessAnswer(exit_code=exit_code),
-                        TIDES_IN_MAIN: ProcessAnswer(exit_code=1),
+                        **answers,
                     }
                 )
                 reading = self.create_reading(
@@ -217,21 +253,22 @@ class ReadTheForgeReachOfABranchTest(ReadIntegrationBranchesTestCase):
                 # Assert
                 self.assertEqual(branches[0].reached_forge, reached_forge)
 
-    def test_should_tell_whether_the_local_head_of_a_milestone_branch_is_within_the_main_branch(self):
-        for exit_code, reached_forge in [(0, True), (1, False)]:
-            with self.subTest(exit_code=exit_code):
+    def test_should_tell_whether_every_commit_of_an_ended_wave_branch_reached_the_branch_of_its_milestone(self):
+        for case, found, reached_forge in [
+            ("rewritten by a rebase", "- 9c1e2d2\n- 9c1e2d3\n", True),
+            ("a commit of its own", "- 9c1e2d2\n+ 9c1e2d3\n", False),
+            ("a merge commit of its own", "- 9c1e2d2\n", False),
+        ]:
+            with self.subTest(case=case):
                 # Arrange
                 git = RecordingProcessRunner(
                     {
-                        TIDES_HEAD: ProcessAnswer(stdout="5ff69cd\n"),
-                        TIDES_IN_ITS_PULL_REQUEST: ProcessAnswer(exit_code=1),
-                        TIDES_IN_MAIN: ProcessAnswer(exit_code=exit_code),
+                        W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"),
+                        W3_OUTSIDE_ITS_MILESTONE_BRANCH: ProcessAnswer(stdout="9c1e2d3\n9c1e2d2\n"),
+                        W3_FOUND_IN_ITS_MILESTONE_BRANCH: ProcessAnswer(stdout=found),
                     }
                 )
-                reading = self.create_reading(
-                    (CUT_OF_M4, CLOSE_OF_M4),
-                    {(str(self.repository), "integration/tides"): create_pull_request("merged")},
-                )
+                reading = self.create_reading((START_OF_W3, CLOSE_OF_W3), {})
 
                 # Act
                 branches = read_integration_branches(git, reading)
@@ -244,7 +281,7 @@ class ReadTheForgeReachOfABranchTest(ReadIntegrationBranchesTestCase):
         git = RecordingProcessRunner(
             {
                 W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"),
-                W3_IN_ITS_MILESTONE_BRANCH: ProcessAnswer(),
+                W3_OUTSIDE_MAIN: ProcessAnswer(stdout="9c1e2d3\n"),
             }
         )
         reading = self.create_reading((START_OF_W3, CANCEL_OF_W3), {})
@@ -278,7 +315,7 @@ class ReadTheForgeReachOfABranchTest(ReadIntegrationBranchesTestCase):
         git = RecordingProcessRunner(
             {
                 W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"),
-                W3_IN_ITS_MILESTONE_BRANCH: ProcessAnswer(exit_code=1),
+                W3_OUTSIDE_ITS_MILESTONE_BRANCH: ProcessAnswer(stdout="9c1e2d3\n"),
             }
         )
         reading = self.create_reading((START_OF_W3, CANCEL_OF_W3), {})
@@ -377,7 +414,7 @@ class ReadABranchItCannotReadTest(ReadIntegrationBranchesTestCase):
         git = RecordingProcessRunner(
             {
                 TIDES_HEAD: ProcessAnswer(stdout="5ff69cd\n"),
-                TIDES_IN_ITS_PULL_REQUEST: ProcessAnswer(exit_code=128, stderr="fatal: bad object 48537f8"),
+                TIDES_OUTSIDE_ITS_PULL_REQUEST: ProcessAnswer(exit_code=128, stderr="fatal: bad object 48537f8"),
                 W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"),
             }
         )
@@ -398,7 +435,7 @@ class ReadABranchItCannotReadTest(ReadIntegrationBranchesTestCase):
         git = RecordingProcessRunner(
             {
                 TIDES_HEAD: ProcessAnswer(stdout="5ff69cd\n"),
-                TIDES_IN_ITS_PULL_REQUEST: ProcessAnswer(exit_code=128, stderr="fatal: bad object 48537f8"),
+                TIDES_OUTSIDE_ITS_PULL_REQUEST: ProcessAnswer(exit_code=128, stderr="fatal: bad object 48537f8"),
             }
         )
         reading = self.create_reading(
@@ -437,7 +474,7 @@ CURRENTS_ON_THE_FORGE = (
     "origin",
     "refs/heads/integration/currents",
 )
-W3_IN_MAIN = ("git", "merge-base", "--is-ancestor", "9c1e2d3", "main")
+W3_OUTSIDE_MAIN = ("git", "rev-list", "9c1e2d3", "--not", "main")
 BASE_OF_W3_GONE = LedgerEntry(
     instant=INSTANT, event=BranchBaseGone(project="shop", branch="integration/shop_w3", base="integration/tides")
 )
@@ -460,7 +497,7 @@ class ReadABranchWhoseBaseTheForgeNoLongerHoldsTest(ReadIntegrationBranchesTestC
             {
                 W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"),
                 TIDES_ON_THE_FORGE: ProcessAnswer(exit_code=2),
-                W3_IN_MAIN: ProcessAnswer(exit_code=1),
+                W3_OUTSIDE_MAIN: ProcessAnswer(stdout="9c1e2d3\n"),
             }
         )
         reading = dataclasses.replace(
@@ -543,11 +580,11 @@ class ReadABranchWhoseBaseTheForgeNoLongerHoldsTest(ReadIntegrationBranchesTestC
         self.assertEqual(reader.branches, [])
 
     def test_should_check_the_reach_of_a_branch_whose_base_is_gone_against_the_main_branch(self):
-        for exit_code, reached_forge in [(0, True), (1, False)]:
-            with self.subTest(exit_code=exit_code):
+        for outside, reached_forge in [("", True), ("9c1e2d3\n", False)]:
+            with self.subTest(outside=outside):
                 # Arrange
                 git = RecordingProcessRunner(
-                    {W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"), W3_IN_MAIN: ProcessAnswer(exit_code=exit_code)}
+                    {W3_HEAD: ProcessAnswer(stdout="9c1e2d3\n"), W3_OUTSIDE_MAIN: ProcessAnswer(stdout=outside)}
                 )
                 reading = self.create_reading((START_OF_W3, CLOSE_OF_W3, BASE_OF_W3_GONE), {})
 

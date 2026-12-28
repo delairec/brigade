@@ -10,10 +10,12 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from brigade.collecting.read_local_branches import LocalBranches
 from brigade.corpus.read_entity import Entity, EntityField
 from brigade.errors import BrigadeError, CommandFailed, PullRequestCompareFailed
 from brigade.ledger.append_event import append_event
 from brigade.ledger.forge_account_unavailable import ForgeAccountUnavailable
+from brigade.ledger.inbox_recorded import InboxRecorded
 from brigade.ledger.milestone_branch_cut import MilestoneBranchCut
 from brigade.ledger.milestone_closed import MilestoneClosed
 from brigade.ledger.milestone_pr_described import MilestonePrDescribed
@@ -64,6 +66,7 @@ from brigade.tick.build_snapshot import (
 from brigade.tick.decide import decide
 from brigade.tick.read_integration_branches import IntegrationBranchFacts
 from brigade.tick.read_leftovers import LeftoverFacts
+from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
 from brigade.waves.forge_account_record import ForgeAccountRecord
 from brigade.waves.list_candidate_waves import CandidateWave
 from brigade.waves.write_forge_account_record import write_forge_account_record
@@ -148,8 +151,18 @@ def _refuse_no_recipe(runtime: Runtime, order: Order) -> None:
     return None
 
 
-def _list_no_stale_branch(project: Entity) -> list[dict]:
-    return []
+BRANCHES_WITHIN_MAIN = (
+    "git",
+    "for-each-ref",
+    "--merged",
+    "main",
+    "--format=%(objectname) %(refname:lstrip=2)",
+    "refs/heads",
+)
+
+
+def _list_no_local_branch(project: Entity) -> LocalBranches:
+    return LocalBranches()
 
 
 class PullRequestReaderDouble:
@@ -283,7 +296,7 @@ class BuildSnapshotTestCase(unittest.TestCase):
 
     def build(
         self,
-        read_stale_branches: Callable[[Entity], list[dict]] = _list_no_stale_branch,
+        read_local_branches: Callable[[Entity], LocalBranches] = _list_no_local_branch,
         find_recipe_refusal: Callable[[Runtime, Order], str | None] = _refuse_no_recipe,
     ) -> tuple[Snapshot, str]:
         self.runner = self.create_runner()
@@ -293,7 +306,7 @@ class BuildSnapshotTestCase(unittest.TestCase):
             snapshot = build_snapshot(
                 runtime,
                 self.configuration,
-                ForgeReaders(self.reader, _read_forge_environment, read_stale_branches, self.silenced_projects),
+                ForgeReaders(self.reader, _read_forge_environment, read_local_branches, self.silenced_projects),
                 find_recipe_refusal,
             )
         return snapshot, stderr.getvalue()
@@ -370,7 +383,7 @@ class BuildSnapshotOfTheIntegrationBranchesTest(BuildSnapshotTestCase):
             **AWAWA_ANSWERS.answer_entities(
                 self.milestone_tree, "TASK", {"B3": TASK_IDENTITY}, "MILESTONE==@MILESTONE.M4"
             ),
-            ("git", "merge-base", "--is-ancestor", "9c1e2d3", "main"): ProcessAnswer(exit_code=1),
+            ("git", "rev-list", "9c1e2d3", "--not", "main"): ProcessAnswer(stdout="9c1e2d3\n"),
         }
 
         # Act
@@ -413,16 +426,20 @@ class BuildSnapshotOfTheIntegrationBranchesTest(BuildSnapshotTestCase):
             ("git", "rev-parse", "--verify", "--quiet", "refs/heads/feature/B5-sprout"): ProcessAnswer(
                 stdout="b5b5b5b\n"
             ),
+            ("git", "rev-list", "b5b5b5b", "--not", "--remotes"): ProcessAnswer(stdout="b5b5b5b\n"),
+            ("git", "rev-list", "b5b5b5b", "--not", "main", "--remotes"): ProcessAnswer(stdout="b5b5b5b\n"),
         }
-        merged = [{"number": 7, "state": "merged", "head_sha": "c0ffee9"}]
-        stale = [
+        merged = [{"number": 7, "state": "merged", "head_sha": "c0ffee9", "base": "main"}]
+        stale = (
             {"branch": "integration/delivery", "pull_requests": merged},
             {"branch": "integration/w0", "pull_requests": merged},
             {"branch": "feature/B5-sprout", "pull_requests": merged},
-        ]
+        )
 
         # Act
-        snapshot, _ = self.build(read_stale_branches=lambda project: stale if project.name == "shop" else [])
+        snapshot, _ = self.build(
+            read_local_branches=lambda project: LocalBranches(stale=stale if project.name == "shop" else ())
+        )
 
         # Assert
         self.assertEqual(
@@ -440,6 +457,46 @@ class BuildSnapshotOfTheIntegrationBranchesTest(BuildSnapshotTestCase):
                     main_checkout=False,
                 ),
             ),
+        )
+
+
+class BuildSnapshotOfTheBranchesHeadingNoPullRequestTest(BuildSnapshotTestCase):
+    def setUp(self):
+        super().setUp()
+        self.write_operational_corpus()
+        self.remote_answers = {
+            BRANCHES_WITHIN_MAIN: ProcessAnswer(stdout="d1d1d1d worktree-agent-d1\ne2e2e2e integration/w0\n"),
+        }
+
+    def read_local_branches(self, project: Entity) -> LocalBranches:
+        unproposed = {"shop": ("worktree-agent-d1", "integration/w0")}
+        return LocalBranches(unproposed=unproposed.get(project.name, ()))
+
+    def test_should_read_among_the_leftovers_the_one_the_ledger_records_for_no_wave(self):
+        # Arrange
+        self.record(60, WaveStarted(wave="w0", project="shop", tasks=("B3",), branch="integration/w0"))
+
+        # Act
+        snapshot, _ = self.build(read_local_branches=self.read_local_branches)
+
+        # Assert
+        self.assertEqual(
+            snapshot.leftovers,
+            (UnproposedBranchFacts(project="shop", branch="worktree-agent-d1", head="d1d1d1d", last_move=None),),
+        )
+
+    def test_should_read_the_undated_branches_the_ledger_records_signalled_and_no_signal_of_another_kind(self):
+        # Arrange
+        signalled = "undated_branch:shop:worktree-agent-d1:d1d1d1d"
+        self.record(20, InboxRecorded(fingerprint=signalled, kind="undated_branch", project="shop"))
+        self.record(10, InboxRecorded(fingerprint="stall:shop:w1:B1", kind="stall", project="shop"))
+
+        # Act
+        snapshot, _ = self.build(read_local_branches=self.read_local_branches)
+
+        # Assert
+        self.assertEqual(
+            snapshot.signalled_undated_branches, frozenset({"undated_branch:shop:worktree-agent-d1:d1d1d1d"})
         )
 
 

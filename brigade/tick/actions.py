@@ -286,6 +286,13 @@ class SignalStall:
 
 
 @dataclass(frozen=True)
+class SignalUndatedBranch:
+    project: str
+    branch: str
+    head: str
+
+
+@dataclass(frozen=True)
 class RecordGoneBase:
     project: str
     branch: str

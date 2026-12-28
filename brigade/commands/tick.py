@@ -9,7 +9,7 @@ from pathlib import Path
 from brigade.collecting.collect_document import CollectionRequest, collect_document
 from brigade.collecting.collector_environment import CollectorInputs
 from brigade.collecting.collector_equipment import CollectorEquipment
-from brigade.collecting.read_stale_branches import read_stale_branches
+from brigade.collecting.read_local_branches import LocalBranches, read_local_branches
 from brigade.command import Argument, Command, ExclusiveArguments
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
@@ -30,6 +30,7 @@ from brigade.corpus.read_entity import read_entity
 from brigade.errors import StandingDown, UsageError
 from brigade.git.add_branch_worktree import BranchWorktree
 from brigade.git.add_worktree_on_branch import add_worktree_on_branch
+from brigade.git.list_local_branches import list_local_branches
 from brigade.git.merge_task_branch import TaskBranchMerge, merge_task_branch
 from brigade.inbox.record_check_runs import CheckRunsRecording, record_check_runs
 from brigade.ledger.append_event import append_event
@@ -130,6 +131,7 @@ from brigade.tick.actions import (
     ResumeWave,
     RunPreflight,
     SignalStall,
+    SignalUndatedBranch,
     StartWave,
     StopOrderRun,
 )
@@ -152,6 +154,7 @@ from brigade.tick.rebase_task import rebase_task
 from brigade.tick.record_kept_branch import record_kept_branch
 from brigade.tick.record_review_threads import record_review_threads
 from brigade.tick.record_stall import record_stall
+from brigade.tick.record_undated_branch import record_undated_branch
 from brigade.tick.redirect_tick_output import redirect_tick_output
 from brigade.tick.remove_integration_branch import remove_integration_branch
 from brigade.tick.remove_leftover import remove_leftover
@@ -908,6 +911,7 @@ def _list_executors(runtime: Runtime, configuration: Configuration) -> dict:
         DescribeMilestonePullRequest: lambda action: _describe_milestone_pull_request(runtime, configuration, action),
         CollectCheckRuns: lambda action: _collect_check_runs(runtime, configuration, action),
         CollectReviewThreads: lambda action: _collect_review_threads(runtime, configuration, action),
+        SignalUndatedBranch: lambda action: record_undated_branch(runtime, action),
         SignalStall: lambda action: record_stall(runtime, action),
     }
 
@@ -941,10 +945,11 @@ def _read_environment_of_project(runtime: Runtime, configuration: Configuration)
     return lambda project, key: read_environment(read_project_forge(project), key)
 
 
-def _read_stale_branches_of(runtime: Runtime, configuration: Configuration) -> Callable[[Entity], list[dict]]:
-    def read(project: Entity) -> list[dict]:
+def _read_local_branches_of(runtime: Runtime, configuration: Configuration) -> Callable[[Entity], LocalBranches]:
+    def read(project: Entity) -> LocalBranches:
         if not is_on_a_forge(project):
-            return []
+            repository = Path(read_project_field(project, PATH_FIELD))
+            return LocalBranches(unproposed=list_local_branches(runtime.run_process, repository))
         forge_name = read_project_forge(project)
         equipment = CollectorEquipment(
             configuration=configuration,
@@ -952,7 +957,7 @@ def _read_stale_branches_of(runtime: Runtime, configuration: Configuration) -> C
             forge_name=forge_name,
             resolve_client=lambda name: runtime.resolve_plugin(CLIENT_KIND, name),
         )
-        return read_stale_branches(project, equipment, runtime)
+        return read_local_branches(project, equipment, runtime)
 
     return read
 
@@ -968,7 +973,7 @@ def _read_the_forge(answering: _AnsweringForge, configuration: Configuration) ->
     return ForgeReaders(
         read_pull_request=_follow_pull_requests(runtime, configuration),
         read_environment=_read_environment_of_project(runtime, configuration),
-        read_stale_branches=_read_stale_branches_of(runtime, configuration),
+        read_local_branches=_read_local_branches_of(runtime, configuration),
         silenced_projects=answering.silenced_projects,
     )
 

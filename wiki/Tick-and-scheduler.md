@@ -30,16 +30,26 @@ plan is empty or ten rounds have passed. Among those actions, it:
   branch of a wave once it holds its `wave.closed` or its `wave.cancelled`;
 - removes what the merges leave behind: each local branch the scan `stale_branches` signals, every pull request of its
   head branch merged or closed, with its worktree when one stands, and each worktree the scan `worktrees` signals, its
-  branch gone or its head detached with no live run.
+  branch gone or its head detached with no live run;
+- removes each local branch that heads no pull request, in any state, once the main branch of the project contains its
+  head, no worktree holds it, the main checkout included, and it has not moved for seven days.
 
-The branch of an active milestone or of an open wave is never removed, nor the branch on the forge. A branch or a
+For a branch heading no pull request, the main branch is `MAIN` as the forge holds it, fetched at each read, or the
+local `MAIN` for a project of `FORGE none`, where every local branch heads none. It has not moved for seven days when
+the newest entry of its reflog, which git writes when the branch is created as when it moves, is more than seven days
+old, whatever the date of its head commit. `MAIN`, a branch the ledger records for a milestone or a wave, and every
+branch of a project whose pull requests could not be read are left alone. A branch that fails one of these conditions
+stays and is named nowhere, with one exception: a branch kept only because its reflog holds no entry any more, git
+dropping them after 90 days by default, is signalled once in the inbox as `undated_branch`, as [Inbox](Inbox.md) says.
+
+The branch of an active milestone or of an open wave is never removed, nor the branch on the forge. Any other branch or
 worktree to remove is kept while one of these holds, and the tick names a kept branch with its reason and its head
 once, on stderr, in `brigade tick --dry-run` and as a `branch.kept` event of the ledger, and again only once its reason or its
 head changes; a kept worktree with no branch is named nowhere:
 
 | Reason | When |
 |---|---|
-| `a commit outside the merged pull request` | the head of the local branch is neither the head of its merged pull request, nor an ancestor of it, nor an ancestor of `origin/` the branch it merges into: the main branch for a milestone branch, the branch of its milestone for a wave branch; for a stale branch, its head is in none of its pull requests and on no remote branch |
+| `a commit outside the merged pull request` | a commit of the local branch did not reach the forge. A commit reached it by ancestry, or by its patch-id, as `git cherry` compares them, when a rebase rewrote it; a merge commit, by ancestry alone. For a milestone or a wave branch, it is looked for in the head of its merged pull request and in `origin/` the branch it merges into: the main branch for a milestone branch, the branch of its milestone for a wave branch. For a stale branch, it is looked for in the heads of its pull requests and in the branch a merged one went into, while the forge holds it, and by ancestry on every remote branch |
 | `a live run` | a run is live on its worktree |
 | `a lock` | git lists its worktree locked |
 | `uncommitted changes` | its worktree holds uncommitted changes, which a forced `git worktree remove` would lose |

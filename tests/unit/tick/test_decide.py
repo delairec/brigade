@@ -47,6 +47,7 @@ from brigade.tick.actions import (
     ResumeWave,
     RunPreflight,
     SignalStall,
+    SignalUndatedBranch,
     StartWave,
     StopOrderRun,
 )
@@ -72,6 +73,7 @@ from brigade.tick.decide import decide
 from brigade.tick.head_proof import ForgeCheck, HeadChecks
 from brigade.tick.read_integration_branches import IntegrationBranchFacts
 from brigade.tick.read_leftovers import LeftoverFacts
+from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
 from brigade.waves.list_candidate_waves import CandidateWave
 
 NOW = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
@@ -2983,6 +2985,50 @@ class PlanLeftoverRemovalTest(unittest.TestCase):
                 RemoveLeftover(project="shop", branch="feature/S7-sprout", worktree=None),
             ),
         )
+
+
+UNPROPOSED_BRANCH = UnproposedBranchFacts(
+    project="shop",
+    branch="worktree-agent-d1",
+    head="d1d1d1d",
+    last_move=datetime(2026, 9, 1, 9, 0, tzinfo=UTC),
+)
+UNDATED_BRANCH = dataclasses.replace(UNPROPOSED_BRANCH, last_move=None)
+SIGNAL_OF_THE_UNDATED_BRANCH = SignalUndatedBranch(project="shop", branch="worktree-agent-d1", head="d1d1d1d")
+
+
+class PlanUnproposedBranchTest(unittest.TestCase):
+    def test_should_remove_a_branch_heading_no_pull_request_that_stopped_moving(self):
+        # Arrange
+        snapshot = Snapshot(now=NOW, projects=(SHOP,), leftovers=(UNPROPOSED_BRANCH,))
+
+        # Act
+        actions = decide(snapshot)
+
+        # Assert
+        self.assertEqual(actions, (RemoveLeftover(project="shop", branch="worktree-agent-d1", worktree=None),))
+
+    def test_should_signal_the_branch_whose_last_move_cannot_be_dated_once_while_it_stands_at_that_head(self):
+        for case, signalled, expected in [
+            ("never signalled", frozenset(), (SIGNAL_OF_THE_UNDATED_BRANCH,)),
+            ("signalled at that head", frozenset({"undated_branch:shop:worktree-agent-d1:d1d1d1d"}), ()),
+            (
+                "signalled at another head",
+                frozenset({"undated_branch:shop:worktree-agent-d1:c0c0c0c"}),
+                (SIGNAL_OF_THE_UNDATED_BRANCH,),
+            ),
+        ]:
+            with self.subTest(case=case):
+                # Arrange
+                snapshot = Snapshot(
+                    now=NOW, projects=(SHOP,), leftovers=(UNDATED_BRANCH,), signalled_undated_branches=signalled
+                )
+
+                # Act
+                actions = decide(snapshot)
+
+                # Assert
+                self.assertEqual(actions, expected)
 
 
 DELIVERED_HEAD = "4d5e6f7"
