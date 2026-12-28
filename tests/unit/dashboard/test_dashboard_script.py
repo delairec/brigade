@@ -28,32 +28,67 @@ class DashboardScriptTest(unittest.TestCase):
         self.assertIn('querySelectorAll("details[open] > summary")', script)
         self.assertIn("document.activeElement", script)
 
-    def test_should_read_the_next_tick_at_the_load_on_each_new_tick_and_on_its_refresh_button(self):
+    def test_should_run_the_dry_run_on_the_button_of_the_next_tick_alone(self):
         # Act
         script = SCRIPT.read_text(encoding="utf-8")
 
         # Assert
-        self.assertIn('document.querySelector("[data-next-tick]")', script)
-        self.assertIn('region.querySelector("time")', script)
-        self.assertIn('event.target.closest("[data-refresh-next-tick]")', script)
-        self.assertIn("readNextTick();\n", script)
-
-    def test_should_read_the_next_tick_once_the_tick_seen_in_the_heartbeat_changes_and_never_on_the_poll(self):
-        # Act
-        script = SCRIPT.read_text(encoding="utf-8")
-
-        # Assert
+        self.assertEqual(script.count("region.dataset.nextTick"), 1)
+        self.assertEqual(script.count("simulateNextTick"), 2)
+        self.assertIn('document.addEventListener("click", simulateNextTick);', script)
         self.assertIn(
-            'const HEARTBEAT_UNREAD = Symbol("heartbeat unread");\nlet lastTickSeen = HEARTBEAT_UNREAD;\n', script
-        )
-        self.assertIn(
-            "  const seen = tick === null ? null : tick.dateTime;\n"
-            "  if (lastTickSeen !== HEARTBEAT_UNREAD && seen !== lastTickSeen) {\n"
-            "    readNextTick();\n"
-            "  }\n"
-            "  lastTickSeen = seen;\n",
+            "async function simulateNextTick(event) {\n"
+            '  const button = event.target.closest("[data-refresh-next-tick]");\n'
+            '  const region = document.querySelector("[data-next-tick]");\n'
+            "  if (button === null || isPending(region)) {\n"
+            "    return;\n"
+            "  }\n",
             script,
         )
+
+    def test_should_start_no_poll_of_a_region_while_its_last_request_is_pending(self):
+        # Act
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn("function isPending(region) {\n  return lastRequests.has(region);\n}\n", script)
+        self.assertIn("    return;\n  }\n  showRegions(isPending);\n}\n", script)
+        self.assertIn('document.addEventListener("visibilitychange", () => showRegions(isPending));', script)
+        self.assertIn("  const shown = isLeftOut(view) ? Promise.resolve() : showView(view,", script)
+        self.assertIn("    if (!isLeftOut(region)) {\n", script)
+
+    def test_should_show_the_answer_of_the_last_request_of_a_region_alone(self):
+        # Act
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn("    if (lastRequests.get(region) !== request) {\n      return false;\n    }\n", script)
+
+    def test_should_announce_the_loading_of_a_view_until_its_content_shows(self):
+        # Act
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn('const LOADING_VIEW = "Loading the view\u2026";\n', script)
+        self.assertIn(
+            "async function showView(region, path) {\n"
+            '  const loading = document.getElementById("loading");\n'
+            "  if (path !== shownView) {\n"
+            "    loading.textContent = LOADING_VIEW;\n"
+            "  }\n"
+            "  const isShown = await showRegion(region, path);\n"
+            "  if (!isPending(region)) {\n"
+            '    loading.textContent = "";\n'
+            "  }\n",
+            script,
+        )
+
+    def test_should_keep_announcing_the_loading_of_a_view_the_server_did_not_answer_and_give_it_no_read_time(self):
+        # Act
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn("  if (isShown) {\n    shownView = path;\n    stampReadTime(region);\n  }\n", script)
 
     def test_should_show_the_next_tick_on_home_alone(self):
         # Act
@@ -110,7 +145,7 @@ class DashboardScriptTest(unittest.TestCase):
             script,
         )
         self.assertIn('window.addEventListener("hashchange", showChosenView);', script)
-        self.assertIn("    return;\n  }\n  showRegions();\n}\n", script)
+        self.assertIn("    return;\n  }\n  showRegions(isPending);\n}\n", script)
 
     def test_should_hold_every_post_button_of_an_address_disabled_until_its_request_and_the_refresh_end(self):
         # Act
@@ -149,18 +184,22 @@ class DashboardScriptTest(unittest.TestCase):
         # Assert
         self.assertIn("  shownFragments.set(region, fragment);\n  markPendingPosts();\n", script)
 
-    def test_should_hold_the_refresh_button_of_the_next_tick_disabled_and_its_section_busy_while_it_reads(self):
+    def test_should_say_the_dry_run_is_running_and_then_when_it_was_read_and_keep_the_focus_on_its_button(self):
         # Act
         script = SCRIPT.read_text(encoding="utf-8")
 
         # Assert
         self.assertIn(
-            "  button.disabled = true;\n"
-            '  await waitVisibly(button.closest(".next-tick"), readNextTick());\n'
-            "  button.disabled = false;\n",
+            '  button.setAttribute("aria-disabled", "true");\n'
+            "  status.textContent = RUNNING_DRY_RUN;\n"
+            "  const isShown = await waitVisibly(\n"
+            '    button.closest(".next-tick"),\n'
+            "    showRegion(region, region.dataset.nextTick),\n"
+            "  );\n"
+            '  status.textContent = isShown ? `Read at ${readClock()}Z.` : "";\n'
+            '  button.removeAttribute("aria-disabled");\n',
             script,
         )
-        self.assertIn("  return showRegion(region, region.dataset.nextTick);\n", script)
 
     def test_should_compare_the_four_days_picked_as_soon_as_a_change_leaves_them_all_valid(self):
         # Act
@@ -187,12 +226,13 @@ class DashboardScriptTest(unittest.TestCase):
 
         # Assert
         self.assertIn(
-            "async function showRegion(region, path) {\n"
-            "  try {\n"
-            "    const response = await fetch(addProject(path));\n"
-            "    swapFragment(region, await response.text());\n"
             "  } catch {\n"
             "    showNotice(`The dashboard server did not answer ${path}.`);\n"
+            "    return false;\n"
+            "  } finally {\n"
+            "    if (lastRequests.get(region) === request) {\n"
+            "      lastRequests.delete(region);\n"
+            "    }\n"
             "  }\n"
             "}\n",
             script,

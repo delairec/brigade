@@ -1,14 +1,15 @@
 const POLL_INTERVAL_MS = Number(document.querySelector('meta[name="brigade-poll-interval-ms"]').content);
 const FIRST_VIEW = "status";
 const TOKEN_HEADER = "X-Brigade-Token";
-const HEARTBEAT_REGION = "/views/heartbeat";
 const RAIL_REGION = "/views/rail";
 const PROJECT_PARAMETER = "project";
 const BUSY_DELAY_MS = 300;
+const LOADING_VIEW = "Loading the view…";
+const RUNNING_DRY_RUN = "Running brigade tick --dry-run…";
 const pendingPosts = new Set();
 const shownFragments = new Map();
-const HEARTBEAT_UNREAD = Symbol("heartbeat unread");
-let lastTickSeen = HEARTBEAT_UNREAD;
+const lastRequests = new Map();
+let shownView = null;
 
 function selectView() {
   return window.location.hash.slice(1) || FIRST_VIEW;
@@ -87,32 +88,29 @@ function swapFragment(region, fragment) {
   restoreFocus(region, focusedName);
 }
 
+function isPending(region) {
+  return lastRequests.has(region);
+}
+
 async function showRegion(region, path) {
+  const request = fetch(addProject(path));
+  lastRequests.set(region, request);
   try {
-    const response = await fetch(addProject(path));
-    swapFragment(region, await response.text());
+    const response = await request;
+    const fragment = await response.text();
+    if (lastRequests.get(region) !== request) {
+      return false;
+    }
+    swapFragment(region, fragment);
+    return true;
   } catch {
     showNotice(`The dashboard server did not answer ${path}.`);
+    return false;
+  } finally {
+    if (lastRequests.get(region) === request) {
+      lastRequests.delete(region);
+    }
   }
-}
-
-function readNextTick() {
-  const region = document.querySelector("[data-next-tick]");
-  return showRegion(region, region.dataset.nextTick);
-}
-
-function followTheTick(region) {
-  const tick = region.querySelector("time");
-  const seen = tick === null ? null : tick.dateTime;
-  if (lastTickSeen !== HEARTBEAT_UNREAD && seen !== lastTickSeen) {
-    readNextTick();
-  }
-  lastTickSeen = seen;
-}
-
-async function showHeartbeat(region, path) {
-  await showRegion(region, path);
-  followTheTick(region);
 }
 
 function readFirstSegment(address) {
@@ -130,18 +128,31 @@ function markCurrentView() {
   }
 }
 
+function readClock() {
+  return new Date().toISOString().slice(11, 19);
+}
+
 function stampReadTime(region) {
   const fresh = region.querySelector("[data-fresh]");
   if (fresh !== null) {
     fresh.dataset.refreshes ??= fresh.textContent;
-    const readAt = new Date().toISOString().slice(11, 19);
-    fresh.textContent = `read ${readAt}Z · ${fresh.dataset.refreshes}`;
+    fresh.textContent = `read ${readClock()}Z · ${fresh.dataset.refreshes}`;
   }
 }
 
 async function showView(region, path) {
-  await showRegion(region, path);
-  stampReadTime(region);
+  const loading = document.getElementById("loading");
+  if (path !== shownView) {
+    loading.textContent = LOADING_VIEW;
+  }
+  const isShown = await showRegion(region, path);
+  if (!isPending(region)) {
+    loading.textContent = "";
+  }
+  if (isShown) {
+    shownView = path;
+    stampReadTime(region);
+  }
   markCurrentView();
 }
 
@@ -151,33 +162,40 @@ async function showRail(region, path) {
 }
 
 function selectRegionShow(path) {
-  if (path === HEARTBEAT_REGION) {
-    return showHeartbeat;
-  }
   if (path === RAIL_REGION) {
     return showRail;
   }
   return showRegion;
 }
 
-async function refreshNextTick(event) {
+async function simulateNextTick(event) {
   const button = event.target.closest("[data-refresh-next-tick]");
-  if (button === null) {
+  const region = document.querySelector("[data-next-tick]");
+  if (button === null || isPending(region)) {
     return;
   }
-  button.disabled = true;
-  await waitVisibly(button.closest(".next-tick"), readNextTick());
-  button.disabled = false;
+  const status = document.querySelector(".next-tick-status");
+  button.setAttribute("aria-disabled", "true");
+  status.textContent = RUNNING_DRY_RUN;
+  const isShown = await waitVisibly(
+    button.closest(".next-tick"),
+    showRegion(region, region.dataset.nextTick),
+  );
+  status.textContent = isShown ? `Read at ${readClock()}Z.` : "";
+  button.removeAttribute("aria-disabled");
 }
 
-function showRegions() {
+function showRegions(isLeftOut = () => false) {
   if (document.visibilityState !== "visible") {
     return Promise.resolve();
   }
   document.querySelector(".next-tick").hidden = selectView() !== FIRST_VIEW;
-  const shown = showView(document.getElementById("view"), `/views/${selectView()}`);
+  const view = document.getElementById("view");
+  const shown = isLeftOut(view) ? Promise.resolve() : showView(view, `/views/${selectView()}`);
   for (const region of document.querySelectorAll("[data-region]")) {
-    selectRegionShow(region.dataset.region)(region, region.dataset.region);
+    if (!isLeftOut(region)) {
+      selectRegionShow(region.dataset.region)(region, region.dataset.region);
+    }
   }
   return shown;
 }
@@ -219,7 +237,7 @@ function pollRegions() {
   if (document.activeElement?.closest("[data-pauses-poll]")) {
     return;
   }
-  showRegions();
+  showRegions(isPending);
 }
 
 function readViewAddress(form) {
@@ -258,12 +276,11 @@ function submitRanges(event) {
 
 window.addEventListener("hashchange", showChosenView);
 window.addEventListener("hashchange", markCurrentView);
-document.addEventListener("visibilitychange", showRegions);
+document.addEventListener("visibilitychange", () => showRegions(isPending));
 document.addEventListener("click", postAction);
-document.addEventListener("click", refreshNextTick);
+document.addEventListener("click", simulateNextTick);
 document.addEventListener("submit", submitView);
 document.addEventListener("change", applySelection);
 document.addEventListener("change", submitRanges);
 window.setInterval(pollRegions, POLL_INTERVAL_MS);
 showRegions();
-readNextTick();

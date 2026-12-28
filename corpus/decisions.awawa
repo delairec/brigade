@@ -8764,17 +8764,15 @@ DECISION ARelaunchedRunningTaskIsHeldOnlyByTheHaltOfItsWaveOrTheBuildSlots
 		REF @TASK.B178
 
 DECISION HomeListsTheTasksTheNextTickDoesNotLaunchInASectionOfTheirOwnWithTheirProject
-	TITLE "Home lists the tasks the next tick does not launch under Tasks waiting, a section of"
-		+ "their own after At work, read from the tasks_not_launched of brigade tick --dry-run"
-		+ "--json, each row carrying its project so that the view of one project leaves out the"
-		+ "others"
+	TITLE "Home lists the tasks the last full tick did not launch beside their open wave, in At"
+		+ "work, read from the tasks_not_launched of brigade status --json, each row carrying its"
+		+ "project so that the view of one project leaves out the others"
 	STATUS active
 	DESC "binds @TASK.B178: Needs you keeps the halted waves, which wait for the user"
 		REF @TASK.B178
 	DESC "ruled on 2026-12-27: Home no longer runs brigade tick --dry-run for them; each full tick"
 		+ "writes the tasks it did not launch with their causes, and Home reads them through"
-		+ "brigade status --json with their time; binds @TASK.B292, and until its delivery Home"
-		+ "reads the dry run"
+		+ "brigade status --json with their time, since @TASK.B292"
 		REF @TASK.B292
 	REJECTED "the causes computed by the dry run after the page is shown, option (b): the"
 		+ "simulation, 27 s and its calls to the forge, would still run at each tick while Home is"
@@ -9916,3 +9914,19 @@ DECISION TheNoticeOfAResumeIsNamedAfterItsInstantAndDismissedByAnEventOfTheLedge
 	SOURCE "the user's ruling of 2026-12-27 on @TASK.B342: « au lieu de 24h on peut juste ajouter"
 		+ "un bouton dismiss dessus? »"
 		REF @TASK.B342
+
+DECISION APollLeavesOutARegionWhoseRequestIsPendingAndOnlyTheAnswerOfItsLastRequestShows
+	TITLE "the poll of the dashboard leaves out a region whose last request is pending, a view the"
+		+ "user chooses and the refresh after a post are asked for at once, and only the answer of"
+		+ "the last request of a region is shown"
+	STATUS active
+	DESC "binds @TASK.B292"
+		REF @TASK.B292
+	REJECTED "a chosen view that waits for the pending request like the poll: the user would wait"
+		+ "for the answer of the view they left"
+	REJECTED "every answer shown as it comes: a late answer of the view left would replace the view"
+		+ "chosen"
+	RATIONALE "the page polled every 5 s whatever was pending, and four answers of Home came in"
+		+ "26.8 to 44.6 s, one over the other"
+	SOURCE "the build run of @TASK.B292"
+		REF @TASK.B292

@@ -1,5 +1,6 @@
 import unittest
 
+from tests.unit.dashboard.measure_contrast import measure_contrast
 from tests.unit.dashboard.stylesheet_reader import (
     read_colour_literals_of_the_views,
     read_dark_properties,
@@ -142,6 +143,98 @@ class DashboardStylesheetTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(rule, {"color": "var(--faint)"})
+
+    def test_should_show_the_loading_of_the_view_while_the_main_area_is_empty_and_keep_it_to_screen_readers_after(self):
+        # Act
+        shown = read_rule(".loading")
+        hidden = read_rule("main:not(:empty) + .loading")
+        spinner = read_rule('.next-tick[aria-busy="true"] h2::after,\n.loading:not(:empty)::before')
+
+        # Assert
+        self.assertEqual(
+            shown,
+            {"display": "flex", "gap": "var(--space-2)", "align-items": "center", "color": "var(--muted)"},
+        )
+        self.assertEqual(spinner["animation"], "busy-spin 0.8s linear infinite")
+        self.assertEqual(
+            hidden,
+            {
+                "position": "absolute",
+                "width": "1px",
+                "height": "1px",
+                "overflow": "hidden",
+                "clip-path": "inset(50%)",
+                "white-space": "nowrap",
+            },
+        )
+
+    def test_should_still_the_spinner_of_the_loading_when_the_user_asks_for_less_motion(self):
+        # Act
+        stylesheet = read_stylesheet()
+
+        # Assert
+        self.assertIn(
+            '  .next-tick[aria-busy="true"] h2::after,\n  .loading:not(:empty)::before {\n    animation: none;\n',
+            stylesheet,
+        )
+
+    def test_should_draw_the_button_of_the_next_tick_as_waiting_while_its_dry_run_is_running(self):
+        # Act
+        rule = read_rule('button[aria-disabled="true"]')
+
+        # Assert
+        self.assertEqual(rule, {"opacity": "0.6", "cursor": "progress"})
+
+    def test_should_keep_the_next_tick_within_a_narrow_window(self):
+        # Act
+        rule = read_rule(".next-tick")
+
+        # Assert
+        self.assertEqual(rule["grid-template-columns"], "minmax(0, 1fr)")
+        self.assertEqual(rule["overflow-wrap"], "anywhere")
+
+    def test_should_write_the_loading_and_the_words_of_the_next_tick_in_the_muted_neutral(self):
+        # Act
+        rule = read_rule(".skipped,\n.next-tick-empty,\n.next-tick-status")
+
+        # Assert
+        self.assertEqual(rule, {"color": "var(--muted)", "font-size": "var(--size-5)"})
+
+    def test_should_keep_the_muted_neutral_at_a_contrast_of_4_5_or_more_in_both_themes(self):
+        # Arrange
+        rows = [
+            ("light", read_light_properties, "--bg"),
+            ("light", read_light_properties, "--surface"),
+            ("dark", read_dark_properties, "--bg"),
+            ("dark", read_dark_properties, "--surface"),
+        ]
+        for theme, read_properties, background in rows:
+            with self.subTest(theme=theme, background=background):
+                properties = read_properties()
+
+                # Act
+                contrast = measure_contrast(properties["--muted"], properties[background])
+
+                # Assert
+                self.assertGreaterEqual(contrast, 4.5)
+
+    def test_should_wrap_the_rows_of_needs_you_and_their_commands_in_a_narrow_window(self):
+        # Act
+        stylesheet = read_stylesheet()
+
+        # Assert
+        self.assertEqual(read_rule(".needs-you > div"), {"overflow-wrap": "anywhere"})
+        self.assertIn(
+            "@media (max-width: 620px) {\n"
+            "  .needs-you {\n"
+            "    grid-template-columns: auto minmax(0, 1fr);\n"
+            "  }\n"
+            "\n"
+            "  .needs-you .cmd {\n"
+            "    white-space: pre-wrap;\n"
+            "  }\n",
+            stylesheet,
+        )
 
     def test_should_turn_the_rail_into_a_top_bar_under_900px(self):
         # Act

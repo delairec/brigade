@@ -29,11 +29,13 @@ The link of the view shown is marked as the current page. Every view opens on it
 what the page is for, and the time it was read.
 
 The page polls the view and each region of the rail every five seconds while its tab is visible, and swaps a fragment
-only when it changed, keeping the open `<details>` and the focus. A refused POST, or a region the server did not
-answer, is shown in the notice above the view. A wait the user started shows itself once it lasts 300 ms: a button
-that posts stays disabled until its request and the refresh that follows end, the view dims under a spinner at the
-top right of the page while a chosen view or a post is read, and the Next tick section shows its spinner while its
-refresh button reads it; the poll never does.
+only when it changed, keeping the open `<details>` and the focus. A region whose last request is still pending is left
+out of the poll; a view the user chooses is asked for at once, and a late answer of the view left is dropped. Until a
+view has content to show, its main area says *Loading the view…*, which a screen reader announces. A refused POST, or
+a region the server did not answer, is shown in the notice above the view. A wait the user started shows itself once
+it lasts 300 ms: a button that posts stays disabled until its request and the refresh that follows end, the view dims
+under a spinner at the top right of the page while a chosen view or a post is read, and the Next tick section says the
+dry run is running, beside a spinner, until it answers; the poll never does.
 
 ## Tones
 
@@ -75,21 +77,25 @@ Its seven views:
   link to the view to act in or the command to copy: a halted wave with its reason, one parked on the forge account
   saying which login does not answer, since when, why, and that it resumes by itself or, for a refused token, the
   command to run once the login is repaired, the proposed patterns of the
-  inbox as one row with their count, the scans holding new signals as one row, a pull request of a milestone waiting
-  for the user's merge and a parked order, or says nothing needs the user; the stall signals whose task merged since
+  inbox as one row with their count, the scans holding new signals as one row with the count of the signals and a link
+  to the Inbox, a pull request of a milestone waiting for the user's merge, a parked order and a study whose last run
+  parked, with its reason, its age and the `brigade study run` that resumes it, or says nothing needs the user; the stall signals whose task merged since
   close the list as one faint row. **Resumed by itself**, shown only while it holds a notice, names the waves a tick
   resumed once the forge account answered, with how long each was parked; the waves one tick resumed stand in one
   notice, which its button Dismiss takes off Home and `brigade status` for good. **At work** is a table of the open waves, each with its project, its state as a
   pill, a strip of its tasks by state with how many merged, its live run, and why nothing runs: each queued or parked
-  task the next tick does not launch with its cause, read from the `tasks_not_launched` of
-  `brigade tick --dry-run --json`; **Last 24 hours** counts the waves
+  task with the cause the last full tick wrote, read from the `tasks_not_launched` of `brigade status --json`, the time
+  of that tick standing beside the title of the table. A task launched since shows no cause, one that tick did not name
+  reads *not looked at yet*, and before a first reading, or with one that cannot be read, Home says the causes come with
+  the next tick; **Last 24 hours** counts the waves
   started and closed, the pull requests opened and merged, the milestones reported with a link to the report of the
   last one when it falls in the window, the run segments finished and the failed tick actions; **Projects** is a
   table of the projects with their state, their forge and its remote, their open waves, the link to their corpus when
   they hold one and their pause or resume button; **Studies**, after it, is a table of the studies, their period, their
   last run, its outcome and what comes next; a parked order is a row of Needs you.
-  **Next tick**, above the view of Home, shows the decisions of `brigade tick --dry-run --json` by action, read when
-  the page loads, at each new tick and on its refresh button, never by the poll.
+  **Next tick**, above the view of Home, is empty but for a sentence saying what its button does; the button *simulate
+  the next tick* alone runs `brigade tick --dry-run --json`, which can take half a minute, and lists its decisions by
+  action with the time they were read: neither the load of the page, nor a new tick, nor the poll runs it.
 - **Waves** — the waves of `brigade wave list`, opening on one sentence counting the waves open, parked and blocked,
   and four tiles: the waves open now with the parked and the blocked, the waves started with their count by month
   from `brigade ledger`, the waves closed with the cancelled, and the tasks merged out of the tasks the last 12 waves

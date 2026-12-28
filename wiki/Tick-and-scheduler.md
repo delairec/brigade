@@ -382,6 +382,12 @@ dies before it records a `run.finished` does.
 - `tick --once` takes the lock without waiting: when another tick holds it, it writes one line naming the lock on
   stderr, writes nothing and exits 0. Otherwise it writes the heartbeat `$XDG_STATE_HOME/brigade/tick.json`
   atomically: `schema_version`, `ts`, `duration_ms`, `actions_applied` and `actions_failed`.
+- Just before its heartbeat, a full tick, of `--once` or of `--loop`, replaces `tasks-not-launched.json` beside it:
+  `schema_version`, `ts`, the instant of the tick, and `tasks`, the tasks it did not launch, each with its `project`,
+  its `wave`, its `task` and its `cause`, computed by the function `--dry-run` prints them from. A tick that stands down
+  and `--dry-run` leave the file as it is. `brigade status --json` holds it as `tasks_not_launched`, null without a file
+  it can read, and Home reads the causes there. Home runs `brigade tick --dry-run` on the button of its block
+  Next tick alone.
 - `--dry-run` takes no lock and writes neither the heartbeat nor a tick trail, its records going to the trail of a
   command.
 - `--dry-run` prints, after its decisions, the tasks not launched: each queued or parked task of an open wave that the

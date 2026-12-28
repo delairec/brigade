@@ -8,7 +8,8 @@ ELM_W1 = {
     "branch": "integration/elm_w1",
     "last_event": "wave.started",
     "tasks": 3,
-    "task_states": {"running": 1, "queued": 2},
+    "task_states": {"running": 1, "queued": 1, "parked": 1},
+    "waiting_tasks": ["E3", "E4"],
     "halt": None,
 }
 OAK_W2_BLOCKED = {
@@ -18,6 +19,7 @@ OAK_W2_BLOCKED = {
     "last_event": "wave.blocked",
     "tasks": 2,
     "task_states": {"blocked:quota": 2},
+    "waiting_tasks": [],
     "halt": {"reason": "quota", "resume_at": "2026-10-19T10:00:00Z", "age_s": 600},
 }
 LIVE_RUN_OF_E1 = {"run": "20261019T080000Z-e1", "slot": "build", "project": "elm", "wave": "elm_w1", "task": "E1"}
@@ -44,6 +46,7 @@ STATUS = {
         "blocked_waves": [],
     },
     "last_tick": {"ts": "2026-10-19T08:55:00Z", "duration_ms": 120, "actions_applied": 2},
+    "tasks_not_launched": None,
     "studies": [],
     "orders": [],
     "last_closed_wave": None,
@@ -68,10 +71,7 @@ QUIET_DAY = {
     "since": "2026-10-18T09:00:00Z",
 }
 EMPTY_INBOX = {"schema_version": 1, "signals": [], "families": [], "patterns": [], "answers": []}
-NO_TASK_WAITING = {"schema_version": 1, "mode": "dry-run", "tasks_not_launched": []}
-HOME = HomeDocuments(
-    status=STATUS, scheduler=FRESH_SCHEDULER, ledger=QUIET_DAY, inbox=EMPTY_INBOX, dry_run=NO_TASK_WAITING
-)
+HOME = HomeDocuments(status=STATUS, scheduler=FRESH_SCHEDULER, ledger=QUIET_DAY, inbox=EMPTY_INBOX)
 
 
 def create_home(status_change: dict) -> HomeDocuments:
@@ -80,7 +80,6 @@ def create_home(status_change: dict) -> HomeDocuments:
         scheduler=FRESH_SCHEDULER,
         ledger=QUIET_DAY,
         inbox=EMPTY_INBOX,
-        dry_run=NO_TASK_WAITING,
     )
 
 
@@ -133,7 +132,6 @@ class RenderHomeSentenceTest(unittest.TestCase):
                     scheduler=scheduler,
                     ledger=QUIET_DAY,
                     inbox=EMPTY_INBOX,
-                    dry_run=NO_TASK_WAITING,
                 )
 
                 # Act
@@ -154,7 +152,6 @@ class RenderHomeSentenceTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger=QUIET_DAY,
             inbox={**EMPTY_INBOX, "patterns": [{"name": "p1", "signals": []}]},
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -368,7 +365,6 @@ class RenderHomeNeedsYouTest(unittest.TestCase):
                 "signals": [{"id": "s1"}, {"id": "s2"}],
                 "patterns": [{"name": "p1", "signals": ["s1"]}, {"name": "p2", "signals": ["s1", "s9"]}],
             },
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -384,9 +380,9 @@ class RenderHomeNeedsYouTest(unittest.TestCase):
             "<div><h3>2 proposed patterns wait for a decision</h3>"
             "<p>they cover 1 of the 2 new signals</p></div>"
             '<div class="act"><a class="btn btn-primary" href="#inbox">Decide in the inbox</a></div></li>'
-            '<li class="needs-you tone-you"><span class="mark">II</span>'
-            "<div><h3>1 scans are parked: corpus_lint_oak</h3><p>1 new signals, the oldest 15m</p></div>"
-            '<div class="act"><code class="cmd">brigade study run corpus_lint_oak</code></div></li>'
+            '<li class="needs-you tone-you"><span class="mark">?</span>'
+            "<div><h3>1 scan holds new signals: corpus_lint_oak</h3><p>1 new signal, the oldest 15m</p></div>"
+            '<div class="act"><a class="btn btn-primary" href="#inbox">Read them in the Inbox</a></div></li>'
             '<li class="needs-you tone-you"><span class="mark">?</span>'
             "<div><h3>Milestone M2 of oak waits for your merge</h3><p>pull request 31 is open</p></div>"
             '<div class="act"><code class="cmd">cd /srv/oak &amp;&amp; gh pr merge 31</code></div></li>'
@@ -470,8 +466,8 @@ class RenderHomeNeedsYouTest(unittest.TestCase):
         # Assert
         self.assertIn(
             '<section class="block"><div class="block-head"><h2>Needs you</h2><p>What stays stopped until you act, most blocking first.</p></div><div class="empty-state"><p class="empty-why">nothing needs you</p>'
-            '<p class="empty-fill">a halted wave, a proposed pattern, a parked scan, a pull request to merge'
-            " or a parked order would show here</p></div></section>",
+            '<p class="empty-fill">a halted wave, a proposed pattern, a scan holding new signals, a pull request to merge,'
+            " a parked order or a parked study would show here</p></div></section>",
             fragment,
         )
 
@@ -508,53 +504,95 @@ class RenderHomeNeedsYouTest(unittest.TestCase):
 
 
 class RenderHomeTasksWaitingTest(unittest.TestCase):
-    def test_should_say_beside_its_open_wave_why_each_task_the_next_tick_does_not_launch_waits(self):
+    def test_should_say_beside_its_open_wave_why_each_waiting_task_was_not_launched_and_when_that_was_read(self):
         # Arrange
-        dry_run = {
-            **NO_TASK_WAITING,
-            "tasks_not_launched": [
+        reading = {
+            "ts": "2026-10-19T08:55:00Z",
+            "tasks": [
                 {"project": "elm", "wave": "elm_w1", "task": "E3", "cause": "after E2"},
                 {"project": "elm", "wave": "elm_w1", "task": "E4", "cause": "no free build slot: 1 used of SLOTS 1"},
             ],
         }
-        home = HomeDocuments(
-            status=STATUS, scheduler=FRESH_SCHEDULER, ledger=QUIET_DAY, inbox=EMPTY_INBOX, dry_run=dry_run
-        )
 
         # Act
-        fragment = render_home(home)
+        fragment = render_home(create_home({"tasks_not_launched": reading}))
 
         # Assert
+        self.assertIn("<p>Open waves and live runs. Causes read by the tick of 2026-10-19 08:55Z.</p>", fragment)
         self.assertIn(
             "<td>E3: after E2<br>E4: no free build slot: 1 used of SLOTS 1</td></tr></tbody></table></section>",
             fragment,
         )
 
-    def test_should_say_nothing_holds_a_wave_whose_tasks_all_launch(self):
+    def test_should_show_no_cause_for_a_task_launched_since_the_reading(self):
+        # Arrange
+        reading = {
+            "ts": "2026-10-19T08:55:00Z",
+            "tasks": [
+                {"project": "elm", "wave": "elm_w1", "task": "E1", "cause": "after E0"},
+                {"project": "elm", "wave": "elm_w1", "task": "E3", "cause": "after E2"},
+                {"project": "elm", "wave": "elm_w1", "task": "E4", "cause": "after E3"},
+            ],
+        }
+
         # Act
-        fragment = render_home(HOME)
+        fragment = render_home(create_home({"tasks_not_launched": reading}))
+
+        # Assert
+        self.assertIn("<td>E3: after E2<br>E4: after E3</td>", fragment)
+        self.assertNotIn("E1: after E0", fragment)
+
+    def test_should_say_a_waiting_task_the_reading_does_not_name_is_not_looked_at_yet(self):
+        # Arrange
+        reading = {
+            "ts": "2026-10-19T08:55:00Z",
+            "tasks": [
+                {"project": "elm", "wave": "elm_w1", "task": "E3", "cause": "after E2"},
+                {"project": "oak", "wave": "oak_w2", "task": "E4", "cause": "the cause of another wave"},
+            ],
+        }
+
+        # Act
+        fragment = render_home(create_home({"tasks_not_launched": reading}))
+
+        # Assert
+        self.assertIn("<td>E3: after E2<br>E4: not looked at yet</td>", fragment)
+
+    def test_should_show_home_whole_and_say_the_causes_come_with_the_next_tick_without_a_reading(self):
+        # Arrange
+        no_reading = None
+
+        # Act
+        fragment = render_home(create_home({"tasks_not_launched": no_reading}))
+
+        # Assert
+        self.assertIn("<p>Open waves and live runs. The causes come with the next tick.</p>", fragment)
+        self.assertIn("<td>E3: not looked at yet<br>E4: not looked at yet</td>", fragment)
+        self.assertIn("<h2>Studies</h2>", fragment)
+
+    def test_should_say_nothing_holds_a_wave_without_a_waiting_task(self):
+        # Arrange
+        no_waiting_task = []
+
+        # Act
+        fragment = render_home(create_home({"waves": [{**ELM_W1, "waiting_tasks": no_waiting_task}]}))
 
         # Assert
         self.assertIn("<td>\u2013</td><td>\u2013</td></tr></tbody></table></section>", fragment)
 
-    def test_should_render_a_cause_holding_markup_escaped(self):
+    def test_should_render_a_task_and_a_cause_holding_markup_escaped(self):
         # Arrange
-        dry_run = {
-            **NO_TASK_WAITING,
-            "tasks_not_launched": [
-                {"project": "elm", "wave": "elm_w1", "task": "E3", "cause": "task E3 parked: <b>no</b>"}
-            ],
+        wave = {**ELM_W1, "waiting_tasks": ["<i>E3</i>"]}
+        reading = {
+            "ts": "2026-10-19T08:55:00Z",
+            "tasks": [{"project": "elm", "wave": "elm_w1", "task": "<i>E3</i>", "cause": "parked: <b>no</b>"}],
         }
-        home = HomeDocuments(
-            status=STATUS, scheduler=FRESH_SCHEDULER, ledger=QUIET_DAY, inbox=EMPTY_INBOX, dry_run=dry_run
-        )
 
         # Act
-        fragment = render_home(home)
+        fragment = render_home(create_home({"waves": [wave], "tasks_not_launched": reading}))
 
         # Assert
-        self.assertIn("<td>E3: task E3 parked: &lt;b&gt;no&lt;/b&gt;</td>", fragment)
-        self.assertNotIn("<b>no</b>", fragment)
+        self.assertIn("<td>&lt;i&gt;E3&lt;/i&gt;: parked: &lt;b&gt;no&lt;/b&gt;</td>", fragment)
 
 
 class RenderHomeAtWorkTest(unittest.TestCase):
@@ -567,7 +605,7 @@ class RenderHomeAtWorkTest(unittest.TestCase):
 
         # Assert
         self.assertIn(
-            '<section class="block"><div class="block-head"><h2>At work</h2><p>Open waves and live runs.</p></div><table><thead><tr><th>wave</th><th>state</th><th>tasks</th><th>live run</th><th>why nothing runs</th>'
+            '<section class="block"><div class="block-head"><h2>At work</h2><p>Open waves and live runs. The causes come with the next tick.</p></div><table><thead><tr><th>wave</th><th>state</th><th>tasks</th><th>live run</th><th>why nothing runs</th>'
             '</tr></thead><tbody><tr><td><a href="#waves/elm_w1">elm_w1</a><br><span class="muted">elm</span></td>'
             '<td><span class="pill"><span class="tone tone-work"><span class="tone-shape" aria-hidden="true">●</span>running</span></span></td><td><svg class="segment-strip"',
             fragment,
@@ -575,7 +613,7 @@ class RenderHomeAtWorkTest(unittest.TestCase):
         self.assertIn(
             '</svg> <span class="muted num">0 of 3 merged</span></td>'
             '<td><a href="#runs/20261019T080000Z-e1">20261019T080000Z-e1</a><br><span class="muted">build · E1</span>'
-            "</td><td>\u2013</td></tr></tbody></table></section>",
+            "</td><td>E3: not looked at yet<br>E4: not looked at yet</td></tr></tbody></table></section>",
             fragment,
         )
 
@@ -601,7 +639,7 @@ class RenderHomeAtWorkTest(unittest.TestCase):
 
         # Assert
         self.assertIn(
-            '<section class="block"><div class="block-head"><h2>At work</h2><p>Open waves and live runs.</p></div><div class="empty-state"><p class="empty-why">no wave is open</p>'
+            '<section class="block"><div class="block-head"><h2>At work</h2><p>Open waves and live runs. The causes come with the next tick.</p></div><div class="empty-state"><p class="empty-why">no wave is open</p>'
             '<p class="empty-fill">the tick starts a wave once a milestone holds a ratified task</p></div></section>',
             fragment,
         )
@@ -613,7 +651,6 @@ class RenderHomeAtWorkTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger={**QUIET_DAY, "events": {"tick.action_failed": 3}},
             inbox=EMPTY_INBOX,
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -689,6 +726,7 @@ class RenderHomeAtWorkTest(unittest.TestCase):
                         "last_run": None,
                         "outcome": None,
                         "due": True,
+                        "parking": None,
                     },
                     {
                         "name": "debt",
@@ -697,6 +735,7 @@ class RenderHomeAtWorkTest(unittest.TestCase):
                         "last_run": "20261019T081500Z-d1",
                         "outcome": "parked",
                         "due": False,
+                        "parking": {"step": "collect", "reason": "boom", "age_s": 60},
                     },
                 ],
                 "orders": [
@@ -738,11 +777,20 @@ STALE_BRANCHES_STUDY = {
     "last_run": "20261018T080000Z-5b1a2c",
     "outcome": "done",
     "due": False,
+    "parking": None,
+}
+TRIAGE_PARKED = {
+    "name": "triage",
+    "every": "24h",
+    "last_run": "20261019T081000Z-t1",
+    "outcome": "parked",
+    "due": False,
+    "parking": {"step": "2-judge", "reason": "the judging run <r1> gave no answer", "age_s": 3000},
 }
 
 
 class RenderHomeAsTheMockupTest(unittest.TestCase):
-    def test_should_say_the_scans_holding_new_signals_are_parked_with_the_command_that_runs_one(self):
+    def test_should_say_the_scans_hold_new_signals_with_their_count_and_a_link_to_the_inbox(self):
         # Arrange
         inbox = {"new_signals": 31, "scans": [STALE_BRANCHES_SCAN, WORKTREES_SCAN], "stalls": []}
 
@@ -751,8 +799,24 @@ class RenderHomeAsTheMockupTest(unittest.TestCase):
 
         # Assert
         self.assertIn(
-            "<h3>2 scans are parked: stale_branches, worktrees</h3><p>31 new signals, the oldest 17d</p></div>"
-            '<div class="act"><code class="cmd">brigade study run stale_branches</code></div>',
+            "<h3>2 scans hold new signals: stale_branches, worktrees</h3><p>31 new signals, the oldest 17d</p></div>"
+            '<div class="act"><a class="btn btn-primary" href="#inbox">Read them in the Inbox</a></div>',
+            fragment,
+        )
+
+    def test_should_list_a_study_whose_last_run_parked_with_its_reason_its_age_and_the_command_resuming_it(self):
+        # Arrange
+        home = create_home({"studies": [STALE_BRANCHES_STUDY, TRIAGE_PARKED]})
+
+        # Act
+        fragment = render_home(home)
+
+        # Assert
+        self.assertIn(
+            '<ul class="needs-you-list"><li class="needs-you tone-you"><span class="mark">II</span>'
+            "<div><h3>Study triage is parked</h3>"
+            "<p>50m ago, parked at 2-judge: the judging run &lt;r1&gt; gave no answer</p></div>"
+            '<div class="act"><code class="cmd">brigade study run triage</code></div></li></ul>',
             fragment,
         )
 
@@ -793,7 +857,6 @@ class RenderHomeAsTheMockupTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger={**QUIET_DAY, "events": {"wave.started": 1, "milestone.reported": 1}},
             inbox=EMPTY_INBOX,
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -812,7 +875,6 @@ class RenderHomeLastDayTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger={**QUIET_DAY, "waves_started": {"2026-10": ["oak_w3"]}},
             inbox=EMPTY_INBOX,
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -831,7 +893,6 @@ class RenderHomeLastDayTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger={**QUIET_DAY, "events": {"milestone.reported": 1}},
             inbox=EMPTY_INBOX,
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -850,7 +911,6 @@ class RenderHomeLastDayTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger=QUIET_DAY,
             inbox=EMPTY_INBOX,
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -867,7 +927,6 @@ class RenderHomeLastDayTest(unittest.TestCase):
             scheduler=FRESH_SCHEDULER,
             ledger={**QUIET_DAY, "events": {"run.finished": 24}, "segments": segments},
             inbox=EMPTY_INBOX,
-            dry_run=NO_TASK_WAITING,
         )
 
         # Act
@@ -880,9 +939,7 @@ class RenderHomeLastDayTest(unittest.TestCase):
 
     def test_should_not_say_the_tick_is_healthy_when_the_scheduler_reports_it_stale(self):
         # Arrange
-        home = HomeDocuments(
-            status=STATUS, scheduler=STALE_SCHEDULER, ledger=QUIET_DAY, inbox=EMPTY_INBOX, dry_run=NO_TASK_WAITING
-        )
+        home = HomeDocuments(status=STATUS, scheduler=STALE_SCHEDULER, ledger=QUIET_DAY, inbox=EMPTY_INBOX)
 
         # Act
         fragment = render_home(home)

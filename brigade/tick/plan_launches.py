@@ -23,6 +23,10 @@ class HeldTask:
     task: str
     cause: str
 
+    @classmethod
+    def from_document(cls, document: dict) -> "HeldTask":
+        return cls(project=document["project"], wave=document["wave"], task=document["task"], cause=document["cause"])
+
     def to_document(self) -> dict:
         return {"project": self.project, "wave": self.wave, "task": self.task, "cause": self.cause}
 

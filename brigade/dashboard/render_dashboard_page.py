@@ -10,7 +10,6 @@ HOME_PAGE = "home"
 HIDDEN_NEXT_TICK = '<section class="next-tick" hidden>'
 SHOWN_NEXT_TICK = '<section class="next-tick">'
 EMPTY_REGION = re.compile(r'(<(\w+)\b[^>]*\bdata-region="([^"]+)"[^>]*>)(</\2>)')
-EMPTY_NEXT_TICK = re.compile(r'(<(\w+)\b[^>]*\bdata-next-tick="([^"]+)"[^>]*>)(</\2>)')
 
 
 def render_dashboard_page(page: str, view: str, answer: Callable[[str], str]) -> str:
@@ -19,7 +18,7 @@ def render_dashboard_page(page: str, view: str, answer: Callable[[str], str]) ->
 
     shell = EMPTY_REGION.sub(fill_region, answer(PAGE_PATH))
     if page == HOME_PAGE:
-        shell = EMPTY_NEXT_TICK.sub(fill_region, shell.replace(HIDDEN_NEXT_TICK, SHOWN_NEXT_TICK))
+        shell = shell.replace(HIDDEN_NEXT_TICK, SHOWN_NEXT_TICK)
     return (
         shell.replace(STYLESHEET_LINK, f"<style>{answer(STYLESHEET_PATH)}</style>")
         .replace(SCRIPT_TAG, "")

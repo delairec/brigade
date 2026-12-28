@@ -434,7 +434,7 @@ HOME = (
     '{"schema_version": 1, "projects": [{"name": "oak", "paused": false, "forge": "none", "remote": null, "corpus": false}], "waves": [], "self_resumed_waves": [], "live_runs": [],'
     ' "awaiting_merge": [], "inbox": {"new_signals": 0, "scans": [], "stalls": []},'
     ' "quota": {"window_hours": 5, "usage": {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 0,'
-    ' "cache_read_input_tokens": 0}, "runs_without_usage": 0, "blocked_waves": []}, "last_tick": null, "studies": [], "orders": [],'
+    ' "cache_read_input_tokens": 0}, "runs_without_usage": 0, "blocked_waves": []}, "last_tick": null, "tasks_not_launched": null, "studies": [], "orders": [],'
     ' "last_closed_wave": null, "last_milestone_reported": null}\n'
 )
 FRESH_SCHEDULER = '{"schema_version": 1, "stale": false, "last_tick": null}\n'
@@ -448,17 +448,15 @@ HOME_SCHEDULER = (PYTHON, ENTRY_POINT, "scheduler", "status", "--json")
 HOME_LEDGER = (PYTHON, ENTRY_POINT, "ledger", "--since", "1d", "--json")
 HOME_INBOX = (PYTHON, ENTRY_POINT, "inbox", "list", "--json")
 NEXT_TICK = (PYTHON, ENTRY_POINT, "tick", "--dry-run", "--json")
-NO_TASK_WAITING = '{"schema_version": 1, "mode": "dry-run", "tasks_not_launched": []}\n'
 
 
-def create_home_runner(status: str, dry_run: str = NO_TASK_WAITING) -> ScriptedProcessRunner:
+def create_home_runner(status: str) -> ScriptedProcessRunner:
     return ScriptedProcessRunner(
         {
             HOME_STATUS: ProcessAnswer(stdout=status),
             HOME_SCHEDULER: ProcessAnswer(stdout=FRESH_SCHEDULER),
             HOME_LEDGER: ProcessAnswer(stdout=QUIET_DAY),
             HOME_INBOX: ProcessAnswer(stdout=EMPTY_INBOX),
-            NEXT_TICK: ProcessAnswer(stdout=dry_run),
         }
     )
 
@@ -865,6 +863,16 @@ class AnswerDashboardRequestOfTheHomeViewTest(unittest.TestCase):
             b'<td> <button type="button" data-post="/api/projects/oak/pause">pause</button></td></tr>',
             response.body,
         )
+
+    def test_should_answer_home_without_running_the_dry_run_of_the_tick(self):
+        # Arrange
+        runner = create_home_runner(HOME)
+
+        # Act
+        answer_get("/views/status", create_test_runtime(run_process=runner.run))
+
+        # Assert
+        self.assertEqual(runner.argvs, [HOME_STATUS, HOME_SCHEDULER, HOME_LEDGER, HOME_INBOX])
 
 
 class AnswerDashboardRequestOfTheNextTickTest(unittest.TestCase):
@@ -1305,18 +1313,19 @@ class AnswerDashboardRequestOfAViewOfOneProjectTest(unittest.TestCase):
 
     def test_should_leave_out_of_home_the_tasks_waiting_in_the_waves_of_the_others(self):
         # Arrange
-        dry_run = json.dumps(
-            {
-                "schema_version": 1,
-                "mode": "dry-run",
-                "tasks_not_launched": [
-                    {"project": "oak", "wave": "oak_w2", "task": "O4", "cause": "after O3"},
-                    {"project": "elm", "wave": "elm_w1", "task": "E3", "cause": "after E2"},
-                ],
-            }
-        )
-        oak_w2 = {"wave": "oak_w2", "project": "oak", "tasks": 1, "task_states": {"queued": 1}, "halt": None}
-        runner = create_home_runner(json.dumps({**json.loads(HOME), "waves": [oak_w2]}), dry_run)
+        reading = {
+            "ts": "2026-10-19T08:55:00Z",
+            "tasks": [
+                {"project": "oak", "wave": "oak_w2", "task": "O4", "cause": "after O3"},
+                {"project": "elm", "wave": "elm_w1", "task": "E3", "cause": "after E2"},
+            ],
+        }
+        wave = {"tasks": 1, "task_states": {"queued": 1}, "halt": None}
+        waves = [
+            {**wave, "wave": "oak_w2", "project": "oak", "waiting_tasks": ["O4"]},
+            {**wave, "wave": "elm_w1", "project": "elm", "waiting_tasks": ["E3"]},
+        ]
+        runner = create_home_runner(json.dumps({**json.loads(HOME), "waves": waves, "tasks_not_launched": reading}))
 
         # Act
         response = answer_get("/views/status?project=oak", create_test_runtime(run_process=runner.run))
