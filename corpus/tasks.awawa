@@ -24564,7 +24564,7 @@ TASK B343
 	TITLE "The tick removes a merged local branch whose commits a rebase rewrote, found by their"
 		+ "patch-id, and a local branch heading no pull request once the main branch contains it,"
 		+ "no worktree holds it and it has not moved for seven days"
-	STATUS draft
+	STATUS todo
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
@@ -24600,12 +24600,10 @@ TASK B343
 		+ "found in <ref>, a commit it marks + is not, and a merge commit, which it lists under"
 		+ "neither mark, has reached the forge by ancestry alone"
 	SPEC "the tick removes a stale branch, or the branch of an ended milestone or wave, whose every"
-		+ "commit has reached the forge so, the other guards of @TASK.B248 unchanged: a live run, a"
+		+ "commit has reached the forge so, the other guards of TASK B248 unchanged: a live run, a"
 		+ "lock, uncommitted changes, the main checkout"
-		REF @TASK.B248
 	SPEC "a branch holding one commit that has not is kept and named once with the reason a commit"
-		+ "outside the merged pull request, as SPEC 3 of @TASK.B248 rules"
-		REF @TASK.B248
+		+ "outside the merged pull request, as SPEC 3 of TASK B248 rules"
 	SPEC "the tick removes a local branch that heads no pull request, in any state, once the main"
 		+ "branch contains its head, no worktree git lists holds it, the main checkout included,"
 		+ "and it has not moved for seven days"
@@ -24620,8 +24618,7 @@ TASK B343
 	SPEC "a branch whose reflog holds no entry is kept"
 	SPEC "PROJECT.MAIN and a branch the ledger records for a milestone or a wave are never removed"
 		+ "so: the branch of an active milestone or of an open wave stays, and that of an ended one"
-		+ "stays to the removal @TASK.B234 delivered"
-		REF @TASK.B234
+		+ "stays to the removal TASK B234 delivered"
 	SPEC "where the pull requests of a project on a forge could not be read, no branch of it is"
 		+ "taken as heading none"
 	SPEC "a branch heading no pull request that fails one of these conditions is left as it is,"
@@ -24641,9 +24638,8 @@ TASK B343
 	SPEC "once the branch is gone or has moved, the tick records nothing more for it and the signal"
 		+ "stays as the user left it, new or dismissed, as the signal of a scan whose branch is"
 		+ "gone does today"
-	SPEC "the scans stale_branches and worktrees of @TASK.B33 are unchanged: a branch heading no"
+	SPEC "the scans stale_branches and worktrees of TASK B33 are unchanged: a branch heading no"
 		+ "pull request is not stale and is an item of neither"
-		REF @TASK.B33
 	SPEC "brigade tick --dry-run prints such a branch among the leftovers of the snapshot and its"
 		+ "removal among the decisions; the removal is applied and recorded as that of a stale"
 		+ "branch is"
@@ -24708,3 +24704,5 @@ TASK B343
 		+ "dans l'inbox. Ce devrait être un cas à la marge, mais au moins on en aura le coeur net."
 		+ "»"
 		REF @DECISION.AStaleBranchIsALocalBranchWhosePullRequestsAreAllMergedOrClosed
+	SOURCE "ratified by the user on 2026-12-28, in the pull request that drafts it: « passe en todo"
+		+ "dans la même pr »"
