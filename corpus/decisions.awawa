@@ -8733,12 +8733,21 @@ DECISION HomeListsTheTasksTheNextTickDoesNotLaunchInASectionOfTheirOwnWithTheirP
 	STATUS active
 	DESC "binds @TASK.B178: Needs you keeps the halted waves, which wait for the user"
 		REF @TASK.B178
+	DESC "ruled on 2026-12-27: Home no longer runs brigade tick --dry-run for them; each full tick"
+		+ "writes the tasks it did not launch with their causes, and Home reads them through"
+		+ "brigade status --json with their time; binds @TASK.B292, and until its delivery Home"
+		+ "reads the dry run"
+		REF @TASK.B292
+	REJECTED "the causes computed by the dry run after the page is shown, option (b): the"
+		+ "simulation, 27 s and its calls to the forge, would still run at each tick while Home is"
+		+ "open"
 	REJECTED "the waiting tasks under Needs you: a task held by AFTER or by the slots waits for the"
 		+ "tick, not for the user, and would raise the tile counting what needs the user"
 	REJECTED "the waiting tasks narrowed by the waves Home lists: a row without its project would"
 		+ "show in the view of every project"
 	SOURCE "the build run of @TASK.B178"
 		REF @TASK.B178
+	SOURCE "the user's ruling of 2026-12-27 on where Home reads the causes, option A: « oui ok »"
 
 DECISION TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites
 	TITLE "the review run judges the pull request of a task against its SPEC lines, against the"
