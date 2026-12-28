@@ -33,7 +33,7 @@ from brigade.system.create_directory import create_directory
 from brigade.system.launch_argv_request import LaunchArgvRequest
 from brigade.system.parse_result_answer import ParseResultAnswer
 from brigade.system.parse_result_request import ParseResultRequest
-from brigade.system.paths import RUN_DIRECTORY_VARIABLE
+from brigade.system.paths import PROGRESS_FILE_VARIABLE, RUN_DIRECTORY_VARIABLE
 from brigade.system.process_trace import CUT, EXITED, STOPPED, ProcessTrace
 from brigade.system.reset_hour import ResetHour
 from brigade.system.resume_argv_request import ResumeArgvRequest
@@ -47,7 +47,6 @@ from brigade.system.wait_within_limit import WallLimit, wait_within_limit
 from brigade.system.write_text_file import write_text_file
 
 FIRST_SEGMENT = 1
-PROGRESS_FILE_VARIABLE = "BRIGADE_PROGRESS_FILE"
 WALL_LIMIT_OUTCOME = "wall_limit"
 STOPPED_OUTCOME = "stopped"
 FAILED_OUTCOME = "failed"

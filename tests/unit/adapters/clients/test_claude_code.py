@@ -58,7 +58,7 @@ class ClaudeCodeProbeTest(unittest.TestCase):
                 "schema_version": 1,
                 "client": "claude-code",
                 "version_argv": ["claude", "--version"],
-                "operations": ["probe", "launch", "result", "resume", "transcripts", "actions"],
+                "operations": ["probe", "launch", "result", "resume", "transcripts", "actions", "recorded-acts"],
                 "features": ["turn_count", "tool_grants", "reset_hour", "graceful_stop"],
                 "models": {"deepest": "fable", "deep": "fable", "standard": "opus", "light": "sonnet"},
                 "edit_tools": ["Edit", "Write", "NotebookEdit"],

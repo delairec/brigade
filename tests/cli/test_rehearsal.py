@@ -115,6 +115,7 @@ class BrigadeRehearsalOfAThreeTaskWaveOnTheFakeClientTest(unittest.TestCase):
                     "order.started": 1,
                     "pr.merged": 3,
                     "run.finished": 8,
+                    "run.profiled": 8,
                     "step.done": 6,
                     "task.branch_cut": 3,
                     "task.pr_opened": 3,

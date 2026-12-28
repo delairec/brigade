@@ -13,7 +13,7 @@ Every command of brigade, what it does in one line, and the page that documents 
 | `brigade doctor` | inspect the prerequisites and report the optional items with their fallback | [Install](Install.md) |
 | `brigade init [--remote <url>]` | create the registry repository, its schema and `config.toml`; `--remote` sets the url as its `origin` | [Install](Install.md) |
 | `brigade project add\|list\|show\|pause\|resume` | register the projects brigade works on, list and show them | [Projects](Projects.md) |
-| `brigade adapter <operation>` | answer one operation of the configured client adapter: `probe`, `launch-argv`, `parse-result`, `resume-argv`, `transcripts`, `actions` | [Client adapters](Client-adapters.md) |
+| `brigade adapter <operation>` | answer one operation of the configured client adapter: `probe`, `launch-argv`, `parse-result`, `resume-argv`, `transcripts`, `actions`, `recorded-acts` | [Client adapters](Client-adapters.md) |
 | `brigade adapter matrix` | print the capabilities every client adapter declares | [Client adapters](Client-adapters.md) |
 | `brigade role list\|show\|lint` | list, show and lint the roles each slot resolves to | [Roles](Roles.md) |
 | `brigade scheduler install\|status\|wake` | install what fires the tick, report it, and wake it | [Tick and scheduler](Tick-and-scheduler.md) |

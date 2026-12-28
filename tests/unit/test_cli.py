@@ -16,23 +16,24 @@ from brigade.tick.read_sleep_record import read_sleep_record
 from brigade.tick.sleep_record import Sleep, SleepRecord
 
 ADAPTER_MATRIX = (
-    "| Supported client | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants | Reset hour"
-    " | Graceful stop |\n"
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
-    "| claude-code | full | full | full | full | full | full | full | full | full |\n"
-    "| vibe | full | full | fallback | full | fallback | full | full | fallback | fallback |\n"
+    "| Supported client | Launch | Result | Resume | Transcripts | Actions | Recorded-acts | Turn count"
+    " | Tool grants | Reset hour | Graceful stop |\n"
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+    "| claude-code | full | full | full | full | full | full | full | full | full | full |\n"
+    "| vibe | full | full | fallback | full | fallback | full | full | full | fallback | fallback |\n"
     "\n"
-    "| Test-suite adapter | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants | Reset hour"
-    " | Graceful stop |\n"
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
-    "| fake | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback |\n"
-    "| fake-fallback | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback |\n"
+    "| Test-suite adapter | Launch | Result | Resume | Transcripts | Actions | Recorded-acts | Turn count"
+    " | Tool grants | Reset hour | Graceful stop |\n"
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+    "| fake | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback | fallback |\n"
+    "| fake-fallback | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback | fallback |\n"
     "\n"
     "Fallbacks:\n"
     "\n"
     "- no resume: a fresh launch from the progress file\n"
     "- no transcripts: brigade's log of the run\n"
     "- no actions: one raw record per line of the client's output\n"
+    "- no recorded-acts: a profile of the segment that says nothing was read\n"
     "- no turn count: turns null and the run held on the clock alone\n"
     "- no tool grants: the client's unattended mode and a disposable worktree for a reading slot\n"
     "- no reset hour: now plus thirty minutes\n"
@@ -95,6 +96,7 @@ class MainGroupHelpTest(MainTestCase):
         # Arrange
         rows = [
             ("adapter", "actions", "answer actions, the request read on stdin"),
+            ("adapter", "recorded-acts", "answer recorded-acts, the request read on stdin"),
             ("adapter", "launch-argv", "answer launch-argv, the request read on stdin"),
             ("adapter", "matrix", "print the capabilities every client adapter declares"),
             ("adapter", "parse-result", "answer parse-result, the request read on stdin"),

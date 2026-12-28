@@ -1,0 +1,128 @@
+import unittest
+
+from brigade.profiles.shell_call import ShellCommand
+from brigade.profiles.split_shell_call import split_shell_call
+
+NO_VARIABLES = {}
+
+
+class SplitShellCallTest(unittest.TestCase):
+    def test_should_cut_a_call_into_its_simple_commands_the_first_of_each_pipeline(self):
+        for text, commands in [
+            ("git status && git diff", (ShellCommand(("git", "status")), ShellCommand(("git", "diff")))),
+            ("ls brigade | wc -l; pwd", (ShellCommand(("ls", "brigade"), filtered=True), ShellCommand(("pwd",)))),
+            ("git fetch || git status &", (ShellCommand(("git", "fetch")), ShellCommand(("git", "status")))),
+            ("git add -A\ngit status", (ShellCommand(("git", "add", "-A")), ShellCommand(("git", "status")))),
+            ("git log \\\n  --oneline", (ShellCommand(("git", "log", "--oneline")),)),
+            ("(git status)", (ShellCommand(("git", "status")),)),
+            ("grep 'a|b;c' file", (ShellCommand(("grep", "a|b;c", "file")),)),
+            ("git status # the tree; git diff", (ShellCommand(("git", "status")),)),
+            ("# the tree\ngit status", (ShellCommand(("git", "status")),)),
+            ("SHA=$(git rev-parse HEAD)", (ShellCommand(("git", "rev-parse", "HEAD")),)),
+            (
+                "if git diff --quiet; then git push; fi",
+                (ShellCommand(("git", "diff", "--quiet")), ShellCommand(("git", "push"))),
+            ),
+            ("for f in a b; do cat $f; done", (ShellCommand(("cat", "$f")),)),
+            (
+                "cat > notes <<'EOF'\ngit push; rm x\nEOF\ngit status",
+                (ShellCommand(("cat",), written_to="notes"), ShellCommand(("git", "status"))),
+            ),
+            ("LANG=C git status 2>&1", (ShellCommand(("git", "status")),)),
+            ("git status # the tree\ngit diff", (ShellCommand(("git", "status")), ShellCommand(("git", "diff")))),
+            ("git show main:a#b; pwd", (ShellCommand(("git", "show", "main:a#b")), ShellCommand(("pwd",)))),
+            ("grep '' file", (ShellCommand(("grep", "", "file")),)),
+            ("make |", (ShellCommand(("make",)),)),
+            ("> log; make", (ShellCommand(("make",)),)),
+            (
+                "if a; then b; elif c; then d; else e; fi",
+                (
+                    ShellCommand(("a",)),
+                    ShellCommand(("b",)),
+                    ShellCommand(("c",)),
+                    ShellCommand(("d",)),
+                    ShellCommand(("e",)),
+                ),
+            ),
+            ("while ! a; do b; done", (ShellCommand(("a",)), ShellCommand(("b",)))),
+            ("until a; do b; done", (ShellCommand(("a",)), ShellCommand(("b",)))),
+            ("{ time a; }", (ShellCommand(("a",)),)),
+        ]:
+            with self.subTest(text=text):
+                # Act
+                call = split_shell_call(text, NO_VARIABLES)
+
+                # Assert
+                self.assertEqual(call.commands, commands)
+
+    def test_should_leave_out_the_words_that_place_or_label_the_other_commands(self):
+        for text, commands in [
+            ("cd /srv && echo go && git status", (ShellCommand(("git", "status")),)),
+            ("cd /srv", (ShellCommand(("cd", "/srv")),)),
+            ("set -e; export A=1; source env; . env; printf go; git status", (ShellCommand(("git", "status")),)),
+            ("[ -f a ] && [[ -f a ]] && test -f a && git status", (ShellCommand(("git", "status")),)),
+            ("git status || true || : || exit 1", (ShellCommand(("git", "status")),)),
+            (
+                "echo done > notes; git status",
+                (ShellCommand(("echo", "done"), written_to="notes"), ShellCommand(("git", "status"))),
+            ),
+        ]:
+            with self.subTest(text=text):
+                # Act
+                call = split_shell_call(text, NO_VARIABLES)
+
+                # Assert
+                self.assertEqual(call.commands, commands)
+
+    def test_should_replace_the_variables_brigade_and_the_call_set(self):
+        # Arrange
+        variables = {"BRIGADE_RUN_DIR": "/state/runs/r1"}
+
+        # Act
+        call = split_shell_call("P=$BRIGADE_RUN_DIR/notes; cat ${P} $HOME", variables)
+
+        # Assert
+        self.assertEqual(call.commands, (ShellCommand(words=("cat", "/state/runs/r1/notes", "$HOME")),))
+
+    def test_should_tell_where_a_command_writes_and_whether_a_pipeline_filters_it(self):
+        for text, command in [
+            ("make > log 2>&1", ShellCommand(words=("make",), written_to="log")),
+            ("make >> log", ShellCommand(words=("make",), written_to="log")),
+            ("make 2>/dev/null", ShellCommand(words=("make",))),
+            ("make >/dev/null", ShellCommand(words=("make",))),
+            ("make >&2", ShellCommand(words=("make",))),
+            ("make 2> errors", ShellCommand(words=("make",))),
+            ("make < input", ShellCommand(words=("make",))),
+            ("make | tail -5", ShellCommand(words=("make",), filtered=True)),
+            ("make | tee log", ShellCommand(words=("make",), written_to="log")),
+            ("make | cat", ShellCommand(words=("make",))),
+        ]:
+            with self.subTest(text=text):
+                # Act
+                call = split_shell_call(text, NO_VARIABLES)
+
+                # Assert
+                self.assertEqual(call.commands, (command,))
+
+    def test_should_tell_whether_each_command_runs_only_once_the_one_before_it_passed(self):
+        for text, chained in [
+            ("a && b", True),
+            ("a", True),
+            ("a &&\nb\n", True),
+            ("# go\na && b", True),
+            ("a; b", False),
+            ("a && b || c", False),
+        ]:
+            with self.subTest(text=text):
+                # Act
+                call = split_shell_call(text, NO_VARIABLES)
+
+                # Assert
+                self.assertEqual(call.chained, chained)
+
+    def test_should_not_read_a_call_whose_quotes_never_close(self):
+        # Act
+        call = split_shell_call("echo 'never closed", NO_VARIABLES)
+
+        # Assert
+        self.assertIsNone(call)

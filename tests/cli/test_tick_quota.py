@@ -100,7 +100,7 @@ class BrigadeTickOfARemediationCutByARateLimitTest(LaunchingTickTestCase):
 
         # Assert
         self.assertEqual(
-            self.read_events()[11:],
+            self.read_events()[12:],
             [
                 {
                     "schema_version": 1,
@@ -119,6 +119,16 @@ class BrigadeTickOfARemediationCutByARateLimitTest(LaunchingTickTestCase):
                     "task": "S3",
                     "state": "fixing",
                     "reason": "resumed after the quota reset",
+                },
+                {
+                    "schema_version": 1,
+                    "ts": ANY,
+                    "event": "run.profiled",
+                    "run": ANY,
+                    "segment": 2,
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
                 },
                 {
                     "schema_version": 3,
@@ -213,7 +223,7 @@ class BrigadeTickOfARemediationCutByARateLimitWithAFallbackTest(LaunchingTickTes
 
         # Assert
         self.assertEqual(
-            self.read_events()[-2:],
+            self.read_events()[-3:],
             [
                 {
                     "schema_version": 1,
@@ -225,6 +235,16 @@ class BrigadeTickOfARemediationCutByARateLimitWithAFallbackTest(LaunchingTickTes
                     "client_taken": "fake-fallback",
                     "model_taken": "devstral",
                     "reason": "rate_limit",
+                },
+                {
+                    "schema_version": 1,
+                    "ts": ANY,
+                    "event": "run.profiled",
+                    "run": ANY,
+                    "segment": 2,
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
                 },
                 {
                     "schema_version": 3,

@@ -12,13 +12,14 @@ from brigade.system.probe_request import ProbeRequest
 from brigade.system.read_configuration import CONFIGURATION_OPTIONAL, read_configuration
 
 SCHEMA_VERSION = 1
-OPERATION_CAPABILITIES = ("launch", "result", "resume", "transcripts", "actions")
+OPERATION_CAPABILITIES = ("launch", "result", "resume", "transcripts", "actions", "recorded-acts")
 FEATURE_CAPABILITIES = ("turn_count", "tool_grants", "reset_hour", "graceful_stop")
 CAPABILITIES = OPERATION_CAPABILITIES + FEATURE_CAPABILITIES
 FALLBACKS = {
     "resume": "a fresh launch from the progress file",
     "transcripts": "brigade's log of the run",
     "actions": "one raw record per line of the client's output",
+    "recorded-acts": "a profile of the segment that says nothing was read",
     "turn_count": "turns null and the run held on the clock alone",
     "tool_grants": "the client's unattended mode and a disposable worktree for a reading slot",
     "reset_hour": "now plus thirty minutes",

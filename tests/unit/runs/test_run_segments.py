@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from brigade.errors import BrigadeError
 from brigade.ledger.budget_applied import BudgetApplied
 from brigade.ledger.describe_role_budget import RoleBudget
 from brigade.ledger.run_client_switched import RunClientSwitched
@@ -48,6 +49,16 @@ CAP_OF_FIVE_STEPS = RoleBudget(
 CAP_OF_TWELVE_STEPS = RoleBudget(
     shipped=12, computed=None, applied=12, segments=0, restarts=0, growth=None, restart_tokens=None
 )
+UNREAD_PROFILE = {
+    "schema_version": 1,
+    "ts": "2026-10-19T09:00:00Z",
+    "event": "run.profiled",
+    "run": RUN_ID,
+    "segment": 1,
+    "reading": "nothing",
+    "families": {},
+    "checks": [],
+}
 LAUNCH = {
     "schema_version": 1,
     "argv": ["double-client", "--print"],
@@ -64,6 +75,8 @@ class ClientAnsweringOutcomesDouble:
     def answer(self, operation: str, request: dict) -> dict:
         if operation == "launch-argv":
             return LAUNCH
+        if operation == "recorded-acts":
+            raise BrigadeError(f"the scripted client adapter does not answer {operation}")
         return {
             "schema_version": 1,
             "outcome": self.outcomes.pop(0),
@@ -218,6 +231,7 @@ class RunSegmentsOfARunHandedOverTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -634,6 +648,7 @@ class RunSegmentsCutOnTheClockTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -765,6 +780,7 @@ class RunSegmentsStoppedAtTheSoftLimitTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -951,7 +967,7 @@ class RunSegmentsOfARunOnTheFallbackTest(RunSegmentsTestCase):
 
         # Assert
         self.assertEqual(
-            self.read_events()[2],
+            self.read_events()[3],
             {
                 "schema_version": 1,
                 "ts": "2026-10-19T09:00:00Z",
@@ -1017,6 +1033,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1081,6 +1098,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1145,6 +1163,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1194,6 +1213,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1228,7 +1248,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
                         "usage": "the client reported no usage",
                         "error_class": "the run did not fail",
                     },
-                }
+                },
             ],
         )
 
@@ -1243,6 +1263,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1278,7 +1299,7 @@ class RunSegmentsOverItsBudgetTest(RunSegmentsTestCase):
                         "usage": "the client reported no usage",
                         "error_class": "the run did not fail",
                     },
-                }
+                },
             ],
         )
 
@@ -1371,6 +1392,7 @@ class RunSegmentsOfARunReportingItsStepsAndUsageTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1404,7 +1426,7 @@ class RunSegmentsOfARunReportingItsStepsAndUsageTest(RunSegmentsTestCase):
                         "total_turns": "the client reads no transcript",
                         "error_class": "the run did not fail",
                     },
-                }
+                },
             ],
         )
 
@@ -1586,6 +1608,7 @@ class RunSegmentsOfARunEndedOnTheStepCapTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1631,6 +1654,7 @@ class RunSegmentsOfARunEndedOnTheStepCapTest(RunSegmentsTestCase):
                     "segment": 1,
                     "budget": 40,
                 },
+                {**UNREAD_PROFILE, "segment": 2},
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1676,6 +1700,7 @@ class RunSegmentsOfARunEndedOnTheStepCapTest(RunSegmentsTestCase):
                     "segment": 2,
                     "budget": 40,
                 },
+                {**UNREAD_PROFILE, "segment": 3},
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -1770,6 +1795,7 @@ class RunSegmentsOfARunEndedOnTheStepCapTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",
@@ -2150,6 +2176,7 @@ class RunSegmentsOfASegmentEndedWithoutDeclarationTest(RunSegmentsTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                UNREAD_PROFILE,
                 {
                     "schema_version": 3,
                     "ts": "2026-10-19T09:00:00Z",

@@ -82,6 +82,16 @@ class BrigadeTickOfATaskRebuiltTwiceWhosePreflightFailsACheckTest(LaunchingTickT
                     "state": "fixing",
                 },
                 {
+                    "schema_version": 1,
+                    "ts": ANY,
+                    "event": "run.profiled",
+                    "run": ANY,
+                    "segment": 1,
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
+                },
+                {
                     "schema_version": 3,
                     "ts": ANY,
                     "event": "run.finished",

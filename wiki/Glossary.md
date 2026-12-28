@@ -68,6 +68,7 @@ row names a word the code or the corpus carries.
 | recipe | concept | a reusable sequence of steps, its params, its gate, its judge and its output | [Recipes](Recipes.md) | M8 | B50 |
 | step | concept | one step of a recipe | [Recipes](Recipes.md) | M8 | B255 |
 | order | concept | one instance of a recipe, an `ORDER` entity, placed by the user or by the ratification of a pattern | [Recipes](Recipes.md) | M8 | B51 |
+| profile | concept | what the segment of a run did: its model, tool and idle time, its acts by family with their cost, and the checks it launched | [Ledger](Ledger.md) | - | B297 |
 | report | concept | the report of a milestone, a task or a wave | [Studies](Studies.md) | M8 | B255 |
 | setup | concept | the commands a worktree of a project runs before any verdict is drawn from it | [Projects](Projects.md) | M8 | B163 |
 | dashboard | concept | the local page `brigade serve` serves on `127.0.0.1` | [Dashboard](Dashboard.md) | M3 | B27 |
@@ -76,6 +77,7 @@ row names a word the code or the corpus carries.
 | `brigade adapter matrix` | command | print the capabilities every client adapter declares | [Client adapters](Client-adapters.md) | M0 | B49 |
 | `brigade adapter parse-result` | command | answer parse-result, the request read on stdin | [Client adapters](Client-adapters.md) | F0 | B82 |
 | `brigade adapter probe` | command | answer probe, the request read on stdin | [Client adapters](Client-adapters.md) | F0 | B82 |
+| `brigade adapter recorded-acts` | command | answer recorded-acts, the request read on stdin | [Client adapters](Client-adapters.md) | - | B297 |
 | `brigade adapter resume-argv` | command | answer resume-argv, the request read on stdin | [Client adapters](Client-adapters.md) | F0 | B82 |
 | `brigade adapter transcripts` | command | answer transcripts, the request read on stdin | [Client adapters](Client-adapters.md) | F0 | B82 |
 | `brigade build capture` | command | capture each page the REFERENCE of a task covers, as delivered and as the reference shows it, in PNG files | [Review](Review.md) | M8 | B255 |

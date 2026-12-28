@@ -7,9 +7,11 @@ from pathlib import Path
 from brigade.git.add_detached_worktree import DetachedWorktree, add_detached_worktree
 from brigade.git.remove_detached_worktree import remove_detached_worktree
 from brigade.ledger.append_event import append_event
+from brigade.ledger.run_profiled import RunProfiled
 from brigade.ledger.signal_recorded import SignalRecorded
 from brigade.runs.ask_progress import ask_progress
 from brigade.runs.describe_finished import describe_finished
+from brigade.runs.describe_profile import ProfiledSegment, describe_profile
 from brigade.runs.plan_run import RunPlan
 from brigade.runs.run_locations import RESULT_FILE, SEGMENTS_DIRECTORY
 from brigade.runs.run_segment import TURN_LIMIT, WALL_LIMIT_OUTCOME, SegmentRecord, run_segment
@@ -72,6 +74,17 @@ def _locate_segment_result(plan: RunPlan, number: int) -> Path:
     return plan.run_directory / SEGMENTS_DIRECTORY / str(number) / RESULT_FILE
 
 
+def _describe_profile(plan: RunPlan, record: SegmentRecord, runtime: Runtime) -> RunProfiled:
+    segment = ProfiledSegment(
+        run_directory=plan.run_directory,
+        segment=record.number,
+        client=plan.client,
+        worktree=str(plan.worktree),
+        cost_usd=record.cost_usd,
+    )
+    return describe_profile(segment, plan.client_adapter, plan.configuration, runtime)
+
+
 def _run_with_handovers(
     plan: RunPlan, runtime: Runtime, stop: StopSignalReceiver, return_to_client: Callable[[RunPlan], RunPlan]
 ) -> list[SegmentRecord]:
@@ -86,6 +99,7 @@ def _run_with_handovers(
         records.append(record)
         instant += timedelta(milliseconds=record.measured_ms)
         finished = describe_finished(plan, record)
+        append_event(runtime.paths, instant, _describe_profile(plan, record, runtime))
         write_json_atomically(
             _locate_segment_result(plan, record.number), append_event(runtime.paths, instant, finished)
         )

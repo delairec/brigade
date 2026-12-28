@@ -72,21 +72,22 @@ declares it, `fallback` when brigade replaces it, `absent` for a launch or a res
 each fallback. For the built-in adapters, `brigade adapter matrix --markdown` prints:
 
 <!-- adapter matrix: begin -->
-| Supported client | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants | Reset hour | Graceful stop |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| claude-code | full | full | full | full | full | full | full | full | full |
-| vibe | full | full | fallback | full | fallback | full | full | fallback | fallback |
+| Supported client | Launch | Result | Resume | Transcripts | Actions | Recorded-acts | Turn count | Tool grants | Reset hour | Graceful stop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| claude-code | full | full | full | full | full | full | full | full | full | full |
+| vibe | full | full | fallback | full | fallback | full | full | full | fallback | fallback |
 
-| Test-suite adapter | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants | Reset hour | Graceful stop |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| fake | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback |
-| fake-fallback | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback |
+| Test-suite adapter | Launch | Result | Resume | Transcripts | Actions | Recorded-acts | Turn count | Tool grants | Reset hour | Graceful stop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fake | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback | fallback |
+| fake-fallback | full | full | fallback | fallback | fallback | fallback | fallback | fallback | fallback | fallback |
 
 Fallbacks:
 
 - no resume: a fresh launch from the progress file
 - no transcripts: brigade's log of the run
 - no actions: one raw record per line of the client's output
+- no recorded-acts: a profile of the segment that says nothing was read
 - no turn count: turns null and the run held on the clock alone
 - no tool grants: the client's unattended mode and a disposable worktree for a reading slot
 - no reset hour: now plus thirty minutes
@@ -100,7 +101,8 @@ brigade adapter <operation> [--json] < request.json    # the configured adapter
 brigade-client-<name> <operation> < request.json       # an external adapter
 ```
 
-`<operation>` is one of `probe`, `launch-argv`, `parse-result`, `resume-argv`, `transcripts` and `actions`. The request
+`<operation>` is one of `probe`, `launch-argv`, `parse-result`, `resume-argv`, `transcripts`, `actions` and
+`recorded-acts`. The request
 is a JSON document on stdin, and the answer a JSON document on stdout. The probe answers `models`, the model the
 adapter binds to each reasoning level.
 
@@ -119,6 +121,27 @@ The `outcome` of a `parse-result` answer is `done`, `handed_over`, `blocked`, `u
 | `undeclared` | that line is missing or names another value |
 | `failed` | an error of the client |
 | `soft_limit` | the client ended the session itself once the `stop_at` of its request had passed |
+
+</details>
+
+<details><summary>What <code>recorded-acts</code> answers</summary>
+
+The request holds `output`, the whole output of one segment. The answer holds what the client recorded of it, from
+which brigade computes the [profile of the segment](Ledger.md):
+
+| Key | Meaning |
+|---|---|
+| `cut` | the record stops before the end of the session |
+| `started_at` | the instant the session started, `null` when the client records none |
+| `token_weights` | the weight of each kind of token in the cost of a turn, `null` for a client that reports no cost |
+| `turns` | for each turn, the instants of its messages, whether it finished the session, and its tokens |
+| `acts` | for each tool call and each message of text alone: its turn, its shape, its command or its target, the instants it was issued and answered, and its result |
+
+- The shape of an act is `shell`, `read`, `search`, `edit`, `wait`, `text` or `other`: the adapter translates the
+  names of the tools of its client, and brigade names none.
+- `claude-code` reads its answer in the stream of the segment. `vibe` reads it in the journal of the session, under
+  `~/.vibe/logs/session/unified/`, that the first line of its output names.
+- An adapter that does not answer it gives a profile that says nothing was read.
 
 </details>
 
