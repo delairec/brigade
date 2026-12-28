@@ -23162,8 +23162,8 @@ TASK B311
 
 TASK B312
 	TITLE "The page History answers whether brigade is getting better: three figures against six"
-		+ "weeks ago, where the AI's money goes, what a program could do instead, and what failed"
-		+ "most"
+		+ "weeks ago, where the AI's money goes, what a program could do instead, what brigade did"
+		+ "without AI, and what failed most"
 	STATUS draft
 	TYPE feat
 	MILESTONE @MILESTONE.M22
@@ -23171,6 +23171,7 @@ TASK B312
 	ROLE ada
 	AFTER @TASK.B308
 	AFTER @TASK.B297
+	AFTER @TASK.B344
 	DESC "holds the block of the trend"
 		+ "@DECISION.MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory"
 		+ "rules"
@@ -23188,6 +23189,14 @@ TASK B312
 		+ "@DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt"
 		+ "leaves this task without a capture until it does"
 		REF @DECISION.AReferenceIsARepositoryPathAndBrigadeBuildCaptureShowsEachCoveredPageBesideIt
+	DESC "the reference draws no block Done by brigade, without AI: asked for on 2026-12-28, after"
+		+ "the mockup was accepted, the block is accepted against its SPEC lines alone, a gap from"
+		+ "the reference a SPEC justifies under"
+		+ "@DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites; the rest"
+		+ "of the page stays accepted against the reference"
+		REF @DECISION.TheReviewJudgesADeliveryAgainstItsSpecItsGoalAndTheReferenceItCites
+	DESC "left to the refinement: the period the block Done by brigade, without AI counts over, the"
+		+ "words of its lines and where it stands on the page"
 	REFERENCE "artifact/dashboard-kitchen/index.html"
 		COVERS "history"
 	SPEC "the page opens on three figures, each beside its value six weeks before: the cost of one"
@@ -23199,6 +23208,23 @@ TASK B312
 		REF @TASK.B297
 	SPEC "under it, the proposal that waits is named with what it would spare and a button that"
 		+ "opens it in the Inbox; with none, the block says no proposal is waiting"
+	SPEC "a block titled Done by brigade, without AI says how many preflights, rebases and merges"
+		+ "brigade did itself, each count read from the ledger"
+	SPEC "a rebase brigade handed to an agent counts with the work of the agents, never among the"
+		+ "rebases brigade did itself"
+	SPEC "beside each count stands the time these acts took, read from the durations @TASK.B344"
+		+ "records"
+		REF @TASK.B344
+	SPEC "an act recorded without a duration counts in its number and in no time: the block says"
+		+ "since when the time is counted, and shows a missing time as absent, never as zero"
+	SPEC "beside what brigade did, the block shows the work of the agents over the same period: the"
+		+ "number of their runs and the time they took"
+	SPEC "the block shows the share of the time of the runs spent in tools, read from the model"
+		+ "time, the tool time and the idle time of the profiles of @TASK.B297, over the segments"
+		+ "that hold one"
+		REF @TASK.B297
+	SPEC "the block shows counts and durations and no amount of money: neither a cost spared nor a"
+		+ "price of what brigade did"
 	SPEC "a block shows what failed most, by count"
 	SPEC "a project with fewer than three deliveries shows its figures without a trend and says"
 		+ "when the trends start; with no delivery the page says there is no history yet"
@@ -23214,9 +23240,34 @@ TASK B312
 		+ "reduced"
 	SPEC "tests/unit proves each block on a recorded ledger, the page of a project with one"
 		+ "delivery and the page with none"
+	SPEC "tests/unit proves, on a recorded ledger, a rebase handed to an agent counted with the"
+		+ "agents, an act without a duration counted without a time, and the share of the tools"
+		+ "over the segments holding a profile"
+	RATIONALE "an amount of money spared would be an estimate: the ledger holds the cost of the"
+		+ "runs that happened, and none of what an agent would have cost on an act brigade did"
+		+ "itself"
+	RATIONALE "read on 2026-12-28 at main 317a4d88, in brigade/commands/tick.py and"
+		+ "brigade/waves/rebase_milestone_branches.py: the tick appends task.preflighted,"
+		+ "task.rebased, milestone.rebased and pr.merged for the acts it does itself; a rebase it"
+		+ "hands to an agent launches a run of the slot rebase, appends milestone.rebase_launched"
+		+ "where the branch is a milestone's, and appends no task.rebased or milestone.rebased;"
+		+ "wave.merged is appended by no code"
+	RATIONALE "counted by event name on 2026-12-28 over the three monthly files, 2026-10 to"
+		+ "2026-12, of the ledger of the machine brigade delivers itself on: 64 task.rebased and 72"
+		+ "milestone.rebased, against 229 run.finished lines of the slot rebase"
 	SOURCE "the user's ruling of 2026-12-26 after the study of mechanisation: « ok pour 1A et 2A »,"
 		+ "2A being that the trend is a block of History; the page was drawn after their question «"
 		+ "il nous reste des pages à maquetter? » and accepted: « 4) ça m'a l'air pas mal »"
+	SOURCE "the user's words of 2026-12-28: « dans le dashboard de brigade, on a des graphiques qui"
+		+ "permettent de voir comment sont utilisés les agents? Avec des barres: combien de % pour"
+		+ "des tâches de jugement, combien de % pour des tâches mécanisables, la part de preflight,"
+		+ "la part de tools... histoire de pouvoir visualiser ce que brigade permet d'économiser et"
+		+ "si on s'approche de notre but (réserver uniquement les tâches de jugement aux agents, le"
+		+ "reste mécanisé) »"
+	SOURCE "the user's ruling of 2026-12-28 on the proposal of the session, « Ajouter à B312 un"
+		+ "bloc « Fait par brigade, sans IA » : preflights, rebases, fusions et leur temps, à côté"
+		+ "du travail des agents, plus la part des tools. J'y mettrais des nombres et des durées,"
+		+ "pas des dollars : l'argent économisé ne serait qu'une estimation. »: « oui »"
 
 TASK B313
 	TITLE "The page Runs lists each time an agent worked, the latest first, filtered by outcome,"
@@ -24912,3 +24963,41 @@ TASK B343
 		REF @DECISION.AStaleBranchIsALocalBranchWhosePullRequestsAreAllMergedOrClosed
 	SOURCE "ratified by the user on 2026-12-28, in the pull request that drafts it: « passe en todo"
 		+ "dans la même pr »"
+
+TASK B344
+	TITLE "A preflight, a rebase and a merge brigade does itself each record in the ledger how long"
+		+ "they took"
+	STATUS draft
+	TYPE feat
+	COMPONENT "ledger"
+	ROLE ada
+	DESC "what the block Done by brigade, without AI of @TASK.B312 reads its durations from; it"
+		+ "names no milestone, none being ruled"
+		REF @TASK.B312
+	DESC "left to the refinement: whether the four events keep their schema version with the field"
+		+ "optional, as signal.recorded did under"
+		+ "@DECISION.SignalRecordedKeepsItsSchemaVersionWithItsOptionalFieldTurns, and the names"
+		+ "the events carry once @TASK.B284 has renamed task.preflighted"
+		REF @DECISION.SignalRecordedKeepsItsSchemaVersionWithItsOptionalFieldTurns
+		REF @TASK.B284
+	SPEC "task.preflighted, task.rebased, milestone.rebased and pr.merged, as named at main"
+		+ "317a4d88, each hold duration_ms, the time the tick spent on the act"
+	SPEC "duration_ms is declared on each of the four events as"
+		+ "@DECISION.ALedgerEventDeclaresEveryFieldBrigadeWritesAndAnUnreportedMeasureIsAbsent"
+		+ "rules, optional: a line recorded before this task holds none and is read, its duration"
+		+ "absent, never zero"
+		REF @DECISION.ALedgerEventDeclaresEveryFieldBrigadeWritesAndAnUnreportedMeasureIsAbsent
+	SPEC "tests/unit proves the duration of each of the four events on a recorded clock, and a line"
+		+ "recorded without it read"
+	RATIONALE "read on 2026-12-28 at main 317a4d88: none of the four events declares a duration;"
+		+ "the commands of a preflight are measured, brigade/tasks/check_task.py keeping"
+		+ "duration_ms for brigade build check, and _describe_recorded_check of"
+		+ "brigade/commands/tick.py keeps their command and their exit code alone in"
+		+ "task.preflighted; the tick measures itself whole, in its heartbeat, and no act apart"
+	RATIONALE "counted by event name on 2026-12-28 over the three monthly files, 2026-10 to"
+		+ "2026-12, of the ledger of the machine brigade delivers itself on: 367 task.preflighted,"
+		+ "64 task.rebased, 72 milestone.rebased and 104 pr.merged, none holding a duration"
+	SOURCE "the user's ruling of 2026-12-28 on the block Done by brigade, without AI of @TASK.B312:"
+		+ "« oui »; no duration being recorded, this record is what the block needs first, and the"
+		+ "task itself was not put to the user"
+		REF @TASK.B312
