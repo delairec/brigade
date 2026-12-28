@@ -3739,9 +3739,9 @@ DECISION SchedulerStatusJudgesTheTickStaleStrictlyPastItsMinutesAndSummarisesThe
 		+ "printed without one in text and with reason null in --json"
 	DESC "binds @TASK.B170"
 		REF @TASK.B170
-	DESC "from the delivery of @TASK.B293: while the tick is asleep the instant judged is that of"
-		+ "its last watch, so a sleeping tick whose watch runs is never stale; awake, nothing"
-		+ "changes"
+	DESC "from the delivery of @TASK.B293: the instant judged is that of the last firing, a full"
+		+ "tick or a watch, so a sleeping tick whose watch runs is never stale, nor a tick woken"
+		+ "before its first full tick"
 		REF @TASK.B293
 	REJECTED "listing the parked tasks and paused waves of closed or cancelled waves: nothing"
 		+ "resumes them, and the summary is what the user acts on"
@@ -9499,8 +9499,13 @@ DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchACommandThatChangesSome
 		+ "next firing"
 	DESC "a command that changes something wakes the tick, a request, a resume or a setting among"
 		+ "them"
-	DESC "brigade scheduler wake wakes the tick by hand, and « Look for work now » does as that"
-		+ "command once the page Settings holds it"
+	DESC "brigade scheduler wake wakes the tick by hand"
+	DESC "ruled on 2026-12-28: the dashboard holds a button that wakes the tick, « Look for work"
+		+ "now », shown while the tick is asleep and doing what brigade scheduler wake does;"
+		+ "@TASK.B293 delivers it in the heartbeat region, and the page Settings of @MILESTONE.M21"
+		+ "keeps its own on the same route"
+		REF @TASK.B293
+		REF @MILESTONE.M21
 	DESC "a read-only command and the reads of the dashboard wake it never"
 	DESC "asleep, one full tick runs a day"
 	DESC "brigade status, brigade scheduler status and the dashboard say the tick is asleep, since"
@@ -9529,6 +9534,10 @@ DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchACommandThatChangesSome
 		+ "cannot tell a hand from a firing"
 	REJECTED "a watch whose reading fails waking the tick: a full tick would fail on the same"
 		+ "remote, at every firing"
+	REJECTED "the button left to the task that delivers the page Settings, the first writing of"
+		+ "2026-12-28: the user ruled that the interface gets it with the sleep"
+	REJECTED "the button on Home as well as in the heartbeat region: two on one screen, the region"
+		+ "standing beside every page"
 	RATIONALE "the audit of 2026-12-26, on the 795 tick trails of 2026-12-19 to 2026-12-26, no wave"
 		+ "open: a tick takes 26.7 s and 370 subprocesses at the median, two thirds of the time in"
 		+ "calls to the forge; the watch proposed reads the remotes with git ls-remote, about 0.4 s"
@@ -9559,6 +9568,10 @@ DECISION TheTickSleepsAfterThreeIdleTicksUnderALightWatchACommandThatChangesSome
 		+ "and the twelve read as the user alone awaited; what keeps the tick awake; what the watch"
 		+ "reads and what it does when its reading fails; the name brigade scheduler wake; the cost"
 		+ "widened to a close without merge and to the pull requests brigade follows"
+	SOURCE "the user's words of 2026-12-28, on reading that no task delivers the button « Look for"
+		+ "work now »: « il faut aussi que l'ui soit mise à jour pour avoir le bouton pour se"
+		+ "réveiller »; where the button stands, what it says and the route Settings shares are the"
+		+ "session's reading, which they accept by the same merge"
 
 DECISION MechanisationHasNoPageOfItsOwnAProposalIsAFindingOfTheInboxAndItsTrendABlockOfHistory
 	TITLE "the mechanisation has no page of its own in the dashboard: a proposal to move an act"
