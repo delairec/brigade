@@ -23032,7 +23032,8 @@ TASK B296
 TASK B297
 	TITLE "Each segment records its profile in the ledger: model, tool and idle time, its acts by"
 		+ "family with their cost, and the checks it launched with their outcome"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 505
 	TYPE feat
 	COMPONENT "ledger"
 	ROLE ada
