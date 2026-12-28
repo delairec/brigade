@@ -241,6 +241,7 @@ class BrigadeStudyRunTest(StudyRunTestCase):
                     "event": "run.profiled",
                     "run": judging["run"],
                     "segment": 1,
+                    "finished_at": ANY,
                     "reading": "nothing",
                     "families": {},
                     "checks": [],

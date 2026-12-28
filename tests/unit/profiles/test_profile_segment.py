@@ -11,11 +11,12 @@ from tests.unit.profiles.create_recorded_acts import (
     create_usage,
 )
 
+FINISHED_AT = "2026-11-20T10:01:00Z"
 PLACES = ActPlaces(worktree="/srv/oak", run_directory="/state/runs/r1", temporary_directory="/scratch")
 
 
 def create_reading(record, cost_usd: float | None) -> SegmentReading:
-    return SegmentReading(run="r1", segment=2, record=record, cost_usd=cost_usd, places=PLACES)
+    return SegmentReading(run="r1", segment=2, finished_at=FINISHED_AT, record=record, cost_usd=cost_usd, places=PLACES)
 
 
 class ProfileSegmentTest(unittest.TestCase):
@@ -50,6 +51,7 @@ class ProfileSegmentTest(unittest.TestCase):
                     "text": FamilyProfile(acts=1.0, result_size=0, tool_ms=0, cost_usd=2.0),
                 },
                 checks=(CheckProfile(kind="test", outcome="pass"),),
+                finished_at="2026-11-20T10:01:00Z",
                 model_ms=5000,
                 tool_ms=10000,
                 idle_ms=0,
@@ -77,6 +79,7 @@ class ProfileSegmentTest(unittest.TestCase):
                 reading="whole",
                 families={"text": FamilyProfile(acts=1.0, result_size=0)},
                 checks=(),
+                finished_at="2026-11-20T10:01:00Z",
             ),
         )
 
@@ -113,6 +116,7 @@ class ProfileSegmentTest(unittest.TestCase):
                 reading="cut",
                 families={"text": FamilyProfile(acts=1.0, result_size=0)},
                 checks=(),
+                finished_at="2026-11-20T10:01:00Z",
             ),
         )
 
@@ -123,7 +127,17 @@ class ProfileSegmentTest(unittest.TestCase):
                 profile = profile_segment(create_reading(record, cost_usd=1.0))
 
                 # Assert
-                self.assertEqual(profile, RunProfiled(run="r1", segment=2, reading="nothing", families={}, checks=()))
+                self.assertEqual(
+                    profile,
+                    RunProfiled(
+                        run="r1",
+                        segment=2,
+                        reading="nothing",
+                        families={},
+                        checks=(),
+                        finished_at="2026-11-20T10:01:00Z",
+                    ),
+                )
 
     def test_should_tell_the_reading_of_an_oversized_output_from_that_of_the_code(self):
         # Arrange

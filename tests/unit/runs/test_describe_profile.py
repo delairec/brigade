@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 
 from brigade.errors import BrigadeError
@@ -8,7 +9,9 @@ from brigade.runs.describe_profile import ProfiledSegment, describe_profile
 from brigade.system.parse_configuration import Configuration
 from tests.unit.create_test_runtime import create_test_runtime
 
-NOTHING_READ = RunProfiled(run="r1", segment=2, reading="nothing", families={}, checks=())
+NOTHING_READ = RunProfiled(
+    run="r1", segment=2, reading="nothing", families={}, checks=(), finished_at="2026-11-20T10:01:00Z"
+)
 
 
 class ClientReadingActsDouble:
@@ -57,7 +60,12 @@ class DescribeProfileTest(unittest.TestCase):
 
     def describe(self, client) -> RunProfiled:
         segment = ProfiledSegment(
-            run_directory=self.run_directory, segment=2, client="scripted", worktree="/srv/oak", cost_usd=None
+            run_directory=self.run_directory,
+            segment=2,
+            finished_at=datetime(2026, 11, 20, 10, 1, tzinfo=UTC),
+            client="scripted",
+            worktree="/srv/oak",
+            cost_usd=None,
         )
         configuration = Configuration(clients={"scripted": {"run_directory": str(self.run_directory)}})
         return describe_profile(segment, client, configuration, create_test_runtime())
@@ -78,6 +86,7 @@ class DescribeProfileTest(unittest.TestCase):
                 reading="whole",
                 families={"progress": FamilyProfile(acts=1.0, result_size=0, tool_ms=0)},
                 checks=(),
+                finished_at="2026-11-20T10:01:00Z",
                 model_ms=0,
                 tool_ms=0,
                 idle_ms=0,

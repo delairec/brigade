@@ -10159,6 +10159,11 @@ DECISION TheProfileOfASegmentIsAppendedBeforeItsRunFinishedAndTheTickReadsTheSeg
 		REF @TASK.B297
 	DESC "a kept segment whose documents or stream cannot be read gets the event that says nothing"
 		+ "was read, and is not tried again"
+	DESC "the event holds the instant of its run.finished, finished_at, beside its run and its"
+		+ "segment, and a view places the profile by it: the reader of the ledger skips the"
+		+ "run.finished of an older schema_version, and the profile would stand nowhere"
+	REJECTED "the profile joined to its run.finished in the ledger to be placed: 140 of the 181"
+		+ "segments kept on 2026-12-28 would have no place in the trend"
 	REJECTED "run.finished read in the ledger to find the kept segments: the lines of an older"
 		+ "schema_version are skipped by its reader, 140 of the 181 segments kept on 2026-12-28"
 	REJECTED "run.profiled appended after run.finished: a tick between the two would append a"

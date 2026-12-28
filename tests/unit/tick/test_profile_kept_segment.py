@@ -34,6 +34,7 @@ PROFILE = RunProfiled(
     reading="cut",
     families={"project_corpus": FamilyProfile(acts=1.0, result_size=0, tool_ms=0, cost_usd=0.5)},
     checks=(),
+    finished_at="2026-11-20T10:01:00Z",
     model_ms=0,
     tool_ms=0,
     idle_ms=0,
@@ -54,7 +55,9 @@ class ProfileKeptSegmentTest(unittest.TestCase):
         self.segment_directory = self.run_directory / "segments" / "1"
         self.segment_directory.mkdir(parents=True)
         (self.segment_directory / "stdout.log").write_text(json.dumps(MESSAGE) + "\n")
-        (self.segment_directory / "result.json").write_text('{"client": "claude-code", "cost_usd": 0.5}')
+        (self.segment_directory / "result.json").write_text(
+            '{"ts": "2026-11-20T10:01:00Z", "client": "claude-code", "cost_usd": 0.5}'
+        )
         (self.run_directory / "run.json").write_text('{"worktree": "/srv/oak"}')
 
     def read_events(self) -> tuple[LedgerEntry, ...]:
@@ -78,8 +81,10 @@ class ProfileKeptSegmentTest(unittest.TestCase):
         for result, run in [
             ("not JSON", '{"worktree": "/srv/oak"}'),
             ("{}", '{"worktree": "/srv/oak"}'),
-            ('{"client": "claude-code", "cost_usd": "much"}', '{"worktree": "/srv/oak"}'),
-            ('{"client": "claude-code"}', "{}"),
+            ('{"client": "claude-code"}', '{"worktree": "/srv/oak"}'),
+            ('{"ts": "yesterday", "client": "claude-code"}', '{"worktree": "/srv/oak"}'),
+            ('{"ts": "2026-11-20T10:01:00Z", "client": "claude-code", "cost_usd": "much"}', '{"worktree": "/srv/oak"}'),
+            ('{"ts": "2026-11-20T10:01:00Z", "client": "claude-code"}', "{}"),
         ]:
             with self.subTest(result=result, run=run):
                 # Arrange
@@ -107,7 +112,9 @@ class ProfileKeptSegmentTest(unittest.TestCase):
 
     def test_should_read_a_cost_written_without_decimals(self):
         # Arrange
-        (self.segment_directory / "result.json").write_text('{"client": "claude-code", "cost_usd": 1}')
+        (self.segment_directory / "result.json").write_text(
+            '{"ts": "2026-11-20T10:01:00Z", "client": "claude-code", "cost_usd": 1}'
+        )
 
         # Act
         profile_kept_segment(self.runtime, CLIENTS, ProfileKeptSegment(run="r1", segment=1))
@@ -117,7 +124,7 @@ class ProfileKeptSegmentTest(unittest.TestCase):
 
     def test_should_hold_no_cost_of_a_segment_whose_result_names_none(self):
         # Arrange
-        (self.segment_directory / "result.json").write_text('{"client": "claude-code"}')
+        (self.segment_directory / "result.json").write_text('{"ts": "2026-11-20T10:01:00Z", "client": "claude-code"}')
 
         # Act
         profile_kept_segment(self.runtime, CLIENTS, ProfileKeptSegment(run="r1", segment=1))

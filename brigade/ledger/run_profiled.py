@@ -1,7 +1,7 @@
 from dataclasses import asdict, dataclass
 from typing import ClassVar
 
-OPTIONAL_MEASURES = ("model_ms", "tool_ms", "idle_ms")
+OPTIONAL_FIELDS = ("finished_at", "model_ms", "tool_ms", "idle_ms")
 
 
 def _omit_absent(fields: dict) -> dict:
@@ -39,6 +39,7 @@ class RunProfiled:
     reading: str
     families: dict[str, FamilyProfile]
     checks: tuple[CheckProfile, ...]
+    finished_at: str | None = None
     model_ms: int | None = None
     tool_ms: int | None = None
     idle_ms: int | None = None
@@ -53,7 +54,7 @@ class RunProfiled:
             reading=document["reading"],
             families={family: FamilyProfile(**measured) for family, measured in document["families"].items()},
             checks=tuple(CheckProfile(**check) for check in document["checks"]),
-            **{name: document.get(name) for name in OPTIONAL_MEASURES},
+            **{name: document.get(name) for name in OPTIONAL_FIELDS},
             first_context=None if first_context is None else FirstContext(**first_context),
         )
 
@@ -65,6 +66,6 @@ class RunProfiled:
             "reading": self.reading,
             "families": {family: _omit_absent(asdict(measured)) for family, measured in self.families.items()},
             "checks": [_omit_absent(asdict(check)) for check in self.checks],
-            **_omit_absent({name: getattr(self, name) for name in OPTIONAL_MEASURES}),
+            **_omit_absent({name: getattr(self, name) for name in OPTIONAL_FIELDS}),
             **_omit_absent({"first_context": first_context}),
         }

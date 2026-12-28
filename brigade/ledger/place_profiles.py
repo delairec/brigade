@@ -1,18 +1,13 @@
 import dataclasses
+from datetime import datetime
 
 from brigade.ledger.ledger_entry import LedgerEntry
-from brigade.ledger.run_finished import RunFinished
 from brigade.ledger.run_profiled import RunProfiled
 
 
 def place_profiles(entries: tuple[LedgerEntry, ...]) -> tuple[LedgerEntry, ...]:
-    finished_at = {
-        (entry.event.run, entry.event.segment): entry.instant
-        for entry in entries
-        if isinstance(entry.event, RunFinished)
-    }
     return tuple(
-        dataclasses.replace(entry, instant=finished_at[(entry.event.run, entry.event.segment)])
+        dataclasses.replace(entry, instant=datetime.fromisoformat(entry.event.finished_at))
         for entry in entries
-        if isinstance(entry.event, RunProfiled) and (entry.event.run, entry.event.segment) in finished_at
+        if isinstance(entry.event, RunProfiled) and entry.event.finished_at is not None
     )

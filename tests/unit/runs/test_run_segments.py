@@ -55,6 +55,7 @@ UNREAD_PROFILE = {
     "event": "run.profiled",
     "run": RUN_ID,
     "segment": 1,
+    "finished_at": "2026-10-19T09:00:00Z",
     "reading": "nothing",
     "families": {},
     "checks": [],
@@ -196,6 +197,48 @@ class RunSegmentsOfARunDoneInOneSegmentTest(RunSegmentsTestCase):
                 },
             },
         )
+
+
+class ClockDouble:
+    def __init__(self):
+        self.now_s = 1000.0
+
+    def read(self) -> float:
+        return self.now_s
+
+
+class ProcessRunningForAMinuteDouble:
+    pid = PID_HELD_BY_NO_PROCESS
+
+    def __init__(self, clock: ClockDouble):
+        self._clock = clock
+
+    def wait(self, **_limit) -> int:
+        self._clock.now_s += 60.0
+        return 0
+
+
+class RunSegmentsOfAClientRunningForAMinuteTest(RunSegmentsTestCase):
+    def test_should_date_the_end_of_the_segment_in_its_profile(self):
+        # Arrange
+        clock = ClockDouble()
+
+        def spawn_a_client_running_for_a_minute(request) -> ProcessRunningForAMinuteDouble:
+            request.stdout.write_text("the client finished the task", encoding="utf-8")
+            request.stderr.write_text("", encoding="utf-8")
+            return ProcessRunningForAMinuteDouble(clock)
+
+        runtime = dataclasses.replace(
+            self.runtime, read_monotonic=clock.read, spawn_process=spawn_a_client_running_for_a_minute
+        )
+        plan = self.create_plan(["done"])
+
+        # Act
+        run_segments(plan, runtime, StopSignalReceiver())
+
+        # Assert
+        [profiled, _] = self.read_events()
+        self.assertEqual(profiled["finished_at"], "2026-10-19T09:01:00Z")
 
 
 class RunSegmentsOfARunHandedOverTest(RunSegmentsTestCase):

@@ -311,7 +311,7 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         [ledger_file] = (self.root / "state" / "ledger").glob("*.jsonl")
         self.assertEqual(
             list(map(json.loads, ledger_file.read_text(encoding="utf-8").splitlines())),
-            [create_unread_profile(FIRST_RUN, "2026-10-07T09:00:00Z")],
+            [create_unread_profile(FIRST_RUN, "2026-10-07T09:00:00Z", finished_at="2026-10-06T10:00:00Z")],
         )
 
     def test_should_name_the_kept_segment_to_profile_on_a_dry_run(self):
@@ -2648,7 +2648,7 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
             [
                 WAVE_STARTED,
                 _record_task_state("running"),
-                create_unread_profile(FIRST_RUN, "2026-10-18T10:00:00Z"),
+                create_unread_profile(FIRST_RUN, "2026-10-18T10:00:00Z", finished_at="2026-10-18T10:00:00Z"),
                 finished,
                 PAUSED_ON_THE_QUOTA_UNTIL_08,
                 _record_task_state("blocked:quota"),
@@ -2686,6 +2686,7 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
                     "event": "run.profiled",
                     "run": ANY,
                     "segment": 1,
+                    "finished_at": "2026-10-18T10:00:00Z",
                     "reading": "nothing",
                     "families": {},
                     "checks": [],
@@ -4658,7 +4659,7 @@ class TickLaunchingATaskWhoseChecksPassedAndWhoseBranchConflictsWithTheWaveBranc
         self.worktree = self.repository / ".brigade" / "worktrees" / "T7"
         self.worktree.mkdir(parents=True)
         self.spawn = SpawnRecorderDouble()
-        profiled = create_unread_profile(REBASE_RUN_OF_T7, "2026-10-18T10:30:00Z")
+        profiled = create_unread_profile(REBASE_RUN_OF_T7, "2026-10-18T10:30:00Z", finished_at="2026-10-18T10:30:00Z")
         write_ledger(self.root, [CUT_OF_M4_ON_THE_WAVE_BRANCH, WAVE_STARTED, T7_RUNNING, profiled, REBASE_OF_T7_DONE])
         write_run(
             self.root / "state",
@@ -8234,7 +8235,7 @@ class TickPreflightingATaskDeliveredWithoutAForgeTest(unittest.TestCase):
         write_run(self.root / "state", delivered_run, create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"))
         delivered = {**create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"), "wave": WAVE, "task": "T7"}
         self.delivered = delivered
-        profiled = create_unread_profile(FIRST_RUN, "2026-10-18T10:30:00Z")
+        profiled = create_unread_profile(FIRST_RUN, "2026-10-18T10:30:00Z", finished_at="2026-10-18T10:30:00Z")
         write_ledger(self.root, [WAVE_STARTED, _record_task_state("running"), profiled, delivered])
         self.worktree = self.repository / ".brigade" / "worktrees" / "T7"
         self.spawn = SpawnRecorderDouble()
@@ -8413,7 +8414,7 @@ class TickEndingATaskOfAProjectWithoutAForgeTest(unittest.TestCase):
             create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"),
         )
         self.delivered = {**create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"), "wave": WAVE, "task": "T7"}
-        self.profiled = create_unread_profile(FIRST_RUN, "2026-10-18T10:30:00Z")
+        self.profiled = create_unread_profile(FIRST_RUN, "2026-10-18T10:30:00Z", finished_at="2026-10-18T10:30:00Z")
         self.verified_events = [
             WAVE_STARTED,
             _record_task_state("running"),

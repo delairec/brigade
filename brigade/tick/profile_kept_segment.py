@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from brigade.errors import BrigadeError
@@ -14,7 +15,7 @@ from brigade.system.validate_document import Field
 from brigade.tick.actions import ProfileKeptSegment
 
 TEXT = Field(kinds=(str,))
-RESULT_SHAPE = {"client": TEXT, "cost_usd": Field(kinds=(int, float), nullable=True, optional=True)}
+RESULT_SHAPE = {"ts": TEXT, "client": TEXT, "cost_usd": Field(kinds=(int, float), nullable=True, optional=True)}
 RUN_SHAPE = {"worktree": TEXT}
 NOTHING_READ = "nothing"
 
@@ -32,6 +33,7 @@ def _read_segment(run_directory: Path, segment: int) -> ProfiledSegment:
     return ProfiledSegment(
         run_directory=run_directory,
         segment=segment,
+        finished_at=datetime.fromisoformat(result["ts"]),
         client=result["client"],
         worktree=run["worktree"],
         cost_usd=result.get("cost_usd"),
@@ -42,7 +44,7 @@ def _describe_kept_profile(runtime: Runtime, clients: BoundClients, action: Prof
     try:
         segment = _read_segment(runtime.paths.state_root / RUNS_DIRECTORY / action.run, action.segment)
         client_adapter = clients.resolve_client(segment.client)
-    except (BrigadeError, FileNotFoundError):
+    except (BrigadeError, FileNotFoundError, ValueError):
         return RunProfiled(run=action.run, segment=action.segment, reading=NOTHING_READ, families={}, checks=())
     return describe_profile(segment, client_adapter, clients.configuration, runtime)
 

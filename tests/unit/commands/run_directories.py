@@ -56,13 +56,14 @@ def create_run_result(run_id: str, outcome: str, ts: str) -> dict:
     }
 
 
-def create_unread_profile(run_id: str, ts: str) -> dict:
+def create_unread_profile(run_id: str, ts: str, finished_at: str) -> dict:
     return {
         "schema_version": 1,
         "ts": ts,
         "event": "run.profiled",
         "run": run_id,
         "segment": 1,
+        "finished_at": finished_at,
         "reading": "nothing",
         "families": {},
         "checks": [],

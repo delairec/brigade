@@ -1,8 +1,10 @@
 import tempfile
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from brigade.errors import BrigadeError
+from brigade.ledger.format_instant import format_instant
 from brigade.ledger.run_profiled import RunProfiled
 from brigade.profiles.act_places import ActPlaces
 from brigade.profiles.profile_segment import SegmentReading, profile_segment
@@ -21,6 +23,7 @@ NOTHING_RECORDED = None
 class ProfiledSegment:
     run_directory: Path
     segment: int
+    finished_at: datetime
     client: str
     worktree: str
     cost_usd: float | None
@@ -30,6 +33,7 @@ def _describe_reading(segment: ProfiledSegment, record: RecordedActsAnswer | Non
     return SegmentReading(
         run=segment.run_directory.name,
         segment=segment.segment,
+        finished_at=format_instant(segment.finished_at),
         record=record,
         cost_usd=segment.cost_usd,
         places=ActPlaces(

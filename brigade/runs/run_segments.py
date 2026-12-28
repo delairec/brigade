@@ -1,7 +1,7 @@
 import json
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from brigade.git.add_detached_worktree import DetachedWorktree, add_detached_worktree
@@ -74,10 +74,11 @@ def _locate_segment_result(plan: RunPlan, number: int) -> Path:
     return plan.run_directory / SEGMENTS_DIRECTORY / str(number) / RESULT_FILE
 
 
-def _describe_profile(plan: RunPlan, record: SegmentRecord, runtime: Runtime) -> RunProfiled:
+def _describe_profile(plan: RunPlan, record: SegmentRecord, finished_at: datetime, runtime: Runtime) -> RunProfiled:
     segment = ProfiledSegment(
         run_directory=plan.run_directory,
         segment=record.number,
+        finished_at=finished_at,
         client=plan.client,
         worktree=str(plan.worktree),
         cost_usd=record.cost_usd,
@@ -99,7 +100,7 @@ def _run_with_handovers(
         records.append(record)
         instant += timedelta(milliseconds=record.measured_ms)
         finished = describe_finished(plan, record)
-        append_event(runtime.paths, instant, _describe_profile(plan, record, runtime))
+        append_event(runtime.paths, instant, _describe_profile(plan, record, instant, runtime))
         write_json_atomically(
             _locate_segment_result(plan, record.number), append_event(runtime.paths, instant, finished)
         )

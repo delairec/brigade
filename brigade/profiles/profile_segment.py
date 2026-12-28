@@ -20,6 +20,7 @@ OVERSIZED = "oversized"
 class SegmentReading:
     run: str
     segment: int
+    finished_at: str
     record: RecordedActsAnswer | None
     cost_usd: float | None
     places: ActPlaces
@@ -65,7 +66,14 @@ def _describe_first_context(record: RecordedActsAnswer, spread: CostSpread | Non
 def profile_segment(reading: SegmentReading) -> RunProfiled:
     record = reading.record
     if record is None or not record.turns:
-        return RunProfiled(run=reading.run, segment=reading.segment, reading=NOTHING_READ, families={}, checks=())
+        return RunProfiled(
+            run=reading.run,
+            segment=reading.segment,
+            reading=NOTHING_READ,
+            families={},
+            checks=(),
+            finished_at=reading.finished_at,
+        )
     acts = _classify_acts(record, reading.places)
     times = measure_times(record)
     spread = spread_cost(record, reading.cost_usd)
@@ -77,6 +85,7 @@ def profile_segment(reading: SegmentReading) -> RunProfiled:
             family: _profile_family(shares, record, times, spread) for family, shares in _share_the_acts(acts).items()
         },
         checks=read_checks(acts, times),
+        finished_at=reading.finished_at,
         model_ms=None if times is None else times.model_ms,
         tool_ms=None if times is None else times.tool_ms,
         idle_ms=None if times is None else times.idle_ms,
