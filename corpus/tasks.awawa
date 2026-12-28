@@ -23358,7 +23358,7 @@ TASK B307
 	TITLE "A tick action that failed three times in a row with the same error is on hold: brigade"
 		+ "applies it again once an hour or when asked, tells the user once in the Inbox, and"
 		+ "closes the signal when it passes"
-	STATUS draft
+	STATUS todo
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
@@ -23526,6 +23526,8 @@ TASK B307
 		+ "request that carries it: what makes two failures the same, how the hour is counted and"
 		+ "from what, brigade inbox retry and the button « Retry now », what closes the signal, and"
 		+ "what the sleep keeps of a failed action"
+	SOURCE "ratified by the user on 2026-12-28, in the pull request that refines it: « ok », to the"
+		+ "question whether B307 goes to todo there"
 
 TASK B308
 	TITLE "The dashboard takes the look of the accepted mockup on every page: the rail, the slim"
