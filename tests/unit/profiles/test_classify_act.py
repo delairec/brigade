@@ -84,7 +84,7 @@ class ClassifyActTest(unittest.TestCase):
             ("npx vitest run", "test"),
             ("awawa lint --strict .", "lint"),
             ("awawa fmt --check .", "lint"),
-            ("uvx ruff@0.17.2 check .", "lint"),
+            ("uvx ruff@latest check .", "lint"),
             ("ruff format --check .", "lint"),
             ("mypy brigade", "lint"),
             ("npm run lint", "lint"),
