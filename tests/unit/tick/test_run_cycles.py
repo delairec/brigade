@@ -3,7 +3,8 @@ from datetime import UTC, datetime
 
 from brigade.tick.apply_actions import AppliedActions
 from brigade.tick.build_snapshot import Snapshot
-from brigade.tick.run_cycles import Cycles, CyclesOutcome, run_cycles
+from brigade.tick.last_cycle import HeldAction, LastCycle
+from brigade.tick.run_cycles import Cycles, run_cycles
 
 FIRST_SNAPSHOT = Snapshot(now=datetime(2026, 10, 6, 12, 0, tzinfo=UTC))
 SECOND_SNAPSHOT = Snapshot(now=datetime(2026, 10, 6, 12, 1, tzinfo=UTC))
@@ -65,7 +66,8 @@ class RunCyclesTest(unittest.TestCase):
         outcome = run_cycles(create_cycles([FIRST_SNAPSHOT], decider, executor))
 
         # Assert
-        self.assertEqual(outcome, CyclesOutcome(actions_applied=0, actions_failed=0))
+        self.assertEqual(outcome.actions_applied, 0)
+        self.assertEqual(outcome.actions_failed, 0)
         self.assertEqual(executor.decisions_applied, [])
 
     def test_should_apply_the_decisions_of_each_cycle_until_none_is_left(self):
@@ -79,7 +81,8 @@ class RunCyclesTest(unittest.TestCase):
         outcome = run_cycles(create_cycles([FIRST_SNAPSHOT, SECOND_SNAPSHOT, THIRD_SNAPSHOT], decider, executor))
 
         # Assert
-        self.assertEqual(outcome, CyclesOutcome(actions_applied=3, actions_failed=0))
+        self.assertEqual(outcome.actions_applied, 3)
+        self.assertEqual(outcome.actions_failed, 0)
         self.assertEqual(executor.decisions_applied, [("merge", "launch"), ("launch",)])
 
     def test_should_decide_every_cycle_on_a_snapshot_built_afresh(self):
@@ -105,7 +108,8 @@ class RunCyclesTest(unittest.TestCase):
         outcome = run_cycles(create_cycles([FIRST_SNAPSHOT, SECOND_SNAPSHOT, THIRD_SNAPSHOT], decider, executor, cap=3))
 
         # Assert
-        self.assertEqual(outcome, CyclesOutcome(actions_applied=3, actions_failed=0))
+        self.assertEqual(outcome.actions_applied, 3)
+        self.assertEqual(outcome.actions_failed, 0)
 
 
 class RunCyclesWithAFailedActionTest(unittest.TestCase):
@@ -118,7 +122,8 @@ class RunCyclesWithAFailedActionTest(unittest.TestCase):
         outcome = run_cycles(create_cycles([FIRST_SNAPSHOT, SECOND_SNAPSHOT], decider, executor))
 
         # Assert
-        self.assertEqual(outcome, CyclesOutcome(actions_applied=1, actions_failed=1))
+        self.assertEqual(outcome.actions_applied, 1)
+        self.assertEqual(outcome.actions_failed, 1)
 
     def test_should_not_apply_again_in_the_same_tick_an_action_that_failed(self):
         # Arrange
@@ -131,5 +136,35 @@ class RunCyclesWithAFailedActionTest(unittest.TestCase):
         outcome = run_cycles(create_cycles([FIRST_SNAPSHOT, SECOND_SNAPSHOT, THIRD_SNAPSHOT], decider, executor))
 
         # Assert
-        self.assertEqual(outcome, CyclesOutcome(actions_applied=2, actions_failed=1))
+        self.assertEqual(outcome.actions_applied, 2)
+        self.assertEqual(outcome.actions_failed, 1)
         self.assertEqual(executor.decisions_applied, [("merge", "launch"), ("report",)])
+
+
+class RunCyclesNamingItsLastCycleTest(unittest.TestCase):
+    def test_should_name_the_snapshot_it_ended_on_with_no_action_when_nothing_is_left_to_do(self):
+        # Arrange
+        decider = DeciderBySnapshotDouble({FIRST_SNAPSHOT: ("launch",), SECOND_SNAPSHOT: NO_ACTION})
+        cycles = create_cycles([FIRST_SNAPSHOT, SECOND_SNAPSHOT], decider, RecordingExecutorDouble())
+
+        # Act
+        outcome = run_cycles(cycles)
+
+        # Assert
+        self.assertEqual(outcome.last_cycle, LastCycle(snapshot=SECOND_SNAPSHOT))
+
+    def test_should_name_the_actions_of_its_last_cycle_and_those_a_head_held_at_the_cap(self):
+        # Arrange
+        held = HeldAction(action="launch", held_by="main")
+        cycles = Cycles(
+            build_snapshot=lambda: FIRST_SNAPSHOT,
+            decide=lambda snapshot: ("launch",),
+            apply=lambda actions: AppliedActions(applied=1, failed=(), held=(held,)),
+            cap=2,
+        )
+
+        # Act
+        outcome = run_cycles(cycles)
+
+        # Assert
+        self.assertEqual(outcome.last_cycle, LastCycle(snapshot=FIRST_SNAPSHOT, actions=("launch",), held=(held,)))

@@ -8,7 +8,6 @@ from brigade.ledger.task_state import FALLBACK_RESUME_REASON, REBUILD_REASON
 from brigade.orders.is_order_due import is_order_due
 from brigade.studies.milestone_report_order import MilestoneReportOrder
 from brigade.studies.task_report_order import TaskReportOrder
-from brigade.system.pull_request_facts import PullRequestFacts
 from brigade.tick.actions import (
     CarryOpenedPullRequest,
     CloseMilestone,
@@ -47,6 +46,7 @@ from brigade.tick.actions import (
     StartWave,
     StopOrderRun,
 )
+from brigade.tick.are_checks_passed import are_checks_passed
 from brigade.tick.build_snapshot import (
     CLIENT_LOGIN_REASON,
     SETTLED_STATES,
@@ -59,7 +59,11 @@ from brigade.tick.build_snapshot import (
 )
 from brigade.tick.decide_resume_at import decide_resume_at
 from brigade.tick.find_wave_start_hold import find_wave_start_hold
+from brigade.tick.is_awaiting_check_runs import is_awaiting_check_runs
+from brigade.tick.is_delivered_head_accepted import is_delivered_head_accepted
 from brigade.tick.is_milestone_cut_due import is_milestone_cut_due
+from brigade.tick.is_on_merge_gate import is_on_merge_gate
+from brigade.tick.is_paused_on_the_quota import is_paused_on_the_quota
 from brigade.tick.is_rebase_due import is_rebase_due
 from brigade.tick.is_study_due import is_study_due
 from brigade.tick.plan_launches import plan_launches
@@ -100,17 +104,13 @@ BLOCKED_ON_QUOTA_STATE = "blocked:quota"
 QUOTA_REASON = "quota"
 FORGE_ACCOUNT_REASON = "forge_account"
 BLOCKED_REASON = "blocked"
-APPROVAL_REVIEW = "approval"
-APPROVED_REVIEW = "approved"
 NO_AUTO_MERGE = "none"
-PASSING_VERDICT = "pass"
 SUCCESSFUL_CHECK = "success"
 OTHER_BASE_REASON = "pull request base is not the base of its task"
 RUN_DEAD_REASON = "run dead"
 HANDED_OVER_RUN_REASON = "run {run} handed over after {segments} segments"
 RUN_NOT_STARTED_REASON = "run not started"
 PREFLIGHT_FAILED_REASON = "preflight failed"
-CHECK_SUITE_CREATION_DELAY = timedelta(minutes=1)
 UNREACHED_FORGE_REASON = "a commit outside the merged pull request"
 LIVE_RUN_REASON = "a live run"
 LOCK_REASON = "a lock"
@@ -526,7 +526,7 @@ def _decide_catch_up(
         return _decide_rebuild(wave, task)
     if task.holds_uncommitted_changes and _describe_spent_rounds(task, project) is None:
         return _launch_repair(wave, task)
-    if not _are_checks_passed(task.pull_request, project, reading.now):
+    if not are_checks_passed(task.pull_request, project, reading.now):
         return None
     return RebaseTask(
         project=wave.project,
@@ -635,43 +635,10 @@ def _decide_repair(
     return _launch_repair(wave, task)
 
 
-def _is_awaiting_check_runs(pull_request: PullRequestFacts, project: ProjectFacts, now: datetime) -> bool:
-    return (
-        project.awaits_check_runs
-        and not pull_request.checks
-        and now - pull_request.updated_at < CHECK_SUITE_CREATION_DELAY
-    )
-
-
-def _are_checks_passed(pull_request: PullRequestFacts, project: ProjectFacts, now: datetime) -> bool:
-    return not _is_awaiting_check_runs(pull_request, project, now) and all(
-        check.conclusion == SUCCESSFUL_CHECK for check in pull_request.checks
-    )
-
-
-def _is_verdict_accepted(task: TaskFacts, project: ProjectFacts) -> bool:
-    if project.review == APPROVAL_REVIEW:
-        return task.pull_request.review == APPROVED_REVIEW
-    return (
-        task.verdict is not None
-        and task.verdict.verdict == PASSING_VERDICT
-        and task.verdict.head == task.pull_request.head
-    )
-
-
-def _is_on_merge_gate(wave: WaveFacts, task: TaskFacts, project: ProjectFacts, now: datetime) -> bool:
-    return (
-        wave.states.get(task.name) == VERIFIED_STATE
-        and task.pull_request.state == OPEN_PULL_REQUEST
-        and _are_checks_passed(task.pull_request, project, now)
-        and _is_verdict_accepted(task, project)
-    )
-
-
 def _decide_merge(
     wave: WaveFacts, task: TaskFacts, project: ProjectFacts, now: datetime
 ) -> MergePullRequest | ParkTask | None:
-    if project.auto_merge == NO_AUTO_MERGE or not _is_on_merge_gate(wave, task, project, now):
+    if project.auto_merge == NO_AUTO_MERGE or not is_on_merge_gate(wave, task, project, now):
         return None
     if task.pull_request.base != wave.base:
         return ParkTask(wave=wave.wave, task=task.name, reason=OTHER_BASE_REASON, blockers=())
@@ -692,7 +659,7 @@ def _is_ready_for_preflight(wave: WaveFacts, task: TaskFacts, project: ProjectFa
         wave.states.get(task.name) == PR_OPEN_STATE
         and task.opened_pull_request == task.pull_request.number
         and task.pull_request.state == OPEN_PULL_REQUEST
-        and not _is_awaiting_check_runs(task.pull_request, project, now)
+        and not is_awaiting_check_runs(task.pull_request, project, now)
         and all(check.conclusion != PENDING_CONCLUSION for check in task.pull_request.checks)
         and task.preflighted_head != task.pull_request.head
     )
@@ -752,16 +719,6 @@ def _plan_delivered_head_verifications(snapshot: Snapshot) -> tuple:
     return tuple(action for action in decided if action is not None)
 
 
-def _is_delivered_head_accepted(wave: WaveFacts, task: TaskFacts) -> bool:
-    return (
-        wave.states.get(task.name) == VERIFIED_STATE
-        and task.delivered_head == task.preflighted_head
-        and task.verdict is not None
-        and task.verdict.verdict == PASSING_VERDICT
-        and task.verdict.head == task.delivered_head
-    )
-
-
 def _decide_user_merge(wave: WaveFacts, task: TaskFacts) -> RecordTaskState | NameMergeCommand:
     if task.merged_into_target:
         return RecordTaskState(wave=wave.wave, task=task.name, state=MERGED_STATE, reason=None)
@@ -803,14 +760,14 @@ def _plan_delivered_head_merges(snapshot: Snapshot) -> tuple:
         _decide_delivered_head_merge(wave, task, projects[wave.project], rebasing)
         for wave in snapshot.waves
         for task in wave.tasks
-        if _is_delivered_head_accepted(wave, task)
+        if is_delivered_head_accepted(wave, task)
     )
     return tuple(action for action in decided if action is not None)
 
 
 def _is_merge_worktree_due(wave: WaveFacts, task: TaskFacts, project: ProjectFacts, rebasing: frozenset) -> bool:
     return (
-        _is_delivered_head_accepted(wave, task)
+        is_delivered_head_accepted(wave, task)
         and task.merge_worktree_to_open is not None
         and project.auto_merge == NO_AUTO_MERGE
         and not task.merged_into_target
@@ -937,7 +894,7 @@ def _is_task_report_due(wave: WaveFacts, task: TaskFacts, project: ProjectFacts,
     return (
         task.pull_request is not None
         and task.pull_request.base == wave.base
-        and _is_on_merge_gate(wave, task, project, now)
+        and is_on_merge_gate(wave, task, project, now)
     )
 
 
@@ -1075,18 +1032,13 @@ def _plan_study_and_order_runs(snapshot: Snapshot) -> tuple:
     return studies + _plan_orders(snapshot, free_runs) + _plan_order_stops(snapshot)
 
 
-def _is_paused_on_the_quota(wave: WaveFacts, task: TaskFacts) -> bool:
-    is_wave_blocked_on_the_quota = wave.pause is not None and wave.pause.reason == QUOTA_REASON
-    return is_wave_blocked_on_the_quota or wave.states.get(task.name) == BLOCKED_ON_QUOTA_STATE
-
-
 def _is_stalled(wave: WaveFacts, task: TaskFacts, snapshot: Snapshot, attended_tasks: frozenset) -> bool:
     return (
         task.last_action is not None
         and snapshot.now - task.last_action > timedelta(minutes=snapshot.stall_after)
         and (wave.wave, task.name) not in attended_tasks
         and wave.states.get(task.name) not in SETTLED_STATES
-        and not _is_paused_on_the_quota(wave, task)
+        and not is_paused_on_the_quota(wave, task)
     )
 
 

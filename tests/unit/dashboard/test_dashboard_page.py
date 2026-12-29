@@ -47,6 +47,13 @@ class DashboardPageTest(unittest.TestCase):
             page,
         )
 
+    def test_should_hold_outside_every_region_the_line_a_screen_reader_announces_what_a_press_did_from(self):
+        # Act
+        page = PAGE.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn('</nav>\n<p id="done" class="done" role="status"></p>\n<div class="page">', page)
+
     def test_should_leave_the_views_of_its_rail_to_their_region_and_keep_the_addons_group(self):
         # Act
         collector = collect_page_elements()

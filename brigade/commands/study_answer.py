@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.runs.run_locations import RUNS_DIRECTORY
 from brigade.runtime import Runtime
 from brigade.studies.read_study_of_run import read_study_of_run
@@ -35,4 +35,5 @@ COMMAND = Command(
     ),
     run=study_answer,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.errors import BrigadeError
 from brigade.git.locate_main_checkout import locate_main_checkout
 from brigade.git.locate_worktree_root import locate_worktree_root
@@ -89,4 +89,5 @@ COMMAND = Command(
     ),
     run=review_verdict,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

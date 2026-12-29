@@ -241,6 +241,7 @@ class PageHomeTest(unittest.TestCase):
                 "blocked_waves": [],
             },
             "last_tick": None,
+            "sleep": {"asleep": None, "woken_at": None},
             "tasks_not_launched": None,
             "studies": [],
             "orders": [],
@@ -250,7 +251,12 @@ class PageHomeTest(unittest.TestCase):
         brigade = BrigadeDouble(
             {
                 ("status", "--json"): quiet_home,
-                ("scheduler", "status", "--json"): {"schema_version": 1, "stale": False, "last_tick": None},
+                ("scheduler", "status", "--json"): {
+                    "schema_version": 1,
+                    "stale": False,
+                    "last_tick": None,
+                    "sleep": {"asleep": None, "woken_at": None},
+                },
                 ("ledger", "--since", "1d", "--json"): {
                     "schema_version": 1,
                     "view": "overview",

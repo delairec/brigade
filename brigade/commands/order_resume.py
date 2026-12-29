@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._describe_order_status import describe_order_status
 from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._locate_order_project import locate_order_project
@@ -46,4 +46,5 @@ COMMAND = Command(
     arguments=(Argument(("name",), {"help": "the name of the ORDER entity"}),),
     run=order_resume,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

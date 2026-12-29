@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._launch_planner import launch_planner
 from brigade.errors import BrigadeError
 from brigade.registry.find_project import find_project
@@ -42,4 +42,5 @@ COMMAND = Command(
     run=request_new,
     render_text=_render_text,
     describe_diagnostics=_describe_diagnostics,
+    wake=WAKES_ONCE_RUN,
 )

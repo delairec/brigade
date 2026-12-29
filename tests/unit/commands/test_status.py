@@ -124,6 +124,7 @@ HOME = {
         "blocked_waves": [{"wave": "oak_w2", "project": "oak", "resume_at": "2026-10-19T10:00:00Z"}],
     },
     "last_tick": {"ts": "2026-10-19T08:55:00Z", "duration_ms": 120, "actions_applied": 2},
+    "sleep": {"asleep": None, "woken_at": None, "last_watch": None, "watch_failures": []},
     "tasks_not_launched": None,
     "studies": [
         {
@@ -685,6 +686,28 @@ class StatusOfTheInboxTest(unittest.TestCase):
 
 
 class StatusTextTest(unittest.TestCase):
+    def test_should_print_the_sleep_of_the_tick_after_its_last_tick(self):
+        # Arrange
+        asleep = {
+            "since": "2026-10-19T08:55:00Z",
+            "count": 3,
+            "reason": "nothing_left",
+            "awaits": [],
+            "wake": "brigade scheduler wake",
+        }
+
+        # Act
+        text = COMMAND.render_text({**HOME, "sleep": {**HOME["sleep"], "asleep": asleep}})
+
+        # Assert
+        self.assertIn(
+            "last tick  2026-10-19T08:55:00Z, 2 actions applied in 120 ms\n"
+            "asleep     since 2026-10-19T08:55:00Z, after 3 ticks with nothing left\n"
+            "wake       brigade scheduler wake\n"
+            "study      debt, parked\n",
+            text,
+        )
+
     def test_should_print_one_line_per_fact_of_the_home_document(self):
         # Act
         text = COMMAND.render_text(HOME)

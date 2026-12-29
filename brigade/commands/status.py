@@ -35,11 +35,14 @@ from brigade.studies.study_run_context import STUDY_KIND
 from brigade.system.read_configuration import CONFIGURATION_OPTIONAL, read_configuration
 from brigade.tick.build_snapshot import ORDER_ENTITY_TYPE
 from brigade.tick.describe_heartbeat import describe_heartbeat
+from brigade.tick.describe_sleep import describe_sleep
 from brigade.tick.describe_study_facts import describe_study_facts
 from brigade.tick.is_study_due import is_study_due
 from brigade.tick.read_heartbeat import read_heartbeat
+from brigade.tick.read_sleep_record import read_sleep_record
 from brigade.tick.read_tasks_not_launched import read_tasks_not_launched
 from brigade.tick.record_stall import SIGNAL_KIND as STALL_KIND
+from brigade.tick.render_sleep_lines import render_sleep_lines
 from brigade.waves.describe_account_park_document import describe_account_park_document
 from brigade.waves.describe_last_closed_wave import describe_last_closed_wave
 from brigade.waves.forge_account_record import ForgeAccountRecord
@@ -311,6 +314,7 @@ def _render_text(document: dict) -> str:
             *(_render_scan(scan) for scan in document["inbox"]["scans"]),
             _render_quota(document["quota"]),
             f"last tick  {_render_last_tick(document['last_tick'])}",
+            *render_sleep_lines(document["sleep"]),
             *(_render_study(study) for study in document["studies"]),
             *(_render_order(order) for order in document["orders"]),
         ]
@@ -338,6 +342,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
         },
         "quota": _describe_quota(entries, waves, runtime),
         "last_tick": describe_heartbeat(read_heartbeat(runtime.paths.heartbeat_file)),
+        "sleep": describe_sleep(read_sleep_record(runtime.paths.sleep_record_file)),
         "tasks_not_launched": _describe_tasks_not_launched(runtime),
         "studies": _list_studies_to_watch(runtime),
         "orders": _list_parked_orders(runtime, entries),
@@ -348,7 +353,7 @@ def status(request: argparse.Namespace, runtime: Runtime) -> dict:
 
 COMMAND = Command(
     path=("status",),
-    help="print the Home document: the projects, the open waves, the waves resumed by themselves, the inbox and the scans holding new signals, the quota, the last tick, the tasks it did not launch, the studies, the parked orders, the last wave closed and the last milestone reported",
+    help="print the Home document: the projects, the open waves, the waves resumed by themselves, the inbox and the scans holding new signals, the quota, the last tick and its sleep, the tasks it did not launch, the studies, the parked orders, the last wave closed and the last milestone reported",
     run=status,
     render_text=_render_text,
 )

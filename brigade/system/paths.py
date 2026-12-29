@@ -13,6 +13,7 @@ SETUP_DIRECTORY = "setups"
 HEARTBEAT_FILE = "tick.json"
 TASKS_NOT_LAUNCHED_FILE = "tasks-not-launched.json"
 FORGE_ACCOUNT_FILE = "forge-account.json"
+SLEEP_RECORD_FILE = "sleep.json"
 SCHEMA_FILE = "_schema.awawa"
 RUN_DIRECTORY_VARIABLE = "BRIGADE_RUN_DIR"
 HOME_VARIABLE = "HOME"
@@ -55,6 +56,10 @@ class Paths:
     @property
     def forge_account_file(self) -> Path:
         return self.state_root / FORGE_ACCOUNT_FILE
+
+    @property
+    def sleep_record_file(self) -> Path:
+        return self.state_root / SLEEP_RECORD_FILE
 
     @property
     def schema_file(self) -> Path:

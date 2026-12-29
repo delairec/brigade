@@ -11,6 +11,9 @@ from brigade import VERSION
 from brigade.cli import main
 from brigade.commands.tick import LOCK_NAME
 from brigade.system.hold_lock import hold_lock
+from brigade.system.write_json_atomically import write_json_atomically
+from brigade.tick.read_sleep_record import read_sleep_record
+from brigade.tick.sleep_record import Sleep, SleepRecord
 
 ADAPTER_MATRIX = (
     "| Supported client | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants | Reset hour"
@@ -35,6 +38,8 @@ ADAPTER_MATRIX = (
     "- no reset hour: now plus thirty minutes\n"
     "- no graceful stop: the hard cut at the wall-time limit\n"
 )
+
+SLEEP = Sleep(since="2026-12-28T10:00:00Z", count=3, reason="nothing_left")
 
 
 class MainTestCase(unittest.TestCase):
@@ -117,7 +122,7 @@ class MainGroupHelpTest(MainTestCase):
             (
                 "scheduler",
                 "status",
-                "report the scheduler installed, whether its tick is stale, the parked and blocked waves and the parked tasks",
+                "report the scheduler installed, whether its tick is asleep or stale, the parked and blocked waves and the parked tasks",
             ),
         ]
         for group, action, expected_help in rows:
@@ -308,6 +313,34 @@ class MainRefusalTest(MainTestCase):
                 self.assertEqual(exit_code, 2)
                 self.assertEqual(stdout, "")
                 self.assertRegex(stderr, expected_error)
+
+
+class MainOfACommandThatWakesTheTickTest(MainTestCase):
+    def setUp(self):
+        super().setUp()
+        self.sleep_record_file = self.root / "state" / "brigade" / "sleep.json"
+
+    def _read_the_sleep_after(self, arguments: list[str]) -> Sleep | None:
+        write_json_atomically(self.sleep_record_file, SleepRecord(sleep=SLEEP).to_document())
+        self.run_main(arguments)
+        return read_sleep_record(self.sleep_record_file).sleep
+
+    def test_should_wake_the_tick_once_a_changing_command_has_run_and_by_no_other(self):
+        # Arrange
+        rows = [
+            ("a changing command", ["run", "prune"], None),
+            ("a changing command on a dry run", ["run", "prune", "--dry-run"], SLEEP),
+            ("a changing command refused", ["wave", "resume", "shop_w1"], SLEEP),
+            ("a read-only command", ["run", "list"], SLEEP),
+            ("a dry run of the tick", ["tick", "--dry-run"], SLEEP),
+        ]
+        for name, arguments, expected in rows:
+            with self.subTest(name):
+                # Act
+                sleep = self._read_the_sleep_after(arguments)
+
+                # Assert
+                self.assertEqual(sleep, expected)
 
 
 class MainTrailTest(MainTestCase):

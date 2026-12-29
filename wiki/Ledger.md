@@ -56,6 +56,18 @@ of its instant in UTC; a file is never rewritten. Each line carries `schema_vers
 
 ## Details and edge cases
 
+<details><summary>The events of the sleep of the tick</summary>
+
+| Event | Recorded when | Fields |
+|---|---|---|
+| `tick.slept` | the tick [falls asleep](Tick-and-scheduler.md#when-the-tick-sleeps) | `count`, the ticks in a row that led to it; `reason`, `nothing_left` or `user_alone`; `awaits`, each act or instant it waits for |
+| `tick.woken` | something wakes it, once per wake | `cause`: `ref`, `due_time`, `config.toml`, `command`, `hand` or `day`; `detail`: the ref, the due time or the command, `null` for the others |
+| `tick.watch_failed` | the watch cannot read a project, once per run of failures | `project`, `error` |
+
+A firing that runs the watch and finds nothing records no event.
+
+</details>
+
 <details><summary>Lines the views skip</summary>
 
 A line that is not JSON, lacks its envelope or carries an unknown `schema_version` is skipped, named with its file and

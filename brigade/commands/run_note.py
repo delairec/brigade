@@ -1,7 +1,7 @@
 import argparse
 import json
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.errors import BrigadeError
 from brigade.ledger.append_event import append_event
 from brigade.ledger.format_instant import format_instant
@@ -41,4 +41,5 @@ COMMAND = Command(
     arguments=(Argument(("run",)), Argument(("text",))),
     run=run_note,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

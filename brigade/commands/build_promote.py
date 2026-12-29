@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_attribution import read_attribution
 from brigade.commands._read_forge_environment import BUILD_SLOT, ForgeSlot, read_forge_environment
 from brigade.registry.read_project_forge import read_project_forge
@@ -40,4 +40,5 @@ COMMAND = Command(
     ),
     run=build_promote,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

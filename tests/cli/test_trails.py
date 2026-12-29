@@ -90,6 +90,7 @@ class BrigadeCommandTrailTest(TrailTestCase):
             completed.stdout,
             '{"schema_version": 1, "scheduler": "none", "unit_files": [], "cron_line": null,'
             ' "next_activation": null, "last_tick": null, "tick_stale_after": 15, "stale": false,'
+            ' "sleep": {"asleep": null, "woken_at": null, "last_watch": null, "watch_failures": []},'
             ' "halted_waves": [], "parked_tasks": []}\n',
         )
         self.assertEqual(completed.stderr, "brigade scheduler status: ran crontab -l, not on PATH\n")

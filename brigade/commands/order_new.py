@@ -2,7 +2,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._locate_checkout import locate_checkout
 from brigade.commands._locate_recipe_places import locate_recipe_places
@@ -92,4 +92,5 @@ COMMAND = Command(
     ),
     run=order_new,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

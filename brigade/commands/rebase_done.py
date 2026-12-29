@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.errors import BrigadeError
 from brigade.git.check_ancestor import check_ancestor
 from brigade.git.fetch_branches import BranchesFetch, fetch_branches
@@ -56,4 +56,5 @@ COMMAND = Command(
     arguments=(Argument(("pr",), {"type": int, "help": "the number of the pull request"}),),
     run=rebase_done,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

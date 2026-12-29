@@ -2,7 +2,7 @@ import argparse
 import functools
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.commands._resolve_project_forge import resolve_project_forge
 from brigade.errors import BrigadeError
@@ -49,4 +49,5 @@ COMMAND = Command(
     arguments=(Argument(("request",)), Argument(("--file",), {"required": True})),
     run=plan_record,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

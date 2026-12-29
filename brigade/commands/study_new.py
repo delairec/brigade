@@ -1,7 +1,7 @@
 import argparse
 from functools import partial
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands.study_run import study_run
 from brigade.corpus.check_type_declared import check_type_declared
 from brigade.registry.find_project import find_project
@@ -83,4 +83,5 @@ COMMAND = Command(
     ),
     run=study_new,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

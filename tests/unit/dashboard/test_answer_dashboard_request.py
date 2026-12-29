@@ -434,10 +434,15 @@ HOME = (
     '{"schema_version": 1, "projects": [{"name": "oak", "paused": false, "forge": "none", "remote": null, "corpus": false}], "waves": [], "self_resumed_waves": [], "live_runs": [],'
     ' "awaiting_merge": [], "inbox": {"new_signals": 0, "scans": [], "stalls": []},'
     ' "quota": {"window_hours": 5, "usage": {"input_tokens": 0, "output_tokens": 0, "cache_creation_input_tokens": 0,'
-    ' "cache_read_input_tokens": 0}, "runs_without_usage": 0, "blocked_waves": []}, "last_tick": null, "tasks_not_launched": null, "studies": [], "orders": [],'
+    ' "cache_read_input_tokens": 0}, "runs_without_usage": 0, "blocked_waves": []}, "last_tick": null,'
+    ' "sleep": {"asleep": null, "woken_at": null, "last_watch": null, "watch_failures": []},'
+    ' "tasks_not_launched": null, "studies": [], "orders": [],'
     ' "last_closed_wave": null, "last_milestone_reported": null}\n'
 )
-FRESH_SCHEDULER = '{"schema_version": 1, "stale": false, "last_tick": null}\n'
+FRESH_SCHEDULER = (
+    '{"schema_version": 1, "stale": false, "last_tick": null,'
+    ' "sleep": {"asleep": null, "woken_at": null, "last_watch": null, "watch_failures": []}}\n'
+)
 QUIET_DAY = (
     '{"schema_version": 1, "view": "overview", "events": {}, "segments": {"outcomes": {}, "error_classes": {}},'
     ' "waves_started": {}, "since": "2026-10-18T09:00:00Z"}\n'
@@ -496,6 +501,7 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
             ("/api/inbox/dismiss/FlakyTests", ("inbox", "dismiss", "--json", "FlakyTests")),
             ("/api/inbox/dismiss/a4a5f464", ("inbox", "dismiss", "--json", "a4a5f464")),
             ("/api/inbox/dismiss-all/FlakyTests", ("inbox", "dismiss", "--with-repeats", "--json", "FlakyTests")),
+            ("/api/scheduler/wake", ("scheduler", "wake", "--json")),
             ("/api/projects/oak/pause", ("project", "pause", "--json", "oak")),
             ("/api/projects/oak/resume", ("project", "resume", "--json", "oak")),
             ("/api/waves/w4/resume", ("wave", "resume", "--json", "w4")),
@@ -1203,7 +1209,8 @@ class AnswerDashboardRequestOfAnInboxItemTest(unittest.TestCase):
 SCHEDULER_STATUS = (PYTHON, ENTRY_POINT, "scheduler", "status", "--json")
 STALE_SCHEDULER = (
     '{"schema_version": 1, "last_tick": {"ts": "2026-10-19T08:00:00Z", "duration_ms": 4, "actions_applied": 0},'
-    ' "tick_stale_after": 15, "stale": true}\n'
+    ' "tick_stale_after": 15, "stale": true,'
+    ' "sleep": {"asleep": null, "woken_at": null, "last_watch": null, "watch_failures": []}}\n'
 )
 
 

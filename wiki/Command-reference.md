@@ -16,7 +16,7 @@ Every command of brigade, what it does in one line, and the page that documents 
 | `brigade adapter <operation>` | answer one operation of the configured client adapter: `probe`, `launch-argv`, `parse-result`, `resume-argv`, `transcripts`, `actions` | [Client adapters](Client-adapters.md) |
 | `brigade adapter matrix` | print the capabilities every client adapter declares | [Client adapters](Client-adapters.md) |
 | `brigade role list\|show\|lint` | list, show and lint the roles each slot resolves to | [Roles](Roles.md) |
-| `brigade scheduler install\|status` | install what fires the tick, and report it | [Tick and scheduler](Tick-and-scheduler.md) |
+| `brigade scheduler install\|status\|wake` | install what fires the tick, report it, and wake it | [Tick and scheduler](Tick-and-scheduler.md) |
 
 ## Running work
 

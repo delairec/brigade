@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.orders.read_order_run import read_order_run
 from brigade.recipes.validate_result import validate_result
 from brigade.runtime import Runtime
@@ -37,4 +37,5 @@ COMMAND = Command(
     ),
     run=order_answer,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 from string import Template
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._find_answering_clients import find_answering_clients
 from brigade.commands._find_installed_scheduler import find_installed_scheduler
 from brigade.corpus.lint_corpus import lint_corpus
@@ -237,4 +237,5 @@ COMMAND = Command(
     run=init,
     render_text=_render_text,
     arguments=(Argument(("--remote",), {"help": "the url set as origin of the configuration repository"}),),
+    wake=WAKES_ONCE_RUN,
 )

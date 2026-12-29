@@ -40,7 +40,7 @@ class BrigadeHelpTest(HelpTestCase):
                 "run",
                 "start a procedure as a slot through the client adapter, list the runs, show one, stop one and prune them",
             ),
-            ("scheduler", "install what fires the tick, and report it"),
+            ("scheduler", "install what fires the tick, report it, and wake it"),
             ("tick", "decide and apply what the facts call for, once or in a loop"),
         ]
 

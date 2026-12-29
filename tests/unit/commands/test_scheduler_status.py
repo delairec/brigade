@@ -5,6 +5,8 @@ from argparse import Namespace
 from pathlib import Path
 
 from brigade.commands.scheduler_status import COMMAND
+from brigade.system.write_json_atomically import write_json_atomically
+from brigade.tick.sleep_record import Sleep, SleepRecord
 from tests.unit.commands.command_runtime import write_ledger
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
@@ -18,6 +20,7 @@ CRON_INSTALLED = {
     "next_activation": None,
 }
 
+NEVER_ASLEEP = {"asleep": None, "woken_at": None, "last_watch": None, "watch_failures": []}
 NOTHING_HALTED = []
 NOTHING_PARKED = []
 
@@ -48,6 +51,7 @@ class SchedulerStatusTextTest(unittest.TestCase):
                     "last_tick": None,
                     "tick_stale_after": 15,
                     "stale": False,
+                    "sleep": NEVER_ASLEEP,
                     "halted_waves": NOTHING_HALTED,
                     "parked_tasks": NOTHING_PARKED,
                 },
@@ -63,6 +67,7 @@ class SchedulerStatusTextTest(unittest.TestCase):
                     "last_tick": {"ts": "2026-10-19T09:00:00Z", "duration_ms": 120, "actions_applied": 2},
                     "tick_stale_after": 15,
                     "stale": False,
+                    "sleep": NEVER_ASLEEP,
                     "halted_waves": NOTHING_HALTED,
                     "parked_tasks": NOTHING_PARKED,
                 },
@@ -113,6 +118,7 @@ class SchedulerStatusTextTest(unittest.TestCase):
                     "last_tick": last_tick,
                     "tick_stale_after": 15,
                     "stale": True,
+                    "sleep": NEVER_ASLEEP,
                     "halted_waves": NOTHING_HALTED,
                     "parked_tasks": NOTHING_PARKED,
                 }
@@ -134,6 +140,7 @@ class SchedulerStatusTextTest(unittest.TestCase):
             "last_tick": None,
             "tick_stale_after": 15,
             "stale": False,
+            "sleep": NEVER_ASLEEP,
             "halted_waves": [
                 {"wave": "brigade_w1", "reason": "quota", "resume_at": "2026-10-19T10:00:00Z"},
                 {"wave": "brigade_w2", "reason": "forge_account", "resume_at": None},
@@ -185,6 +192,41 @@ class SchedulerStatusRequestTest(unittest.TestCase):
         self.assertIs(request, options)
 
 
+class SchedulerStatusOfASleepingTickTest(unittest.TestCase):
+    def test_should_print_the_sleep_after_the_last_tick(self):
+        # Arrange
+        asleep = {
+            "since": "2026-10-19T08:55:00Z",
+            "count": 3,
+            "reason": "nothing_left",
+            "awaits": [],
+            "wake": "brigade scheduler wake",
+        }
+        document = {
+            "scheduler": "none",
+            "unit_files": [],
+            "cron_line": None,
+            "next_activation": None,
+            "last_tick": None,
+            "tick_stale_after": 15,
+            "stale": False,
+            "sleep": {**NEVER_ASLEEP, "asleep": asleep},
+            "halted_waves": NOTHING_HALTED,
+            "parked_tasks": NOTHING_PARKED,
+        }
+
+        # Act
+        text = COMMAND.render_text(document)
+
+        # Assert
+        self.assertEqual(
+            text,
+            "scheduler  none\nlast tick  never\n"
+            "asleep     since 2026-10-19T08:55:00Z, after 3 ticks with nothing left\n"
+            "wake       brigade scheduler wake",
+        )
+
+
 class SchedulerStatusOfTheMachineTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -228,6 +270,7 @@ class SchedulerStatusOfTheMachineTest(unittest.TestCase):
                 "last_tick": {"ts": "2026-10-19T08:55:00Z", "duration_ms": 120, "actions_applied": 2},
                 "tick_stale_after": 15,
                 "stale": False,
+                "sleep": NEVER_ASLEEP,
                 "halted_waves": [],
                 "parked_tasks": [],
             },
@@ -252,6 +295,7 @@ class SchedulerStatusOfTheMachineTest(unittest.TestCase):
                 "last_tick": None,
                 "tick_stale_after": 15,
                 "stale": False,
+                "sleep": NEVER_ASLEEP,
                 "halted_waves": [],
                 "parked_tasks": [],
             },
@@ -297,10 +341,44 @@ class SchedulerStatusOfTheMachineTest(unittest.TestCase):
                 "last_tick": {"ts": "2026-10-19T08:54:00Z", "duration_ms": 120, "actions_applied": 2},
                 "tick_stale_after": 5,
                 "stale": True,
+                "sleep": NEVER_ASLEEP,
                 "halted_waves": [],
                 "parked_tasks": [],
             },
         )
+
+    def test_should_judge_a_sleeping_tick_on_the_last_firing_of_its_watch(self):
+        # Arrange
+        self.write_heartbeat("2026-10-19T02:00:00Z")
+        statuses = {"systemd": NOT_INSTALLED, "cron": CRON_INSTALLED}
+        sleep = Sleep(since="2026-10-19T02:00:00Z", count=3, reason="nothing_left")
+        rows = [
+            ("a watch that runs", SleepRecord(sleep=sleep, last_watch="2026-10-19T08:55:00Z"), False),
+            ("woken before its first full tick", SleepRecord(last_watch="2026-10-19T08:55:00Z"), False),
+            ("a watch that no longer runs", SleepRecord(sleep=sleep, last_watch="2026-10-19T08:44:59Z"), True),
+        ]
+        for case, record, expected_stale in rows:
+            with self.subTest(case=case):
+                # Arrange
+                write_json_atomically(self.root / "state" / "sleep.json", record.to_document())
+
+                # Act
+                document = self.read_status(statuses)
+
+                # Assert
+                self.assertEqual(document["stale"], expected_stale)
+
+    def test_should_describe_the_sleep(self):
+        # Arrange
+        self.write_heartbeat("2026-10-19T08:55:00Z")
+        record = SleepRecord(sleep=Sleep(since="2026-10-19T08:55:00Z", count=3, reason="nothing_left"))
+        write_json_atomically(self.root / "state" / "sleep.json", record.to_document())
+
+        # Act
+        document = self.read_status({"systemd": NOT_INSTALLED, "cron": CRON_INSTALLED})
+
+        # Assert
+        self.assertEqual(document["sleep"]["asleep"]["since"], "2026-10-19T08:55:00Z")
 
     def test_should_judge_the_tick_stale_when_none_ran_while_a_scheduler_is_installed(self):
         # Arrange
@@ -463,6 +541,7 @@ class SchedulerStatusOfTheMachineTest(unittest.TestCase):
                 "last_tick": {"ts": "2026-10-19T08:55:00Z", "duration_ms": 120, "actions_applied": 2},
                 "tick_stale_after": 15,
                 "stale": False,
+                "sleep": NEVER_ASLEEP,
                 "halted_waves": [
                     {"wave": "brigade_w1", "reason": "quota", "resume_at": "2026-10-19T10:00:00Z"},
                     {"wave": "brigade_w2", "reason": "forge_account", "resume_at": None},

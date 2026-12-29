@@ -2,7 +2,7 @@ import argparse
 import dataclasses
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.errors import BrigadeError
 from brigade.ledger.append_event import append_event
 from brigade.ledger.read_ledger import read_ledger
@@ -68,4 +68,5 @@ COMMAND = Command(
     arguments=(Argument(("wave",), {"nargs": "?", "help": "the name of the wave to resume"}),),
     run=wave_resume,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

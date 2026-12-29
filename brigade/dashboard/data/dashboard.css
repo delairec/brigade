@@ -285,6 +285,14 @@ button[aria-disabled="true"] {
   color: var(--muted);
 }
 
+.done {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 main:not(:empty) + .loading {
   position: absolute;
   width: 1px;
@@ -445,6 +453,13 @@ main:not(:empty) + .loading {
   margin-top: auto;
   padding: var(--space-3) var(--space-2) 0;
   border-top: 1px solid var(--line);
+}
+
+.heartbeat-region button {
+  max-width: 100%;
+  margin-top: var(--space-2);
+  line-height: 1.3;
+  white-space: normal;
 }
 
 .heartbeat {

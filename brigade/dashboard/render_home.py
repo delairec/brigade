@@ -19,6 +19,7 @@ from brigade.dashboard.render_verdict import Verdict, VerdictLink, render_verdic
 from brigade.inbox.render_age import render_age
 from brigade.orders.describe_parking import describe_parking
 from brigade.system.instant_formats import COMPACT_INSTANT_FORMAT
+from brigade.tick.rest import NOTHING_LEFT, USER_ALONE
 from brigade.waves.describe_account_park_document import describe_account_park_document
 from brigade.waves.group_resume_notices import group_resume_notices
 from brigade.waves.unanswered_login import REFUSED
@@ -26,6 +27,11 @@ from brigade.waves.unanswered_login import REFUSED
 HOME_HEAD = PageHead("Home", "Whether brigade is working, what waits for you, and what it will do next.")
 STOPPED = "brigade is stopped: the scheduler reports the tick stale."
 WORKING = "brigade is working: a run is live."
+ASLEEP = {
+    NOTHING_LEFT: "brigade sleeps: nothing is left to do.",
+    USER_ALONE: "brigade sleeps: what is left waits for you.",
+}
+NEW_WORK = "new work"
 IDLE_WITHOUT_WAVE = "brigade is idle: no wave is open."
 IDLE_ON_HALTED_WAVES = "brigade is idle: every open wave is halted."
 IDLE_UNTIL_THE_TICK = "brigade is idle: the open waves wait for the next tick."
@@ -120,6 +126,8 @@ def _judge_brigade(home: HomeDocuments) -> tuple[str, str]:
     if status["live_runs"]:
         return WORKING, RUNNING
     idle_tone = PARKED if _list_needs_you(home) else IDLE
+    if status["sleep"]["asleep"] is not None:
+        return ASLEEP[status["sleep"]["asleep"]["reason"]], idle_tone
     if not status["waves"]:
         return IDLE_WITHOUT_WAVE, idle_tone
     if len(_halted_waves(status)) == len(status["waves"]):
@@ -133,9 +141,17 @@ def _explain_what_waits(needs_you: list[NeedsYou]) -> str:
     return f"Waiting for you: {len(needs_you)}, listed under Needs you."
 
 
-def _explain_the_tick(scheduler: dict) -> str:
+def _explain_the_sleep(asleep: dict) -> str:
+    awaited = "; ".join(awaited["act"] for awaited in asleep["awaits"]) or NEW_WORK
+    return f" Asleep since {format_short_instant(asleep['since'])}, it awaits {awaited}."
+
+
+def _explain_the_tick(home: HomeDocuments) -> str:
+    scheduler = home.scheduler
     if scheduler["stale"] or scheduler["last_tick"] is None:
         return ""
+    if home.status["sleep"]["asleep"] is not None:
+        return _explain_the_sleep(home.status["sleep"]["asleep"])
     return f" The tick is healthy: it last ran {format_short_instant(scheduler['last_tick']['ts'])}."
 
 
@@ -387,7 +403,10 @@ def _date_the_causes(status: dict) -> str:
     reading = status["tasks_not_launched"]
     if reading is None:
         return CAUSES_TO_COME
-    return f"Causes read by the tick of {format_short_instant(reading['ts'])}."
+    read_by = f"Causes read by the tick of {format_short_instant(reading['ts'])}"
+    if status["sleep"]["asleep"] is None:
+        return f"{read_by}."
+    return f"{read_by}, the last before the sleep: they hold until brigade wakes."
 
 
 def _render_at_work(status: dict) -> str:
@@ -540,7 +559,7 @@ def render_home(home: HomeDocuments) -> str:
                     (
                         _explain_what_waits(needs_you),
                         *_recall_last_deliveries(status),
-                        _explain_the_tick(home.scheduler),
+                        _explain_the_tick(home),
                     ),
                     state,
                 )

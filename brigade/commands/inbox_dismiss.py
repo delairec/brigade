@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.inbox.dismiss_signal import dismiss_signal
 from brigade.inbox.find_signal import find_signal
 from brigade.inbox.inbox_locations import SHOWN_ID_LENGTH
@@ -57,4 +57,5 @@ COMMAND = Command(
     ),
     run=inbox_dismiss,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

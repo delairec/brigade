@@ -10015,3 +10015,32 @@ DECISION AStaleBranchIsComparedWithThePullRequestHeadsTheCloneHoldsAndTheBasesTh
 	SOURCE "the build run of @TASK.B343 of 2026-12-28, step 3, its SPEC naming no behaviour for"
 		+ "these cases"
 		REF @TASK.B343
+
+DECISION TheWatchComparesTheRefsReadAtTheStartOfAFullTickAndARedHeadAlreadyHeldAwaitsTheUser
+	TITLE "the watch compares the refs read at the start of the last full tick, a launch or a"
+		+ "rebase a red head held at the tick before awaits the user, and a command run during a"
+		+ "full tick starts the counts again"
+	STATUS active
+	DESC "a full tick reads the refs the watch will compare when it starts, once the forge account"
+		+ "is settled: a ref that moves while the tick runs, by its own hand or another's, wakes"
+		+ "the first watch that follows"
+	DESC "a project whose refs a full tick could not read keeps each followed branch as absent: the"
+		+ "first watch that reads the project wakes the tick"
+	DESC "a launch or a rebase held by a red head counts as awaiting the user from the second tick"
+		+ "in a row that holds it on that head; the first one keeps the tick awake"
+	DESC "an open wave or a queued task the tick could not read keeps it awake, and so does an"
+		+ "order awaiting its recipe"
+	DESC "a command that changes something while a full tick runs starts both counts again at the"
+		+ "end of that tick, whose readings may predate it"
+	DESC "a sleeping tick whose watch runs no more is said stale, in the heartbeat as in brigade"
+		+ "scheduler status, its button kept: stale prevails over asleep"
+	DESC "settles what the wording of @TASK.B293 left to its delivery"
+		REF @TASK.B293
+	REJECTED "the refs read at the end of the full tick: a push that lands while the tick runs"
+		+ "would be kept as seen, and nothing would wake the tick for it"
+	REJECTED "a red head keeping the tick awake for as long as it is red: its repair run is"
+		+ "launched once, and once ended blocked its question awaits the user alone"
+	RATIONALE "between a full tick too many and a change nothing wakes the tick for, the full tick"
+		+ "costs half a minute and the change waits up to a day"
+	SOURCE "the delivery of @TASK.B293"
+		REF @TASK.B293

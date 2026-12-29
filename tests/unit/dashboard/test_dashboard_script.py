@@ -166,16 +166,22 @@ class DashboardScriptTest(unittest.TestCase):
             "  try {\n"
             '    const response = await fetch(address, { method: "POST", headers: { [TOKEN_HEADER]: readToken() } });\n'
             '    showNotice(response.ok ? "" : (await response.json()).error);\n'
+            "    if (response.ok) {\n"
+            "      await showOutcome(button);\n"
+            "    }\n"
             "    await showRegions();\n"
             "  } catch {\n"
             "    showNotice(`The dashboard server did not answer ${address}.`);\n"
             "  } finally {\n"
             "    pendingPosts.delete(address);\n"
             "    markPendingPosts();\n"
+            "    if (document.activeElement === document.body) {\n"
+            "      button.focus();\n"
+            "    }\n"
             "  }\n",
             script,
         )
-        self.assertIn('  await waitVisibly(document.getElementById("view"), sendPost(button.dataset.post));\n', script)
+        self.assertIn('  await waitVisibly(document.getElementById("view"), sendPost(button));\n', script)
 
     def test_should_keep_a_pending_post_button_disabled_across_a_swap(self):
         # Act
@@ -235,5 +241,33 @@ class DashboardScriptTest(unittest.TestCase):
             "    }\n"
             "  }\n"
             "}\n",
+            script,
+        )
+
+    def test_should_announce_what_a_press_did_and_move_the_focus_to_what_replaces_the_button(self):
+        # Act
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn(
+            "async function showOutcome(button) {\n"
+            '  const region = button.closest("[data-region]");\n'
+            "  if (button.dataset.done === undefined || region === null) {\n"
+            "    return;\n"
+            "  }\n"
+            "  await showRegion(region, region.dataset.region);\n"
+            '  document.getElementById("done").textContent = button.dataset.done;\n'
+            "  restoreFocus(region, button.id);\n"
+            "}\n",
+            script,
+        )
+
+    def test_should_keep_the_button_and_its_focus_when_the_press_fails(self):
+        # Act
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        # Assert
+        self.assertIn(
+            "    markPendingPosts();\n    if (document.activeElement === document.body) {\n      button.focus();\n    }\n",
             script,
         )

@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.runs.stop_run import SYSTEM_PROCESS_SIGNALLER, stop_run
 from brigade.runtime import Runtime
 
@@ -26,4 +26,5 @@ COMMAND = Command(
     arguments=(Argument(("run",)),),
     run=run_stop,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

@@ -1,7 +1,7 @@
 import argparse
 import functools
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_cli_login import read_cli_login
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.registry.find_project import find_project
@@ -49,4 +49,5 @@ COMMAND = Command(
     ),
     run=wave_start,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )

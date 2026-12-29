@@ -2,7 +2,7 @@ import argparse
 import dataclasses
 import functools
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.ledger.read_ledger import read_ledger
 from brigade.registry.read_project_forge import read_project_forge
@@ -179,4 +179,5 @@ COMMAND = Command(
     decide_exit_code=_decide_exit_code,
     describe_diagnostics=_describe_diagnostics,
     accept_extra_argument=_accept_extra_argument,
+    wake=WAKES_ONCE_RUN,
 )

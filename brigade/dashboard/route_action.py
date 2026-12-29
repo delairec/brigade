@@ -8,6 +8,7 @@ from brigade.dashboard.route_command import (
     Listing,
 )
 
+SCHEDULER_WAKE = "scheduler/wake"
 PROJECT_ACTIONS = ("pause", "resume")
 WAVE_RESUME = "resume"
 NOTICE_DISMISSAL = ("notices", "dismiss")
@@ -37,6 +38,8 @@ def _route_wave_action(wave: str, rest: list[str]) -> CommandRoute | None:
 
 
 def route_action(target: str) -> CommandRoute | None:
+    if target == SCHEDULER_WAKE:
+        return CommandRoute(arguments=("scheduler", "wake", "--json"))
     segments = target.split(PATH_SEPARATOR)
     if len(segments) < 3 or not _is_named(segments[1]):
         return None

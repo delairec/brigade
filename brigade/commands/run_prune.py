@@ -1,6 +1,6 @@
 import argparse
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.runs.describe_skipped_runs import describe_skipped_runs
 from brigade.runs.prune_runs import PruneRequest, prune_runs
 from brigade.runtime import Runtime
@@ -73,4 +73,5 @@ COMMAND = Command(
     run=run_prune,
     render_text=_render_text,
     describe_diagnostics=_describe_diagnostics,
+    wake=WAKES_ONCE_RUN,
 )

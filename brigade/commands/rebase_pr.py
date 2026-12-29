@@ -2,7 +2,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from brigade.command import Argument, Command
+from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_attribution import read_attribution
 from brigade.commands._read_forge_environment import FORGE_KIND, ForgeSlot, read_forge_environment
 from brigade.commands._repair_red_head import REBASE_SLOT
@@ -96,4 +96,5 @@ COMMAND = Command(
     arguments=(Argument(("--into",), {"required": True, "help": "the main branch the repair goes into"}),),
     run=rebase_pr,
     render_text=_render_text,
+    wake=WAKES_ONCE_RUN,
 )
