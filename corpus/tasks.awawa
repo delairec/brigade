@@ -25903,8 +25903,8 @@ TASK B346
 		+ "pull request that carries it"
 
 TASK B347
-	TITLE "A check run that concluded neutral or skipped is never required: a green head, a merge"
-		+ "and a verification leave it out and read the others"
+	TITLE "A check run that concluded neutral or skipped fails nothing: a green head, a merge and a"
+		+ "verification leave it out and read the others"
 	STATUS draft
 	TYPE fix
 	COMPONENT "tick"
@@ -25917,8 +25917,9 @@ TASK B347
 		+ "brigade/tick/decide.py where it names the checks of a check repair, and"
 		+ "brigade/verify/check_check_runs.py"
 		REF @DECISION.ACheckRunFailsOnFailureTimeoutOrStartupFailureAndTheTickRunsItsConnectorsAfterItsRounds
-	DESC "ruled by the user on 2026-12-29: a check run that concluded neutral or skipped is not"
-		+ "required; the other lines are the session's reading of that ruling"
+	DESC "the user's position of 2026-12-29: a job that concludes neutral or skipped is not to be"
+		+ "among the checks the rules of a branch require on GitHub; that brigade leaves such a"
+		+ "check run out is the session's reading, the user's to rule at the ratification"
 	DESC "names no milestone and no place in the order of"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19,"
 		+ "neither being ruled"
@@ -25947,9 +25948,12 @@ TASK B347
 		+ "check run « Pages changed » of neutral returns red; a pull request of a registered"
 		+ "project whose check runs all concluded success but two of Netlify, neutral, has the"
 		+ "rebase of its branch held"
+	RATIONALE "read on 2026-12-29 in the branch rules of GitHub: on the main branch of brigade and"
+		+ "of the registered project observed, no check run seen neutral is among the required"
+		+ "ones; brigade reads no such list and counts every check run alike"
 	RATIONALE "GitHub itself takes a required check that concluded success, neutral or skipped as"
 		+ "passed"
-	SOURCE "the user's ruling of 2026-12-29 on what brigade does with a neutral, skipped, cancelled"
-		+ "or action_required check run: « les neutral ou skipped ne doivent pas être required »"
+	SOURCE "the user's words of 2026-12-29: « les neutral ou skipped ne doivent pas être required"
+		+ "», then « ils ne doivent pas être des jobs required par github »"
 	SOURCE "the reading of brigade at main b3988627 by the session of 2026-12-29, put to the user"
 		+ "with the pull request that carries it"
