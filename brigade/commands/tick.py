@@ -1062,7 +1062,7 @@ def _plan_registered_connectors(answering: _AnsweringForge) -> tuple:
 
 def _plan_kept_profiles(runtime: Runtime) -> tuple[ProfileKeptSegment, ...]:
     state_root = runtime.paths.state_root
-    return plan_kept_profiles(state_root / RUNS_DIRECTORY, runtime.read_ledger(state_root).entries)
+    return plan_kept_profiles(state_root / RUNS_DIRECTORY, lambda: runtime.read_ledger(state_root).entries)
 
 
 def _record_failure(runtime: Runtime, event: TickActionFailed) -> None:

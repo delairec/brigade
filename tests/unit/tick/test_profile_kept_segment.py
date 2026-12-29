@@ -64,7 +64,7 @@ class ProfileKeptSegmentTest(unittest.TestCase):
         return read_ledger(self.runtime.paths.state_root).entries
 
     def apply_the_plan_of_a_tick(self) -> None:
-        for action in plan_kept_profiles(self.run_directory.parent, self.read_events()):
+        for action in plan_kept_profiles(self.run_directory.parent, self.read_events):
             profile_kept_segment(self.runtime, CLIENTS, action)
 
     def test_should_append_the_profile_of_a_kept_segment_once_however_many_ticks_read_the_kept_runs(self):

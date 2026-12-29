@@ -35,14 +35,28 @@ class PlanKeptProfilesTest(unittest.TestCase):
         )
 
         # Act
-        actions = plan_kept_profiles(self.runs, entries)
+        actions = plan_kept_profiles(self.runs, lambda: entries)
 
         # Assert
         self.assertEqual(actions, (ProfileKeptSegment(run="r1", segment=2), ProfileKeptSegment(run="r1", segment=10)))
 
+    def test_should_leave_to_its_own_run_a_segment_that_ends_while_the_ledger_is_read(self):
+        # Arrange
+        directory = self.keep_segment("r1", 1)
+
+        def read_entries_while_the_segment_ends() -> tuple[LedgerEntry, ...]:
+            (directory / "result.json").write_text("{}")
+            return ()
+
+        # Act
+        actions = plan_kept_profiles(self.runs, read_entries_while_the_segment_ends)
+
+        # Assert
+        self.assertEqual(actions, ())
+
     def test_should_profile_nothing_on_a_machine_that_ran_nothing(self):
         # Act
-        actions = plan_kept_profiles(self.runs, ())
+        actions = plan_kept_profiles(self.runs, lambda: ())
 
         # Assert
         self.assertEqual(actions, ())
