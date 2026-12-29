@@ -125,14 +125,14 @@ digit standing for any other: a commit, a duration or a run id changes nothing.
 | it fails again with the same error | one more; on hold from the third, the hour counted from the last |
 | it passes | none: `tick.action_passed` is recorded |
 | it fails with another error | one |
-| a tick that read the facts of its project plans it no more | none: `tick.action_unplanned` is recorded |
-| a tick skips its project, for a login that does not answer or for facts it cannot read | unchanged |
+| a tick that read all the facts of its project plans it no more | none: `tick.action_unplanned` is recorded |
+| a tick skips its project, or a wave, a milestone, a branch or the leftovers of it, for a login that does not answer or for facts it cannot read | unchanged |
 | the red or pending head of a branch holds it back | unchanged |
 
 The hold is told by one signal `action_on_hold` of the [Inbox](Inbox.md), which the tick dismisses once the hold ends. An
-action on hold keeps no tick awake, takes no build slot, and is counted neither among the actions applied nor among
-those that failed; a task it names raises no stall, and a task whose launch is on hold is named among the tasks not
-launched.
+action on hold keeps no tick awake, takes no build slot and none of the `study_runs`, and is counted neither among the
+actions applied nor among those that failed; a task it names raises no stall, and a task whose launch is on hold is
+named among the tasks not launched.
 
 ## The course of a task
 

@@ -6852,16 +6852,12 @@ class TickHoldingAnActionThatFailedThreeTimesTest(ConnectorTickTestCase):
         write_ledger(self.root, [LAUNCH_NO_WAVE_HOLDS_FAILED])
 
         # Act
-        COMMAND.run(ONCE, self._create_failing_runtime())
+        COMMAND.run(ONCE, self._create_passing_runtime())
 
         # Assert
         self.assertEqual(
             list_recorded_actions(self.root / "state"),
-            [
-                "tick.action_failed LaunchTask",
-                "tick.action_failed CollectReviewThreads",
-                "tick.action_unplanned LaunchTask",
-            ],
+            ["tick.action_failed LaunchTask", "tick.action_unplanned LaunchTask"],
         )
 
     def test_should_name_on_a_dry_run_the_action_on_hold_in_place_of_deciding_it(self):
@@ -6891,7 +6887,7 @@ class TickHoldingAnActionThatFailedThreeTimesTest(ConnectorTickTestCase):
                 write_ledger(self.root, events)
 
                 # Act
-                document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), self._create_failing_runtime())
+                document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), self._create_passing_runtime())
 
                 # Assert
                 self.assertEqual(document["decisions"], decided)
@@ -7276,6 +7272,27 @@ class TickReportingAMilestoneTest(unittest.TestCase):
             f"brigade tick: the milestone M4 of tidepool skipped: {MILESTONE_BRANCH_DELETED_FROM_THE_FORGE}",
             reported.getvalue().splitlines(),
         )
+
+    def test_should_leave_as_it_is_an_action_on_hold_of_a_project_it_read_in_part(self):
+        # Arrange
+        failed = {**COLLECTION_FAILED_AT_TEN_TO_NINE, "project": "tidepool", "action": "RebaseMilestone"}
+        write_ledger(self.root, [CUT_OF_M4, *[{**failed, "milestone": "M4", "branch": MILESTONE_BRANCH}] * 3])
+        answers = {
+            **MACHINE_ANSWERS,
+            ("git", "fetch", "--quiet", "origin", MILESTONE_BRANCH): MILESTONE_BRANCH_DELETED_FROM_THE_FORGE,
+            LS_REMOTE_OF_THE_MILESTONE_BRANCH: MILESTONE_BRANCH_OFF_THE_FORGE,
+        }
+        runtime = self._create_runtime(self.forge, {"T7": TASK_DELIVERED}, answers)
+
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(ONCE, runtime)
+            document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), runtime)
+
+        # Assert
+        self.assertNotIn("tick.action_unplanned RebaseMilestone", list_recorded_actions(self.root / "state"))
+        (held,) = document["actions_on_hold"]
+        self.assertEqual(held["failures"], 3)
 
     def test_should_report_it_beside_the_milestone_of_a_project_no_longer_registered(self):
         # Arrange

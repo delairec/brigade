@@ -988,7 +988,7 @@ def _plan_studies(snapshot: Snapshot, free_runs: int) -> tuple[tuple, int]:
     for study in sorted(snapshot.studies, key=lambda study: study.name):
         if study.name in live or not is_study_due(study, snapshot.now):
             continue
-        if study.slot != SCAN_SLOT:
+        if study.slot != SCAN_SLOT and not study.launch_on_hold:
             if free_runs <= 0:
                 continue
             free_runs -= 1
@@ -1005,6 +1005,8 @@ def _plan_orders(snapshot: Snapshot, free_runs: int) -> tuple:
         if order.recipe_refusal is not None:
             if not order.awaits_recipe:
                 actions.append(ParkOrder(order=order.name, reason=order.recipe_refusal))
+        elif order.launch_on_hold:
+            actions.append(LaunchOrder(order=order.name))
         elif free_runs > 0:
             free_runs -= 1
             actions.append(LaunchOrder(order=order.name))

@@ -86,6 +86,7 @@ class ReadIntegrationBranchesTestCase(unittest.TestCase):
         self.tides_worktree = self.repository / ".brigade" / "worktrees" / "integration-tides"
         self.w3_worktree = self.repository / ".brigade" / "worktrees" / "integration-shop_w3"
         self.state_root = self.root / "state"
+        self.unread: list[str] = []
         self.shop = Entity(
             name="shop",
             fields=(EntityField(name="PATH", value=str(self.repository)), EntityField(name="MAIN", value="main")),
@@ -101,6 +102,7 @@ class ReadIntegrationBranchesTestCase(unittest.TestCase):
             read_environment=lambda project, slot: {},
             locate_wave_base=lambda started: "integration/currents",
             is_alive=lambda run_directory: True,
+            note_unread=self.unread.append,
         )
 
     def record_run_on(self, worktree: Path) -> None:
@@ -564,6 +566,7 @@ class ReadABranchWhoseBaseTheForgeNoLongerHoldsTest(ReadIntegrationBranchesTestC
             errors.getvalue(),
             "brigade tick: the branch integration/shop_w3 of shop skipped: gh pr list exited 1: HTTP 502\n",
         )
+        self.assertEqual(self.unread, ["shop"])
 
     def test_should_read_no_more_the_pull_request_of_a_branch_whose_gone_base_the_ledger_records(self):
         # Arrange

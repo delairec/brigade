@@ -63,6 +63,7 @@ class LeftoverReading:
     read_local_branches: Callable[[Entity], LocalBranches]
     read_environment: Callable[[Entity, str], dict]
     now: datetime
+    note_unread: Callable[[str], None]
 
 
 @dataclass(frozen=True)
@@ -214,6 +215,7 @@ def _read_readable_leftovers(project_reading: _ProjectReading) -> tuple[Leftover
         return _read_project_leftovers(project_reading)
     except BrigadeError as failure:
         sys.stderr.write(f"brigade tick: the leftovers of {project_reading.project.name} skipped: {failure}\n")
+        project_reading.reading.note_unread(project_reading.project.name)
         return ()
 
 

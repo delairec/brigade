@@ -76,6 +76,7 @@ class IntegrationBranchReading:
     read_environment: Callable[[Entity, str], dict]
     locate_wave_base: Callable[[WaveStarted], str]
     is_alive: Callable[[Path], bool]
+    note_unread: Callable[[str], None]
 
 
 @dataclass(frozen=True)
@@ -225,6 +226,7 @@ def _read_readable_branch(branch_reading: _BranchReading, recorded: _RecordedBra
         return _read_branch(branch_reading, recorded)
     except BrigadeError as failure:
         sys.stderr.write(f"brigade tick: the branch {recorded.branch} of {recorded.project} skipped: {failure}\n")
+        branch_reading.reading.note_unread(recorded.project)
         return None
 
 

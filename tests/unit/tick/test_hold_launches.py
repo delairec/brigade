@@ -3,9 +3,13 @@ from datetime import UTC, datetime
 
 from brigade.ledger.action_series import ActionSeries
 from brigade.ledger.tick_action import TickAction
+from brigade.orders.is_order_due import OrderFacts
+from brigade.tick.actions import LaunchOrder, LaunchStudy
 from brigade.tick.build_snapshot import HandedOverRun, ProjectFacts, Snapshot, TaskFacts, WaveFacts
+from brigade.tick.decide import decide
 from brigade.tick.hold_launches import hold_launches
 from brigade.tick.plan_launches import HeldTask, plan_launches
+from brigade.tick.study_facts import StudyFacts
 from brigade.waves.read_wave_pause import WavePause
 from tests.unit.tick.fail_launch import LAUNCH_OF_S3
 
@@ -19,6 +23,14 @@ HELD_S3 = HeldTask(
     task="S3",
     cause="its launch failed 3 times in a row, brigade tries again at 2026-10-19T09:50:00Z",
 )
+
+
+def create_study(name: str) -> StudyFacts:
+    return StudyFacts(name=name, slot="triage", every="1h", status="active", last_started=None, parked=False)
+
+
+def create_order(name: str) -> OrderFacts:
+    return OrderFacts(name=name, every="1h", status="active", last_started=None, parked=False)
 
 
 def create_snapshot(*tasks: TaskFacts, states: dict | None = None) -> Snapshot:
@@ -85,3 +97,60 @@ class HoldLaunchesTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(plan.held, ())
+
+    def test_should_leave_to_the_next_study_or_order_the_run_of_one_whose_launch_is_on_hold(self):
+        # Arrange
+        audit_study = create_series(TickAction(action="LaunchStudy", study="audit"))
+        audit_order = create_series(TickAction(action="LaunchOrder", order="audit"))
+        rows = [
+            (
+                "a study before a study",
+                {"studies": (create_study("audit"), create_study("triage"))},
+                audit_study,
+                (LaunchStudy(study="audit"), LaunchStudy(study="triage")),
+            ),
+            (
+                "a study before an order",
+                {"studies": (create_study("audit"),), "orders": (create_order("sweep"),)},
+                audit_study,
+                (LaunchStudy(study="audit"), LaunchOrder(order="sweep")),
+            ),
+            (
+                "an order before an order",
+                {"orders": (create_order("audit"), create_order("sweep"))},
+                audit_order,
+                (LaunchOrder(order="audit"), LaunchOrder(order="sweep")),
+            ),
+        ]
+        for case, facts, on_hold, expected in rows:
+            with self.subTest(case):
+                # Act
+                actions = decide(hold_launches(Snapshot(now=NOW, study_runs=1, **facts), (on_hold,)))
+
+                # Assert
+                self.assertEqual(actions, expected)
+
+    def test_should_keep_planned_a_study_or_an_order_on_hold_while_no_run_is_free(self):
+        # Arrange
+        no_run = 0
+        rows = [
+            (
+                "a study",
+                {"studies": (create_study("audit"),)},
+                TickAction(action="LaunchStudy", study="audit"),
+                (LaunchStudy(study="audit"),),
+            ),
+            (
+                "an order",
+                {"orders": (create_order("audit"),)},
+                TickAction(action="LaunchOrder", order="audit"),
+                (LaunchOrder(order="audit"),),
+            ),
+        ]
+        for case, facts, acted, expected in rows:
+            with self.subTest(case):
+                # Act
+                actions = decide(hold_launches(Snapshot(now=NOW, study_runs=no_run, **facts), (create_series(acted),)))
+
+                # Assert
+                self.assertEqual(actions, expected)

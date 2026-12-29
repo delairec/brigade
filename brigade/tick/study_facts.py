@@ -13,6 +13,7 @@ class StudyFacts:
     last_started: datetime | None
     parked: bool
     quota_resume_at: datetime | None = None
+    launch_on_hold: bool = False
 
     def to_document(self) -> dict:
         return {

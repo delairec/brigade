@@ -1113,8 +1113,8 @@ def _leave_out_the_actions_on_hold(runtime: Runtime, planned: set[TickAction], a
 
 
 def _end_the_actions_planned_no_more(runtime: Runtime, planned: set[TickAction], last_cycle: LastCycle) -> LastCycle:
-    projects_read = frozenset(project.name for project in last_cycle.snapshot.projects)
-    drop_unplanned_actions(runtime, TickPlan(planned=frozenset(planned), projects_read=projects_read))
+    plan = TickPlan(planned=frozenset(planned), projects_read=last_cycle.snapshot.projects_read_whole)
+    drop_unplanned_actions(runtime, plan)
     return dataclasses.replace(last_cycle, on_hold=list_actions_on_hold(runtime))
 
 
@@ -1335,7 +1335,6 @@ def _plan_dry(runtime: Runtime) -> dict:
     actions = decide(snapshot)
     planned: set[TickAction] = set()
     decided = _leave_out_the_actions_on_hold(runtime, planned, (*actions, *_plan_registered_connectors(answering)))
-    projects_read = frozenset(project.name for project in snapshot.projects)
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "mode": "dry-run",
@@ -1352,7 +1351,7 @@ def _plan_dry(runtime: Runtime) -> dict:
         ],
         "waves_not_started": _list_waves_not_started(snapshot),
         "actions_on_hold": _describe_the_actions_on_hold(
-            runtime, TickPlan(planned=frozenset(planned), projects_read=projects_read)
+            runtime, TickPlan(planned=frozenset(planned), projects_read=snapshot.projects_read_whole)
         ),
     }
 
