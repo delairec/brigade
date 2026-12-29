@@ -12,3 +12,4 @@ class ShellCommand:
 class ShellCall:
     commands: tuple[ShellCommand, ...]
     chained: bool
+    chains: tuple[int, ...]

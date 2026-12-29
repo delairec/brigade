@@ -10157,6 +10157,8 @@ DECISION TheProfileOfASegmentIsAppendedBeforeItsRunFinishedAndTheTickReadsTheSeg
 	DESC "binds @TASK.B297: result.json is written once run.finished is appended, so the tick finds"
 		+ "no segment whose own run is about to profile it"
 		REF @TASK.B297
+	DESC "the tick lists the kept results before it reads the ledger: the profile of a segment it"
+		+ "lists is already in what it reads"
 	DESC "a kept segment whose documents or stream cannot be read gets the event that says nothing"
 		+ "was read, and is not tried again"
 	DESC "the event holds the instant of its run.finished, finished_at, beside its run and its"
@@ -10179,6 +10181,11 @@ DECISION ACheckWhosePrintedResultIsFilteredIsNotReadableEvenWhenWhatIsLeftShowsI
 		+ "background or cut for its size is read in the first later act that reads the whole of"
 		+ "that file"
 		REF @TASK.B297
+	DESC "a check whose output a $(…) captures is not readable either: what the call prints of it"
+		+ "is not known to be whole"
+	DESC "in a call holding several checks, a line is read for the check whose program prints it; a"
+		+ "check that a red one before it kept from running, both joined by &&, was not launched"
+		+ "and is not named"
 	DESC "a check that prints no outcome known to the table is read by the exit status of its call,"
 		+ "only when every command of the call ran on the success of the one before"
 	REJECTED "the outcome read in the last lines when they show one: the head and the tail of the"

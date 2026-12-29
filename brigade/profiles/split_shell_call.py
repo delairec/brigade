@@ -1,11 +1,23 @@
 import re
 import shlex
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import accumulate
 
 from brigade.profiles.shell_call import ShellCall, ShellCommand
 
-TOKEN = re.compile(r"""(?P<operator>[;&|()<>\n]+)|\#[^\n]*|(?:'[^']*'|"(?:\\.|[^"\\])*"|\\.|[^ \t\r;&|()<>\n])+""")
+QUOTED = r"""'[^']*'|"(?:\\.|[^"\\])*"|\\."""
+NESTED_SUBSTITUTIONS = 5
+
+
+def _match_parentheses(levels: int) -> str:
+    nested = f"|{_match_parentheses(levels - 1)}" if levels else ""
+    return rf"""\((?:{QUOTED}|[^()'"\\]{nested})*+\)"""
+
+
+SUBSTITUTION = rf"\${_match_parentheses(NESTED_SUBSTITUTIONS)}"
+TOKEN = re.compile(rf"(?P<operator>[;&|()<>\n]+)|\#[^\n]*|(?:{QUOTED}|{SUBSTITUTION}|[^ \t\r;&|()<>\n])+")
+QUOTED_OR_SUBSTITUTED = re.compile(rf"{QUOTED}|(?P<substitution>{SUBSTITUTION})")
 HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)(\w+)\1")
 COMMENT = "#"
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
@@ -17,17 +29,21 @@ KEEPERS = ("tee", "cat")
 TEE = "tee"
 NO_FILE = "/dev/null"
 AND = "&&"
+BACKGROUND = "&"
+SEPARATORS_OF_NO_JOINT = "()\n"
 
 
 @dataclass(frozen=True)
 class _Token:
     text: str
     is_operator: bool
+    substitutions: tuple[str, ...] = ()
 
 
 @dataclass
 class _Stage:
     words: list[str] = field(default_factory=list)
+    substitutions: list[str] = field(default_factory=list)
     written_to: str | None = None
 
 
@@ -53,10 +69,19 @@ def _drop_heredoc_bodies(text: str) -> str:
     return "\n".join(kept)
 
 
+def _quote_substitution(match: re.Match[str]) -> str:
+    return match[0] if match["substitution"] is None else shlex.quote(match[0])
+
+
 def _read_token(match: re.Match[str]) -> _Token:
     if match["operator"]:
         return _Token(match[0], is_operator=True)
-    return _Token(shlex.split(match[0])[0], is_operator=False)
+    substitutions = [part["substitution"] for part in QUOTED_OR_SUBSTITUTED.finditer(match[0]) if part["substitution"]]
+    return _Token(
+        text=shlex.split(QUOTED_OR_SUBSTITUTED.sub(_quote_substitution, match[0]))[0],
+        is_operator=False,
+        substitutions=tuple(substitution[len("$(") : -len(")")] for substitution in substitutions),
+    )
 
 
 def _list_tokens(text: str) -> list[_Token]:
@@ -66,18 +91,22 @@ def _list_tokens(text: str) -> list[_Token]:
 
 def _redirect(stage: _Stage, operator: str, tokens: Iterator[_Token]) -> None:
     descriptor = stage.words.pop() if stage.words and stage.words[-1].isdigit() else None
-    target = next((token.text for token in tokens), NO_FILE)
-    if ">" in operator and descriptor is None and target != NO_FILE and not target.isdigit():
-        stage.written_to = target
+    target = next(tokens, _Token(NO_FILE, is_operator=False))
+    stage.substitutions.extend(target.substitutions)
+    if ">" in operator and descriptor is None and target.text != NO_FILE and not target.text.isdigit():
+        stage.written_to = target.text
 
 
 def _join(reading: _Reading, operator: str) -> None:
     if "|" in operator.replace("||", ""):
         reading.pipelines[-1].append(_Stage())
         return
+    joint = operator.strip(SEPARATORS_OF_NO_JOINT)
     if reading.pipelines[-1] != [_Stage()]:
-        reading.joints.append(operator.strip("()\n"))
+        reading.joints.append(joint)
         reading.pipelines.append([_Stage()])
+    elif reading.joints:
+        reading.joints[-1] += joint
 
 
 def _read_pipelines(tokens: list[_Token]) -> _Reading:
@@ -86,6 +115,7 @@ def _read_pipelines(tokens: list[_Token]) -> _Reading:
     for token in remaining:
         if not token.is_operator:
             reading.stage.words.append(token.text)
+            reading.stage.substitutions.extend(token.substitutions)
         elif "<" in token.text or ">" in token.text:
             _redirect(reading.stage, token.text, remaining)
         else:
@@ -122,6 +152,34 @@ def _describe_command(stages: list[_Stage], variables: dict[str, str]) -> ShellC
     )
 
 
+def _describe_pipeline(stages: list[_Stage], variables: dict[str, str]) -> list[ShellCommand]:
+    substituted = [
+        replace(command, filtered=True)
+        for stage in stages
+        for text in stage.substitutions
+        for _, command in _describe_commands(_read_pipelines(_list_tokens(text)), dict(variables))
+    ]
+    return [*substituted, _describe_command(stages, variables)]
+
+
+def _describe_commands(reading: _Reading, variables: dict[str, str]) -> list[tuple[int, ShellCommand]]:
+    chains = accumulate((joint != AND for joint in reading.joints), initial=0)
+    return [
+        (chain, command)
+        for chain, stages in zip(chains, reading.pipelines, strict=True)
+        for command in _describe_pipeline(stages, variables)
+        if command.words
+    ]
+
+
+def _runs_each_on_the_success_of_the_one_before(reading: _Reading) -> bool:
+    ends_on_a_joint = not reading.pipelines[-1][0].words
+    between = reading.joints[:-1] if ends_on_a_joint else reading.joints
+    in_background = ends_on_a_joint and reading.joints[-1:] == [BACKGROUND]
+    substitutes = any(stage.substitutions for stages in reading.pipelines for stage in stages)
+    return not in_background and not substitutes and all(joint == AND for joint in between)
+
+
 def _only_places(command: ShellCommand) -> bool:
     return command.words[0] in PLACING_WORDS and command.written_to is None
 
@@ -129,13 +187,12 @@ def _only_places(command: ShellCommand) -> bool:
 def split_shell_call(text: str, variables: dict[str, str]) -> ShellCall | None:
     try:
         reading = _read_pipelines(_list_tokens(text))
+        commands = _describe_commands(reading, dict(variables))
     except ValueError:
         return None
-    known = dict(variables)
-    described = [_describe_command(stages, known) for stages in reading.pipelines]
-    commands = [command for command in described if command.words]
-    working = [command for command in commands if not _only_places(command)]
-    last_joint = len(reading.joints) - (not reading.pipelines[-1][0].words)
+    kept = [(chain, command) for chain, command in commands if not _only_places(command)] or commands
     return ShellCall(
-        commands=tuple(working or commands), chained=all(joint == AND for joint in reading.joints[:last_joint])
+        commands=tuple(command for _, command in kept),
+        chained=_runs_each_on_the_success_of_the_one_before(reading),
+        chains=tuple(chain for chain, _ in kept),
     )

@@ -23,3 +23,4 @@ LINT = "lint"
 GATE = "gate"
 MUTATION = "mutation"
 OTHER = "other"
+CHECK_KINDS = (TEST, LINT, GATE)

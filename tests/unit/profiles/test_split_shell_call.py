@@ -18,7 +18,40 @@ class SplitShellCallTest(unittest.TestCase):
             ("grep 'a|b;c' file", (ShellCommand(("grep", "a|b;c", "file")),)),
             ("git status # the tree; git diff", (ShellCommand(("git", "status")),)),
             ("# the tree\ngit status", (ShellCommand(("git", "status")),)),
-            ("SHA=$(git rev-parse HEAD)", (ShellCommand(("git", "rev-parse", "HEAD")),)),
+            ("SHA=$(git rev-parse HEAD)", (ShellCommand(("git", "rev-parse", "HEAD"), filtered=True),)),
+            (
+                "make $(cat goals) 2>&1 | tail -3",
+                (ShellCommand(("cat", "goals"), filtered=True), ShellCommand(("make", "$(cat goals)"), filtered=True)),
+            ),
+            (
+                "make a$(cat $(find goals) | sort)b; pwd",
+                (
+                    ShellCommand(("find", "goals"), filtered=True),
+                    ShellCommand(("cat", "$(find goals)"), filtered=True),
+                    ShellCommand(("make", "a$(cat $(find goals) | sort)b")),
+                    ShellCommand(("pwd",)),
+                ),
+            ),
+            (
+                "make > $(cat place) | tail -3",
+                (
+                    ShellCommand(("cat", "place"), filtered=True),
+                    ShellCommand(("make",), written_to="$(cat place)", filtered=True),
+                ),
+            ),
+            (
+                "make | grep $(cat pattern)",
+                (ShellCommand(("cat", "pattern"), filtered=True), ShellCommand(("make",), filtered=True)),
+            ),
+            (
+                """make $(grep ')' "a) b" \\) file)""",
+                (
+                    ShellCommand(("grep", ")", "a) b", ")", "file"), filtered=True),
+                    ShellCommand(("make", """$(grep ')' "a) b" \\) file)""")),
+                ),
+            ),
+            ("make '$(cat goals)'", (ShellCommand(("make", "$(cat goals)")),)),
+            ('make "$(cat goals)"', (ShellCommand(("make", "$(cat goals)")),)),
             (
                 "if git diff --quiet; then git push; fi",
                 (ShellCommand(("git", "diff", "--quiet")), ShellCommand(("git", "push"))),
@@ -121,6 +154,13 @@ class SplitShellCallTest(unittest.TestCase):
             ("# go\na && b", True),
             ("a; b", False),
             ("a && b || c", False),
+            ("a &", False),
+            ("a && b &\n", False),
+            ("a & # go", False),
+            ("(a) &", False),
+            ("a;", True),
+            ("(a) && b", True),
+            ("a $(b) && c", False),
         ]:
             with self.subTest(text=text):
                 # Act
@@ -128,6 +168,20 @@ class SplitShellCallTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(call.chained, chained)
+
+    def test_should_tell_the_commands_that_follow_one_another_on_success_from_the_others(self):
+        for text, chains in [
+            ("a && b; c && d", (0, 0, 1, 1)),
+            ("a && cd x && b", (0, 0)),
+            ("a || b & c", (0, 1, 2)),
+            ("a $(b) && c; d", (0, 0, 0, 1)),
+        ]:
+            with self.subTest(text=text):
+                # Act
+                call = split_shell_call(text, NO_VARIABLES)
+
+                # Assert
+                self.assertEqual(call.chains, chains)
 
     def test_should_not_read_a_call_whose_quotes_never_close(self):
         # Act

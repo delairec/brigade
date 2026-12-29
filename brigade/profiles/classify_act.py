@@ -10,7 +10,7 @@ from brigade.system.recorded_acts_answer import RecordedAct
 
 SHELL_SHAPE = "shell"
 FAMILY_OF_SHAPE = {"read": CODE_READ, "search": SEARCH, "edit": EDIT, "wait": WAIT, "text": TEXT, "other": OTHER}
-NO_COMMAND = ShellCall(commands=(), chained=True)
+NO_COMMAND = ShellCall(commands=(), chained=True, chains=())
 MUTATED_FAMILIES = (EDIT, TEST)
 
 

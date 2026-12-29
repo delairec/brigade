@@ -83,6 +83,24 @@ class ReadChecksTest(unittest.TestCase):
                 (CheckProfile(kind="gate", outcome="red", failed_command="brigade build check"),),
             ),
             (SUITE, GREEN_SUITE + RED_SUITE, False, (CheckProfile(kind="test", outcome="red", failed_command=SUITE),)),
+            (
+                "ruff check --fix .",
+                "Found 4 errors (4 fixed, 0 remaining).\n",
+                False,
+                (CheckProfile(kind="lint", outcome="pass"),),
+            ),
+            (
+                "ruff check --fix .; git status",
+                "Found 1 error (1 fixed, 0 remaining).\n",
+                False,
+                (CheckProfile(kind="lint", outcome="pass"),),
+            ),
+            (
+                "ruff check --fix .",
+                "Found 5 errors (3 fixed, 2 remaining).\n",
+                True,
+                (CheckProfile(kind="lint", outcome="red", failed_command="ruff check --fix ."),),
+            ),
             ("git status", "", False, ()),
         ]:
             with self.subTest(command=command, output=output):
@@ -114,9 +132,92 @@ class ReadChecksTest(unittest.TestCase):
             ),
             (
                 f"{SUITE} a && {SUITE} b",
-                RED_SUITE,
+                GREEN_SUITE + RED_SUITE,
                 True,
-                (CheckProfile(kind="test", outcome="not_readable"), CheckProfile(kind="test", outcome="not_readable")),
+                (
+                    CheckProfile(kind="test", outcome="pass"),
+                    CheckProfile(kind="test", outcome="red", failed_command=f"{SUITE} b"),
+                ),
+            ),
+            (
+                f"{SUITE} a | tail -3 && {SUITE} b && {SUITE} c",
+                GREEN_SUITE + RED_SUITE,
+                True,
+                (
+                    CheckProfile(kind="test", outcome="not_readable"),
+                    CheckProfile(kind="test", outcome="not_readable"),
+                    CheckProfile(kind="test", outcome="not_readable"),
+                ),
+            ),
+            (
+                "awawa fmt --check . && awawa lint --strict .",
+                "a.awawa \u2014 1 error(s), 0 warning(s)\nb.awawa \u2014 2 error(s), 0 warning(s)\n",
+                True,
+                (
+                    CheckProfile(kind="lint", outcome="pass"),
+                    CheckProfile(kind="lint", outcome="red", failed_command="awawa lint --strict ."),
+                ),
+            ),
+            (
+                "awawa lint a; awawa lint b",
+                "a/x.awawa \u2014 1 error(s), 0 warning(s)\na/y.awawa \u2014 1 error(s), 0 warning(s)\n",
+                True,
+                (CheckProfile(kind="lint", outcome="not_readable"), CheckProfile(kind="lint", outcome="not_readable")),
+            ),
+            (
+                "ruff check . && ruff format --check .",
+                "All checks passed!\n1 file would be reformatted\n",
+                True,
+                (
+                    CheckProfile(kind="lint", outcome="pass"),
+                    CheckProfile(kind="lint", outcome="red", failed_command="ruff format --check ."),
+                ),
+            ),
+            (
+                "mypy . && ruff check .",
+                "Success: no issues found in 3 source files\nFound 2 errors.\n",
+                True,
+                (
+                    CheckProfile(kind="lint", outcome="pass"),
+                    CheckProfile(kind="lint", outcome="red", failed_command="ruff check ."),
+                ),
+            ),
+            (
+                "coverage run -m unittest && coverage report",
+                GREEN_SUITE + "Coverage failure: total of 80 is less than fail-under=100\n",
+                True,
+                (
+                    CheckProfile(kind="test", outcome="pass"),
+                    CheckProfile(kind="test", outcome="red", failed_command="coverage report"),
+                ),
+            ),
+            (
+                "mypy . && ruff check .; pytest",
+                "Found 2 errors.\n=== 3 passed in 0.1s ===\n",
+                False,
+                (
+                    CheckProfile(kind="lint", outcome="pass"),
+                    CheckProfile(kind="lint", outcome="red", failed_command="ruff check ."),
+                    CheckProfile(kind="test", outcome="pass"),
+                ),
+            ),
+            (
+                "ruff check --exit-zero . && mypy .",
+                "Found 2 errors.\n",
+                False,
+                (
+                    CheckProfile(kind="lint", outcome="red", failed_command="ruff check --exit-zero ."),
+                    CheckProfile(kind="lint", outcome="pass"),
+                ),
+            ),
+            (
+                "npm run lint; ruff check .",
+                "Found 3 errors.\nAll checks passed!\n",
+                False,
+                (
+                    CheckProfile(kind="lint", outcome="red", failed_command="npm run lint"),
+                    CheckProfile(kind="lint", outcome="pass"),
+                ),
             ),
             (
                 "pytest && mypy .",
@@ -135,6 +236,62 @@ class ReadChecksTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(read, outcomes)
 
+    def test_should_name_no_check_that_an_earlier_red_one_kept_from_being_launched(self):
+        for command, output, failed_command, kind in [
+            (f"{SUITE} a && {SUITE} b", RED_SUITE, f"{SUITE} a", "test"),
+            ("coverage run -m unittest && coverage report", RED_SUITE, "coverage run -m unittest", "test"),
+            ("ruff check . && ruff format --check .", "Found 3 errors.\n", "ruff check .", "lint"),
+            ("mypy . && ruff check .", "Found 3 errors in 2 files (checked 5 source files)\n", "mypy .", "lint"),
+            (
+                "awawa fmt --check . && awawa lint --strict .",
+                "would reformat ./tasks.awawa\n",
+                "awawa fmt --check .",
+                "lint",
+            ),
+            (f"ruff check . && {SUITE} | tail -3", "Found 3 errors.\n", "ruff check .", "lint"),
+            ("ruff check . && ruff format --check .; git status", "Found 3 errors.\n", "ruff check .", "lint"),
+            (f"git status; {SUITE} a && cd b && {SUITE} b", RED_SUITE, f"{SUITE} a", "test"),
+        ]:
+            with self.subTest(command=command):
+                # Arrange
+                acts = classify(create_shell_act(command, output, failed=True))
+
+                # Act
+                read = read_checks(acts, NO_TIMES)
+
+                # Assert
+                self.assertEqual(read, (CheckProfile(kind=kind, outcome="red", failed_command=failed_command),))
+
+    def test_should_read_each_check_of_a_call_left_elsewhere_in_what_the_call_printed(self):
+        for launch, output, checks in [
+            (
+                create_shell_act("ruff check . && ruff format --check .", result="background", output_path=LOG),
+                "Found 3 errors.\n",
+                (CheckProfile(kind="lint", outcome="red", failed_command="ruff check ."),),
+            ),
+            (
+                create_shell_act("ruff check . && ruff format --check .", result="background", output_path=LOG),
+                "All checks passed!\n",
+                (CheckProfile(kind="lint", outcome="pass"), CheckProfile(kind="lint", outcome="not_readable")),
+            ),
+            (
+                create_shell_act(
+                    "coverage run -m unittest && coverage report", "OK", result="oversized", output_path=LOG
+                ),
+                GREEN_SUITE,
+                (CheckProfile(kind="test", outcome="pass"), CheckProfile(kind="test", outcome="pass")),
+            ),
+        ]:
+            with self.subTest(launch=launch):
+                # Arrange
+                acts = classify(launch, create_shell_act(f"cat {LOG}", output))
+
+                # Act
+                read = read_checks(acts, NO_TIMES)
+
+                # Assert
+                self.assertEqual(read, checks)
+
     def test_should_not_read_the_outcome_of_a_check_killed_never_read_back_or_cut(self):
         for act in (
             create_shell_act(SUITE, GREEN_SUITE, result="killed"),
@@ -146,6 +303,9 @@ class ReadChecksTest(unittest.TestCase):
             create_shell_act(f"{SUITE} > /scratch/log", ""),
             create_shell_act(f"{SUITE} > /scratch/log; tail -3 /scratch/log", GREEN_SUITE),
             create_shell_act(f"{SUITE}; git status", ""),
+            create_shell_act(f"{SUITE} &", ""),
+            create_shell_act(f"{SUITE} $(cat modules.txt) 2>&1 | tail -3", GREEN_SUITE),
+            create_shell_act(f"echo $({SUITE} 2>&1) | tail -3", GREEN_SUITE),
         ):
             with self.subTest(act=act):
                 # Act
@@ -177,6 +337,7 @@ class ReadChecksTest(unittest.TestCase):
             ),
             (create_shell_act(f"{SUITE} > /scratch/log", ""), (create_shell_act("cat /scratch/log", RED_SUITE),)),
             (create_shell_act(f"{SUITE} > /scratch/log; cat /scratch/log", RED_SUITE), ()),
+            (create_shell_act(f"{SUITE} > /scratch/log &", ""), (create_shell_act("cat /scratch/log", RED_SUITE),)),
         ]:
             with self.subTest(launch=launch):
                 # Arrange
