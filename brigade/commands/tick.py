@@ -903,6 +903,14 @@ def _list_recipe_executors(runtime: Runtime) -> dict:
     }
 
 
+def _list_record_executors(runtime: Runtime, configuration: Configuration) -> dict:
+    return {
+        SignalUndatedBranch: lambda action: record_undated_branch(runtime, action),
+        SignalStall: lambda action: record_stall(runtime, action),
+        ProfileKeptSegment: lambda action: _profile_kept_segment(runtime, configuration, action),
+    }
+
+
 def _list_executors(runtime: Runtime, configuration: Configuration) -> dict:
     return {
         RecordTaskState: lambda action: _record_task_state(runtime, action),
@@ -930,9 +938,7 @@ def _list_executors(runtime: Runtime, configuration: Configuration) -> dict:
         DescribeMilestonePullRequest: lambda action: _describe_milestone_pull_request(runtime, configuration, action),
         CollectCheckRuns: lambda action: _collect_check_runs(runtime, configuration, action),
         CollectReviewThreads: lambda action: _collect_review_threads(runtime, configuration, action),
-        SignalUndatedBranch: lambda action: record_undated_branch(runtime, action),
-        SignalStall: lambda action: record_stall(runtime, action),
-        ProfileKeptSegment: lambda action: _profile_kept_segment(runtime, configuration, action),
+        **_list_record_executors(runtime, configuration),
     }
 
 

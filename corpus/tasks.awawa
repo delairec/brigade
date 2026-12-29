@@ -23104,6 +23104,8 @@ TASK B297
 		IMPL "tests/unit/profiles/test_spread_cost.py::def"
 			+ "test_should_charge_a_turn_to_the_acts_it_issues_and_what_it_adds_to_the_cache_to_the_acts_that_brought_it("
 	SPEC "the costs of the families and of the first context of a segment sum to its cost"
+		IMPL "tests/unit/profiles/test_profile_segment.py::def"
+			+ "test_should_measure_the_acts_of_the_segment_by_family("
 		IMPL "tests/unit/profiles/test_spread_cost.py::def"
 			+ "test_should_leave_the_whole_cost_to_the_first_context_of_a_segment_without_an_act("
 	SPEC "a segment whose client reports no cost holds its acts and their times, and no cost of any"
