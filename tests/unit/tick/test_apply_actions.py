@@ -2,6 +2,7 @@ import unittest
 from dataclasses import dataclass
 
 from brigade.errors import BrigadeError, CommandFailed
+from brigade.ledger.tick_action import TickAction
 from brigade.ledger.tick_action_failed import TickActionFailed
 from brigade.tick.apply_actions import AppliedActions, apply_actions
 from brigade.tick.head_proof import HeadProof, HoldingHead
@@ -18,6 +19,10 @@ class LaunchRunDouble:
 @dataclass(frozen=True)
 class LaunchStudyDouble:
     study: str
+
+
+def ignore_pass(acted: TickAction) -> None:
+    pass
 
 
 class FailingExecutorDouble:
@@ -40,7 +45,7 @@ class ApplyActionsTest(unittest.TestCase):
         failures = []
 
         # Act
-        applied = apply_actions(no_decisions, no_executors, failures.append)
+        applied = apply_actions(no_decisions, no_executors, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(applied, AppliedActions(applied=0, failed=()))
@@ -53,7 +58,7 @@ class ApplyActionsTest(unittest.TestCase):
 
         # Act
         with self.assertRaises(BrigadeError) as refusal:
-            apply_actions(decisions, no_executors, failures.append)
+            apply_actions(decisions, no_executors, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(str(refusal.exception), "the tick has no executor for the action LaunchStudyDouble")
@@ -65,7 +70,7 @@ class ApplyActionsTest(unittest.TestCase):
         failures = []
 
         # Act
-        applied = apply_actions((first, second), {LaunchStudyDouble: executed.append}, failures.append)
+        applied = apply_actions((first, second), {LaunchStudyDouble: executed.append}, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(applied, AppliedActions(applied=2, failed=()))
@@ -80,7 +85,7 @@ class ApplyActionsHeldByAHeadTest(unittest.TestCase):
         failures = []
 
         # Act
-        applied = apply_actions((launch,), {LaunchRunDouble: lambda action: red_main}, failures.append)
+        applied = apply_actions((launch,), {LaunchRunDouble: lambda action: red_main}, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(
@@ -94,10 +99,33 @@ class ApplyActionsHeldByAHeadTest(unittest.TestCase):
         failures = []
 
         # Act
-        applied = apply_actions((resume,), {LaunchRunDouble: lambda action: recorded_event}, failures.append)
+        applied = apply_actions(
+            (resume,), {LaunchRunDouble: lambda action: recorded_event}, failures.append, ignore_pass
+        )
 
         # Assert
         self.assertEqual(applied, AppliedActions(applied=1, failed=(), held=()))
+
+
+class ApplyActionsNamingThoseThatPassedTest(unittest.TestCase):
+    def test_should_name_as_passed_no_action_that_failed_or_that_a_head_holds(self):
+        # Arrange
+        passing = LaunchStudyDouble(study="health")
+        failing = LaunchRunDouble(project="shop", wave="shop_w1", task="S3")
+        held = LaunchRunDouble(project="shop", wave="shop_w1", task="S4")
+        red_main = HoldingHead(branch="main", proof=HeadProof(commit="0123abc", state="red", failed_commands=("make",)))
+        holding = FailingExecutorDouble(failing, BrigadeError("no answer"))
+        executors = {
+            LaunchStudyDouble: lambda action: None,
+            LaunchRunDouble: lambda action: holding.execute(action) or red_main,
+        }
+        failures, passed = [], []
+
+        # Act
+        apply_actions((passing, failing, held), executors, failures.append, passed.append)
+
+        # Assert
+        self.assertEqual(passed, [TickAction(action="LaunchStudyDouble", study="health")])
 
 
 class ApplyActionsWithAFailingActionTest(unittest.TestCase):
@@ -111,7 +139,7 @@ class ApplyActionsWithAFailingActionTest(unittest.TestCase):
         failures = []
 
         # Act
-        applied = apply_actions((failing, following), {LaunchRunDouble: executor.execute}, failures.append)
+        applied = apply_actions((failing, following), {LaunchRunDouble: executor.execute}, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(applied, AppliedActions(applied=1, failed=(failing,)))
@@ -126,7 +154,7 @@ class ApplyActionsWithAFailingActionTest(unittest.TestCase):
         failures = []
 
         # Act
-        apply_actions((failing,), {LaunchRunDouble: executor.execute}, failures.append)
+        apply_actions((failing,), {LaunchRunDouble: executor.execute}, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(
@@ -138,18 +166,19 @@ class ApplyActionsWithAFailingActionTest(unittest.TestCase):
                     wave="tidepool_w16",
                     task="T7",
                     error="git worktree add exited 128: fatal: already exists",
+                    names_its_object=True,
                 )
             ],
         )
 
-    def test_should_record_no_project_wave_or_task_for_an_action_that_names_none(self):
+    def test_should_record_the_study_of_an_action_that_names_no_project_wave_or_task(self):
         # Arrange
         failing = LaunchStudyDouble(study="health")
         executor = FailingExecutorDouble(failing, BrigadeError("the study health is not defined"))
         failures = []
 
         # Act
-        apply_actions((failing,), {LaunchStudyDouble: executor.execute}, failures.append)
+        apply_actions((failing,), {LaunchStudyDouble: executor.execute}, failures.append, ignore_pass)
 
         # Assert
         self.assertEqual(
@@ -157,10 +186,9 @@ class ApplyActionsWithAFailingActionTest(unittest.TestCase):
             [
                 TickActionFailed(
                     action="LaunchStudyDouble",
-                    project=None,
-                    wave=None,
-                    task=None,
+                    study="health",
                     error="the study health is not defined",
+                    names_its_object=True,
                 )
             ],
         )

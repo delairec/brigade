@@ -1,12 +1,22 @@
 from dataclasses import dataclass
 
+from brigade.inbox.fingerprint_action_on_hold import ACTION_ON_HOLD_KIND
+from brigade.ledger.describe_tick_action import describe_tick_action
+from brigade.ledger.tick_action import TickAction
+
 SEPARATOR = ":"
 NO_PROJECT = "-"
 NO_WAVE = None
 SCAN_KIND = "scan"
 STALL_KIND = "stall"
 CHECK_RUN_KIND = "check_run"
-GROUPS = {STALL_KIND: "Stalls", CHECK_RUN_KIND: "Check runs", "note": "Notes", "review_thread": "Review threads"}
+GROUPS = {
+    STALL_KIND: "Stalls",
+    CHECK_RUN_KIND: "Check runs",
+    ACTION_ON_HOLD_KIND: "Actions on hold",
+    "note": "Notes",
+    "review_thread": "Review threads",
+}
 
 
 @dataclass(frozen=True)
@@ -34,4 +44,7 @@ def read_signal_origin(signal: dict) -> SignalOrigin:
         return SignalOrigin(group=GROUPS[kind], subject=task, wave=wave, last_action=signal["last_action"])
     if kind == CHECK_RUN_KIND:
         return SignalOrigin(group=GROUPS[kind], subject=_name_check_run(fingerprint), wave=NO_WAVE)
+    if kind == ACTION_ON_HOLD_KIND:
+        acted = describe_tick_action(TickAction.from_document(signal["on_hold"]))
+        return SignalOrigin(group=GROUPS[kind], subject=acted, wave=NO_WAVE)
     return SignalOrigin(group=GROUPS.get(kind, kind), subject=signal["project"] or NO_PROJECT, wave=NO_WAVE)

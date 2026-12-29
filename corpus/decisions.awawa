@@ -10568,3 +10568,31 @@ DECISION ABrigadeProjectCommandAsksBeforeAValueWrittenIsLostSayingWhatItWillDoAn
 		+ "conserver. Qu'en penses tu? »"
 	SOURCE "the user's ruling of 2026-12-30 on the proposal of the session that put both together,"
 		+ "DESC 1 to 9: « J'aime bien ta proposition, ok pour ça. »"
+
+DECISION AnActionARedHeadHoldsIsNoPassALaunchOnHoldTakesNoBuildSlotAndWhatTheTickSkipsKeepsItsCount
+	TITLE "an action a red head holds is neither a pass nor a failure, a launch on hold takes no"
+		+ "build slot, and a leftover naming no task nor branch is told apart by its worktree"
+	STATUS active
+	DESC "an action the red or pending head of a branch holds back leaves its failures in a row as"
+		+ "they are: it was planned, and nothing was applied that could pass or fail"
+	DESC "a launch on hold takes no build slot: the slot goes to the next task of the round, and"
+		+ "the launch stays planned, so its count goes on"
+	DESC "a launch a halted wave or a full project no longer plans is planned no more, and counts"
+		+ "from one again"
+	DESC "an action that names neither a task nor a branch, a leftover among them, is told apart by"
+		+ "the worktree it names"
+	DESC "an action naming its wave alone belongs to the project that started the wave"
+	DESC "an action planned no more is left out of the first and last instants a wave is read from:"
+		+ "it can be recorded after the wave closed"
+	DESC "settles what the wording of @TASK.B307 left to its delivery"
+		REF @TASK.B307
+	REJECTED "a held action counted as a pass: a red base would close the hold of a launch that"
+		+ "never went through, and its failures would start again unseen"
+	REJECTED "a launch on hold keeping its slot: with one slot, a task that fails to launch would"
+		+ "stop the whole project for an hour at a time"
+	REJECTED "the worktree named beside the task or the branch as well: it is a path the task"
+		+ "already decides, and one more field to keep equal"
+	RATIONALE "the hold protects against hammering one cause, and never stops what does not depend"
+		+ "on it"
+	SOURCE "the delivery of @TASK.B307"
+		REF @TASK.B307

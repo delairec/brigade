@@ -231,6 +231,7 @@ class TaskFacts:
     merge_worktree_to_open: str | None = None
     last_action: datetime | None = None
     parked_reason: str | None = None
+    launch_hold: str | None = None
 
     def to_document(self) -> dict:
         return {

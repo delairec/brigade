@@ -94,6 +94,7 @@ row names a word the code or the corpus carries.
 | `brigade inbox dismiss` | command | dismiss a signal, or a pattern with the signals it cites | [Inbox](Inbox.md) | M2 | B22 |
 | `brigade inbox list` | command | list the new signals of the inbox, their families, the proposed patterns and the study answers | [Inbox](Inbox.md) | M2 | B22 |
 | `brigade inbox ratify` | command | ratify a pattern by its action | [Inbox](Inbox.md) | M8 | B53 |
+| `brigade inbox retry` | command | ask for the retry at the next tick of the action on hold a signal tells | [Inbox](Inbox.md) | - | B307 |
 | `brigade inbox show` | command | print a signal with its evidence, or a study answer rendered from its entity | [Inbox](Inbox.md) | M2 | B22 |
 | `brigade init` | command | create the registry repository, its schema and config.toml | [Install](Install.md) | M0 | B03 |
 | `brigade ledger` | command | read the event ledger: an overview, a task or a project | [Ledger](Ledger.md) | M0 | B05 |

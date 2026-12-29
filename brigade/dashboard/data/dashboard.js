@@ -219,11 +219,11 @@ async function postAction(event) {
 }
 
 async function showOutcome(button) {
-  const region = button.closest("[data-region]");
+  const region = button.closest("[data-region], #view");
   if (button.dataset.done === undefined || region === null) {
     return;
   }
-  await showRegion(region, region.dataset.region);
+  await showRegion(region, region.dataset.region ?? `/views/${selectView()}`);
   document.getElementById("done").textContent = button.dataset.done;
   restoreFocus(region, button.id);
 }

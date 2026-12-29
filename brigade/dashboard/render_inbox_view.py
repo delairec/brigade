@@ -2,6 +2,7 @@ from html import escape
 from urllib.parse import quote, urlencode
 
 from brigade.dashboard.format_clock import format_clock
+from brigade.dashboard.format_short_instant import format_short_instant
 from brigade.dashboard.read_signal_origin import read_signal_origin
 from brigade.dashboard.render_block import Block, render_block
 from brigade.dashboard.render_empty_state import render_empty_state
@@ -10,6 +11,7 @@ from brigade.dashboard.render_fold import Fold, render_fold
 from brigade.dashboard.render_page_head import PageHead, render_page_head
 from brigade.dashboard.render_stat_tile import StatTile, render_stat_tile
 from brigade.dashboard.render_status_sentence import render_status_sentence
+from brigade.inbox.fingerprint_action_on_hold import ACTION_ON_HOLD_KIND
 from brigade.inbox.inbox_locations import SHOWN_ID_LENGTH
 from brigade.inbox.render_age import render_age
 from brigade.triage.ratify_pattern import CONSTRAINT_ACTION, CONSTRAINT_KINDS, DISMISS_ACTION, ORDER_ACTION
@@ -22,6 +24,8 @@ NO_SIGNAL_AGE = "-"
 RATIFY_ADDRESS = "/api/inbox/ratify/"
 DISMISS_ADDRESS = "/api/inbox/dismiss/"
 DISMISS_ALL_ADDRESS = "/api/inbox/dismiss-all/"
+RETRY_ADDRESS = "/api/inbox/retry/"
+RETRY_COMES = "comes at the next tick, five minutes at the latest"
 KIND_PARAMETER = "kind"
 KIND_PREFIX = "kind-"
 KIND_UNTIL_CHOSEN = CONSTRAINT_KINDS[0]
@@ -53,6 +57,8 @@ NOTHING_WITHOUT_TARGET = "nothing until the pattern names a target"
 NOTHING_WITHOUT_RECIPE = "nothing until the pattern names a recipe"
 STALE_MARK = ' <span class="stale">stale: its task merged since</span>'
 NO_STALE_MARK = ""
+NO_RETRY_REQUESTED = ""
+NO_BUTTON = ""
 NO_REPEATED_PATTERN = ""
 NO_REPEATS = ""
 NO_OTHER_PROPOSAL = ""
@@ -267,6 +273,24 @@ def _render_patterns(document: dict, kinds: dict[str, str]) -> str:
     return decided_first + _render_section("Other proposals", lede, _render_table(OTHER_PROPOSALS_HEADER, rows))
 
 
+def _render_retry_requested(signal: dict) -> str:
+    if not signal["on_hold"]["retry_requested"]:
+        return NO_RETRY_REQUESTED
+    return f'<p id="retry-{escape(signal["id"])}" tabindex="-1">The retry {RETRY_COMES}.</p>'
+
+
+def _render_hold(signal: dict) -> str:
+    held = signal["on_hold"]
+    acted = escape(read_signal_origin(signal).subject)
+    since = format_short_instant(held["first_failure"])
+    return (
+        f'<td class="on-hold"><p>{acted} failed {held["failures"]} times in a row since {since}:</p>'
+        f"<p>{escape(held['error'])}</p>"
+        f"<p>brigade tries again once an hour, next at {format_short_instant(held['next_retry'])}.</p>"
+        f"{_render_retry_requested(signal)}</td>"
+    )
+
+
 def _describe_subject(signal: dict) -> str:
     origin = read_signal_origin(signal)
     if origin.wave is None:
@@ -275,15 +299,33 @@ def _describe_subject(signal: dict) -> str:
     return f"{escape(origin.subject)} of {wave} · last action {format_clock(origin.last_action)}"
 
 
+def _render_what(signal: dict) -> str:
+    if signal["kind"] == ACTION_ON_HOLD_KIND:
+        return _render_hold(signal)
+    return f"<td>{_describe_subject(signal)}{STALE_MARK if signal['stale'] else NO_STALE_MARK}</td>"
+
+
+def _render_buttons(signal: dict) -> str:
+    quoted = quote(signal["id"], safe="")
+    dismiss = _render_button(DISMISS_ADDRESS + quoted, "Dismiss", "btn")
+    if signal["kind"] != ACTION_ON_HOLD_KIND:
+        return dismiss
+    if signal["on_hold"]["retry_requested"]:
+        return NO_BUTTON
+    return (
+        f'<button class="btn" type="button" id="retry-{escape(signal["id"])}"'
+        f' data-post="{escape(RETRY_ADDRESS + quoted)}" data-done="the retry {RETRY_COMES}">Retry now</button>{dismiss}'
+    )
+
+
 def _render_signal(signal: dict) -> str:
     identifier = signal["id"]
     address = f"#inbox/{quote(identifier, safe='')}"
-    dismiss = _render_button(DISMISS_ADDRESS + quote(identifier, safe=""), "Dismiss", "btn")
     return (
         f'<tr><td class="mono"><a href="{escape(address)}">{escape(identifier[:SHOWN_ID_LENGTH])}</a></td>'
-        f"<td>{_describe_subject(signal)}{STALE_MARK if signal['stale'] else NO_STALE_MARK}</td>"
+        f"{_render_what(signal)}"
         f'<td class="num">{_count_times(signal["count"])}</td>'
-        f'<td class="num">{escape(render_age(signal["age_s"]))} ago</td><td class="num">{dismiss}</td></tr>'
+        f'<td class="num">{escape(render_age(signal["age_s"]))} ago</td><td class="num">{_render_buttons(signal)}</td></tr>'
     )
 
 

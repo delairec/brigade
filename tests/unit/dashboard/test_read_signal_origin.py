@@ -42,6 +42,16 @@ class ReadSignalOriginTest(unittest.TestCase):
                 SignalOrigin(group="Review threads", subject="-", wave=None),
             ),
             (
+                "an action on hold",
+                {
+                    **create_signal("action_on_hold", "action_on_hold:LaunchTask:task=B91:2026-11-18T01:00:01Z", "oak"),
+                    "on_hold": {"action": "LaunchTask", "project": "oak", "wave": "oak_w57", "task": "B91"},
+                },
+                SignalOrigin(
+                    group="Actions on hold", subject="launch task on project oak, wave oak_w57, task B91", wave=None
+                ),
+            ),
+            (
                 "a parked order",
                 create_signal("order_parked", "order_parked:prune:20261118T101500Z-a1b2c3", "oak"),
                 SignalOrigin(group="order_parked", subject="oak", wave=None),

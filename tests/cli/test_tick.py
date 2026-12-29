@@ -161,6 +161,7 @@ class BrigadeTickDryRunTest(TickTestCase):
                 "tasks_not_launched": [],
                 "halted_waves": [],
                 "waves_not_started": [],
+                "actions_on_hold": [],
             },
         )
 

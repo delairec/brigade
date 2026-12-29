@@ -39,6 +39,9 @@ from brigade.ledger.task_review_answered import TaskReviewAnswered
 from brigade.ledger.task_state import TaskState
 from brigade.ledger.task_verdict import TaskVerdict
 from brigade.ledger.tick_action_failed import TickActionFailed
+from brigade.ledger.tick_action_passed import TickActionPassed
+from brigade.ledger.tick_action_retry_requested import TickActionRetryRequested
+from brigade.ledger.tick_action_unplanned import TickActionUnplanned
 from brigade.ledger.tick_slept import TickSlept
 from brigade.ledger.tick_watch_failed import TickWatchFailed
 from brigade.ledger.tick_woken import TickWoken
@@ -106,6 +109,9 @@ DECLARED_EVENTS = {
         TaskRebased,
         TaskReported,
         TickActionFailed,
+        TickActionPassed,
+        TickActionRetryRequested,
+        TickActionUnplanned,
         TickSlept,
         TickWatchFailed,
         TickWoken,
@@ -160,6 +166,9 @@ LedgerEvent = (
     | TaskRebased
     | TaskReported
     | TickActionFailed
+    | TickActionPassed
+    | TickActionRetryRequested
+    | TickActionUnplanned
     | TickSlept
     | TickWatchFailed
     | TickWoken

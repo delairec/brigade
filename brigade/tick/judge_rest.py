@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 
+from brigade.ledger.action_series import ActionSeries
 from brigade.ledger.format_instant import format_instant
 from brigade.orders.is_order_due import is_order_due
 from brigade.system.is_conclusion_failing import is_conclusion_failing
 from brigade.system.pull_request_facts import PullRequestFacts
 from brigade.tick.build_snapshot import MilestoneFacts, ProjectFacts, Snapshot, TaskFacts, WaveFacts
 from brigade.tick.describe_holding_head import describe_holding_head
+from brigade.tick.describe_retry import describe_retry
 from brigade.tick.find_launch_hold import SLOTS_HOLD_PREFIX
 from brigade.tick.head_proof import PENDING
 from brigade.tick.is_awaiting_check_runs import is_awaiting_check_runs
@@ -40,6 +42,7 @@ class _Waiting:
     projects: dict[str, ProjectFacts]
     holds: dict[object, str]
     queued: dict[tuple[str, str], str]
+    retries: dict[tuple[str | None, str | None], Awaited]
 
 
 def _describe_hold(held: HeldAction) -> str:
@@ -52,6 +55,21 @@ def _identify_held(action: object) -> tuple[str, str]:
     if hasattr(action, "task"):
         return (action.wave, action.task)
     return (action.project, action.milestone)
+
+
+def _identify_retried(series: ActionSeries) -> tuple[str | None, str | None]:
+    if series.acted.task is not None:
+        return (series.acted.wave, series.acted.task)
+    return (series.acted.project, series.acted.milestone)
+
+
+def _await_retry(series: ActionSeries) -> Awaited:
+    return Awaited(
+        act=(
+            f"{describe_retry(series)} at {format_instant(series.next_retry)}, on hold after {series.failures} failures"
+        ),
+        project=series.project,
+    )
 
 
 def _is_open(pull_request: PullRequestFacts | None) -> bool:
@@ -78,10 +96,13 @@ def _is_any_run_live(snapshot: Snapshot) -> bool:
     )
 
 
-def _is_any_run_due(snapshot: Snapshot) -> bool:
-    return any(is_study_due(study, snapshot.now) for study in snapshot.studies) or any(
-        is_order_due(order, snapshot.now) for order in snapshot.orders
-    )
+def _is_any_run_due(last_cycle: LastCycle) -> bool:
+    snapshot = last_cycle.snapshot
+    studies_on_hold = [series.acted.study for series in last_cycle.on_hold]
+    orders_on_hold = [series.acted.order for series in last_cycle.on_hold]
+    return any(
+        study.name not in studies_on_hold and is_study_due(study, snapshot.now) for study in snapshot.studies
+    ) or any(order.name not in orders_on_hold and is_order_due(order, snapshot.now) for order in snapshot.orders)
 
 
 def _is_forge_account_lost(wave: WaveFacts) -> bool:
@@ -97,7 +118,7 @@ def _is_kept_awake(reading: RestReading, holds: tuple[str, ...], waiting: _Waiti
         or any(held.held_by.proof.state == PENDING for held in reading.last_cycle.held)
         or any(action not in held_actions for action in reading.last_cycle.actions)
         or _is_any_run_live(snapshot)
-        or _is_any_run_due(snapshot)
+        or _is_any_run_due(reading.last_cycle)
         or _is_any_check_pending(waiting)
         or any(_is_forge_account_lost(wave) for wave in snapshot.waves)
     )
@@ -132,6 +153,9 @@ def _find_task_act(wave: WaveFacts, task: TaskFacts, waiting: _Waiting) -> Await
     hold = waiting.holds.get((wave.wave, task.name))
     if hold is not None:
         return Awaited(act=hold, project=wave.project)
+    retry = waiting.retries.get((wave.wave, task.name))
+    if retry is not None:
+        return retry
     state = wave.states.get(task.name, WAITING_STATE)
     if state == PARKED_STATE:
         return Awaited(act=f"brigade wave requeue {wave.wave} {task.name}", project=wave.project)
@@ -170,6 +194,9 @@ def _find_milestone_act(milestone: MilestoneFacts, waiting: _Waiting) -> Awaited
             act=f"an answer on the rebase of {milestone.branch}: {question}",
             project=milestone.project,
         )
+    retry = waiting.retries.get((milestone.project, milestone.milestone))
+    if retry is not None:
+        return retry
     if milestone.behind_main or _is_any_check_failing(milestone.pull_request):
         return AT_WORK
     return _await_merge(milestone.project, milestone.pull_request)
@@ -178,12 +205,14 @@ def _find_milestone_act(milestone: MilestoneFacts, waiting: _Waiting) -> Awaited
 def judge_rest(reading: RestReading) -> Rest:
     snapshot = reading.last_cycle.snapshot
     holds = tuple(_describe_hold(held) for held in reading.last_cycle.held)
+    retries = {_identify_retried(series): _await_retry(series) for series in reading.last_cycle.on_hold}
     held_tasks = list_held_tasks(snapshot, reading.last_cycle.actions)
     waiting = _Waiting(
         snapshot=snapshot,
         projects={project.name: project for project in snapshot.projects},
         holds={_identify_held(held.action): _describe_hold(held) for held in reading.last_cycle.held},
         queued={(held.wave, held.task): held.cause for held in held_tasks},
+        retries=retries,
     )
     if _is_kept_awake(reading, holds, waiting):
         return Rest(state=KEPT_AWAKE, holds=holds)
@@ -192,6 +221,7 @@ def judge_rest(reading: RestReading) -> Rest:
     acts += [_find_milestone_act(milestone, waiting) for milestone in delivered]
     if AT_WORK in acts:
         return Rest(state=KEPT_AWAKE, holds=holds)
+    acts += [retry for retry in map(_await_retry, reading.last_cycle.on_hold) if retry not in acts]
     merges = [
         Awaited(act=milestone.merge_command, project=milestone.project)
         for milestone in snapshot.milestones

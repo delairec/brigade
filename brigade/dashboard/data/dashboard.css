@@ -912,6 +912,19 @@ tbody tr:hover td {
   background: color-mix(in srgb, var(--sunken) 60%, var(--surface));
 }
 
+.on-hold {
+  overflow-wrap: anywhere;
+}
+
+.on-hold p {
+  min-width: 240px;
+  margin: 0;
+}
+
+td .btn + .btn {
+  margin-left: var(--space-2);
+}
+
 td.num,
 th.num {
   text-align: right;

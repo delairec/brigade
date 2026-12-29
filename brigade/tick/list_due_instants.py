@@ -1,7 +1,9 @@
 from datetime import timedelta
 
+from brigade.ledger.action_series import ActionSeries
 from brigade.ledger.format_instant import format_instant
 from brigade.tick.build_snapshot import SETTLED_STATES, Snapshot, TaskFacts, WaveFacts
+from brigade.tick.describe_retry import describe_retry
 from brigade.tick.is_paused_on_the_quota import is_paused_on_the_quota
 from brigade.tick.sleep_record import DueInstant
 
@@ -23,12 +25,18 @@ def _is_stall_awaited(wave: WaveFacts, task: TaskFacts, signalled: frozenset[str
     )
 
 
-def list_due_instants(snapshot: Snapshot, signalled: frozenset[str]) -> tuple[DueInstant, ...]:
+def list_due_instants(
+    snapshot: Snapshot, signalled: frozenset[str], on_hold: tuple[ActionSeries, ...]
+) -> tuple[DueInstant, ...]:
+    retries = tuple(DueInstant(what=describe_retry(series), at=format_instant(series.next_retry)) for series in on_hold)
+    retried_tasks = frozenset((series.acted.wave, series.acted.task) for series in on_hold)
     delay = timedelta(minutes=snapshot.stall_after)
     stalls = tuple(
         DueInstant(what=f"@TASK.{task.name} of {wave.wave} stalls", at=format_instant(task.last_action + delay))
         for wave in snapshot.waves
         for task in wave.tasks
-        if _is_stall_awaited(wave, task, signalled) and task.last_action + delay > snapshot.now
+        if (wave.wave, task.name) not in retried_tasks
+        and _is_stall_awaited(wave, task, signalled)
+        and task.last_action + delay > snapshot.now
     )
-    return _list_resumes(snapshot) + stalls
+    return _list_resumes(snapshot) + retries + stalls

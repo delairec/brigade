@@ -26,6 +26,7 @@ WAKE_BY_COMMAND = {
     "inbox dismiss": "once_run",
     "inbox list": "never",
     "inbox ratify": "once_run",
+    "inbox retry": "once_run",
     "inbox show": "never",
     "init": "once_run",
     "ledger": "never",

@@ -10,6 +10,7 @@ brigade inbox show <id>             # a signal with its evidence, or a study ans
 brigade inbox show <pattern>        # a proposed pattern, its title, action, target and evidence lines
 brigade inbox dismiss <id>          # a signal, or a pattern with the signals it cites
 brigade inbox dismiss --with-repeats <pattern>  # the pattern and the proposed patterns that repeat it
+brigade inbox retry <id>            # ask for the retry at the next tick of the action on hold a signal tells
 brigade inbox ratify <pattern> [--kind rule|guard|lint|schema|skill|script]
 ```
 
@@ -23,8 +24,8 @@ the fold of every recording of one fingerprint:
 - its count of recordings, its age since the first, and the evidence of the last;
 - `new` until a dismissal, `dismissed` after it; a later recording raises its count and leaves it dismissed.
 
-Its id is the sha256 of its fingerprint: `inbox list` prints its first 7 characters, and `inbox show` and
-`inbox dismiss` take any prefix of 4 characters or more matching one signal.
+Its id is the sha256 of its fingerprint: `inbox list` prints its first 7 characters, and `inbox show`,
+`inbox dismiss` and `inbox retry` take any prefix of 4 characters or more matching one signal.
 
 | Kind | Recorded by | Fingerprint |
 |---|---|---|
@@ -35,6 +36,7 @@ Its id is the sha256 of its fingerprint: `inbox list` prints its first 7 charact
 | `review_thread` | the tick, one signal per review thread the collector `pr-threads` lists | `rt:` and the id of the thread |
 | `stall` | the tick, for a task of an open wave that no run attends and no action touched for `stall_after` minutes of `config.toml`, 60 by default | `stall:<project>:<wave>:<task>` |
 | `order_parked` | an order parked at one of its steps, or by the tick on a recipe the lint refuses | `order_parked:<order>:<run>`, the instant of the parking in place of the run for a refused recipe |
+| `action_on_hold` | the tick, for an action that failed three times in a row with the same error, and again at each retry that fails the same way | `action_on_hold:<action>:<each thing it acts on, as name=value>:<instant of its first failure>`: a later hold of the action is another signal |
 | `undated_branch` | the tick, once, for a local branch heading no pull request that the main branch contains and no worktree holds, kept only because its reflog holds no entry: git no longer holds the date of its last move | `undated_branch:<project>:<branch>:<head>` |
 
 > **Watch out:** a line the inbox cannot read stops every command, exit 1 naming its file and its number.
@@ -67,6 +69,14 @@ the fingerprint, the kind and the project.
 - `inbox dismiss` leaves a dismissed signal as it is. Given the name of a `PATTERN`, it sets the pattern `dismissed` and
   dismisses every signal the pattern cites. With `--with-repeats`, it dismisses as well each proposed pattern that
   repeats it, by `REPEATS` or by a name cut at `_recurs`; its document lists them under `repeats`.
+- A signal `action_on_hold` tells the action, what it acts on, its last error, its failures in a row, the instant of the
+  first, the instant of its next retry and the command that retries it at the next tick. `--json` of `inbox list` holds
+  them under `on_hold`, with `retry_requested`, null for a signal of another kind. The tick dismisses it when the action
+  passes, fails with another error or is planned no more; dismissing it by hand changes nothing in the hold, as
+  [An action on hold](Tick-and-scheduler.md#an-action-on-hold) says.
+- `inbox retry` records the request in the ledger and runs no tick: the first tick after it applies the action once,
+  whatever the hour, and a tick asleep is woken. It exits 1, naming why, on an id that names no signal, on a signal of
+  another kind and on one whose action is on hold no more; on a retry already asked for it changes nothing and says so.
 - `inbox ratify` ratifies a `new` pattern by its `ACTION`, for the registered project its `TARGET` names: `wave`
   records a request and launches its planner; `constraint` proposes a `CONSTRAINT` of the kind `--kind` names and
   records a request the same way; `order` records an `ORDER` of its `RECIPE`, active. A pattern whose action is

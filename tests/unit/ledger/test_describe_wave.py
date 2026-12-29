@@ -9,6 +9,7 @@ from brigade.ledger.pr_merged import PrMerged
 from brigade.ledger.read_ledger import LedgerReading
 from brigade.ledger.task_parked import TaskParked
 from brigade.ledger.task_state import TaskState
+from brigade.ledger.tick_action_unplanned import TickActionUnplanned
 from brigade.ledger.wave_blocked import WaveBlocked
 from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
@@ -49,6 +50,17 @@ class DescribeWaveTest(unittest.TestCase):
         self.assertEqual(wave["first"], "2026-10-10T09:00:00Z")
         self.assertEqual(wave["last"], "2026-10-10T09:09:00Z")
         self.assertEqual(wave["wall_time_ms"], 540000)
+
+    def test_should_leave_an_action_planned_no_more_after_its_end_out_of_its_frame(self):
+        # Arrange
+        dropped = TickActionUnplanned(action="CloseWave", wave="w1", failures=1)
+        ledger = dataclasses.replace(WAVE_W1, entries=(*WAVE_W1.entries, LedgerEntry(at_minute(40), dropped)))
+
+        # Act
+        wave = describe_wave(ledger, "w1")
+
+        # Assert
+        self.assertEqual(wave["last"], "2026-10-10T09:09:00Z")
 
     def test_should_pair_each_halt_with_the_resumption_ending_it(self):
         # Act

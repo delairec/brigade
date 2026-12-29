@@ -2,6 +2,8 @@ import dataclasses
 import unittest
 from datetime import UTC, datetime
 
+from brigade.ledger.action_series import ActionSeries
+from brigade.ledger.tick_action import TickAction
 from brigade.orders.is_order_due import OrderFacts
 from brigade.orders.live_order_run import LiveOrderRun
 from brigade.studies.read_live_study_runs import LiveStudyRun
@@ -222,6 +224,97 @@ class JudgeRestAwaitingTheUserAloneTest(unittest.TestCase):
                 self.assertEqual(
                     rest, Rest(state="user_alone", awaits=(Awaited(act=hold, project="shop"),), holds=(hold,))
                 )
+
+
+def create_series(**named) -> ActionSeries:
+    return ActionSeries(
+        acted=TickAction(**named), project="shop", error="no answer", failures=3, first=AN_HOUR_AGO, last=NOW
+    )
+
+
+def await_retry(described: str) -> Awaited:
+    return Awaited(act=f"the retry to {described} at 2026-10-06T13:00:00Z, on hold after 3 failures", project="shop")
+
+
+class JudgeRestOnActionsOnHoldTest(unittest.TestCase):
+    def test_should_await_the_retry_of_an_action_on_hold_as_the_user_is_awaited(self):
+        # Arrange
+        launch = create_series(action="LaunchTask", project="shop", wave="shop_w1", task="S3")
+        merge = create_series(action="MergePullRequest", project="shop", wave="shop_w1", task="S3")
+        rebase = create_series(action="RebaseMilestone", project="shop", milestone="M4")
+        close = create_series(action="CloseWave", wave="shop_w1")
+        held_task = TaskFacts(name="S3", branch="feature/S3-task", launch_hold="its launch failed 3 times in a row")
+        behind = dataclasses.replace(MILESTONE, behind_main=True)
+        rows = [
+            (
+                "a launch",
+                {"waves": (create_wave((held_task,), {}),)},
+                launch,
+                (await_retry("launch task on project shop, wave shop_w1, task S3"),),
+            ),
+            (
+                "a merge",
+                {
+                    "waves": (
+                        create_wave(
+                            (dataclasses.replace(READY_TASK, reported=False, verdict=None),), {"S3": "verified"}
+                        ),
+                    )
+                },
+                merge,
+                (await_retry("merge pull request on project shop, wave shop_w1, task S3"),),
+            ),
+            (
+                "the rebase of a milestone",
+                {"milestones": (behind,)},
+                rebase,
+                (await_retry("rebase milestone on project shop, milestone M4"),),
+            ),
+            (
+                "the close of a wave merged whole",
+                {"waves": (create_wave((READY_TASK,), {"S3": "merged"}),)},
+                close,
+                (await_retry("close wave on wave shop_w1"),),
+            ),
+            (
+                "an act of the user beside it",
+                {"waves": (READY_WAVE,)},
+                rebase,
+                (MERGE_OF_7, await_retry("rebase milestone on project shop, milestone M4")),
+            ),
+        ]
+        for name, facts, on_hold, awaits in rows:
+            with self.subTest(name):
+                # Arrange
+                reading = create_reading(**facts)
+                last_cycle = dataclasses.replace(reading.last_cycle, on_hold=(on_hold,))
+
+                # Act
+                rest = judge_rest(dataclasses.replace(reading, last_cycle=last_cycle))
+
+                # Assert
+                self.assertEqual(rest, Rest(state="user_alone", awaits=awaits))
+
+    def test_should_keep_the_tick_awake_on_no_due_study_or_order_whose_launch_is_on_hold(self):
+        # Arrange
+        due_order = OrderFacts(name="sweep", every="1h", status="active", last_started=None, parked=False)
+        study = create_series(action="LaunchStudy", study="health")
+        order = create_series(action="LaunchOrder", order="sweep")
+        rows = [
+            ("a study", {"studies": (WEEKLY_STUDY,)}, study, await_retry("launch study on study health")),
+            ("an order", {"orders": (due_order,)}, order, await_retry("launch order on order sweep")),
+        ]
+        for name, facts, on_hold, awaited in rows:
+            with self.subTest(name):
+                # Arrange
+                reading = create_reading(**facts)
+                last_cycle = dataclasses.replace(reading.last_cycle, on_hold=(on_hold,))
+
+                # Act
+                rest = judge_rest(dataclasses.replace(reading, last_cycle=last_cycle))
+
+                # Assert
+                self.assertEqual(rest, Rest(state="nothing_left", awaits=(awaited,)))
 
 
 class JudgeRestKeptAwakeTest(unittest.TestCase):

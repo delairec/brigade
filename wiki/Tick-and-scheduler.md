@@ -82,14 +82,15 @@ A tick that has nothing to do stops running in full. At its end, each tick is on
 An act of the user is the merge of a pull request ready for them; the merge command of a project of `FORGE none` under
 `AUTO_MERGE none`; `brigade wave resume` on a wave parked for any reason but the forge account; `brigade wave requeue`
 on a parked task; the answer to an open question that holds a queued task. A wave blocked on the quota waits for its
-`resume_at`, which the watch holds. A check of the pull request of a milestone that concluded neutral or skipped does
+`resume_at`, and an [action on hold](#an-action-on-hold) for its next retry: the watch holds both instants. A check of the pull request of a milestone that concluded neutral or skipped does
 not hold its merge back: only one that failed, timed out or failed to start does.
 
 What keeps the tick awake is a live run; a run to launch, one the slots hold included; a pending check on a head it
-follows; a merge, a rebase, a branch to cut or a report of its own to do; an action that failed; a wave parked on the
-forge account; a study or an order that is due; a state, a stall or a signal recorded for the first time; a command
-that changed something while the tick ran. What only repeats does not: a connector that records nothing new, a stall
-the inbox already holds, a launch held as at the tick before by anything but the slots.
+follows; a merge, a rebase, a branch to cut or a report of its own to do; an action that failed, for each of its first
+three failures in a row; a wave parked on the forge account; a study or an order that is due; a state, a stall or a
+signal recorded for the first time; a command that changed something while the tick ran. What only repeats does not: a
+connector that records nothing new, a stall the inbox already holds, a launch held as at the tick before by anything
+but the slots, an action on hold and its retry that fails with the same error.
 
 While the tick is asleep, each firing runs **the watch** in place of a full tick. It never calls the API of the forge:
 it runs `git ls-remote` on the remote of each active project on a forge, reads the same refs in the clone of a project
@@ -98,7 +99,7 @@ of `FORGE none`, and wakes the tick when it finds one of these causes:
 | Cause | What woke it |
 |---|---|
 | `ref` | `MAIN`, or the branch of an active milestone, of an open wave or of one of its tasks, moved, appeared or went since the last full tick |
-| `due_time` | a study or an order is due, a wave blocked on the quota or a study parked on it reached its `resume_at`, or a task passed `stall_after` with no stall signalled |
+| `due_time` | a study or an order is due, a wave blocked on the quota or a study parked on it reached its `resume_at`, a task passed `stall_after` with no stall signalled, or the next retry of an action on hold has come |
 | `config.toml` | the file differs from the one the last full tick read |
 | `day` | the last full tick is 24 hours old or more |
 
@@ -111,6 +112,27 @@ awaiting the user alone; after any other cause, both counts start again.
 
 > **Watch out:** a comment, a failed check or a close without a merge on a pull request moves no ref: while the tick
 > is asleep, it is collected by the full tick of the day, or by the first full tick after a wake.
+
+### An action on hold
+
+An action of the tick that fails three times in a row with the same error is **on hold**: the tick applies it again
+only once an hour has passed since its last failure, or after `brigade inbox retry <id>`. Two actions are the same when
+their kind and all they act on are, and two errors when they hold the same words in the same order, a word holding a
+digit standing for any other: a commit, a duration or a run id changes nothing.
+
+| What happens to an action that failed | Its failures in a row |
+|---|---|
+| it fails again with the same error | one more; on hold from the third, the hour counted from the last |
+| it passes | none: `tick.action_passed` is recorded |
+| it fails with another error | one |
+| a tick that read the facts of its project plans it no more | none: `tick.action_unplanned` is recorded |
+| a tick skips its project, for a login that does not answer or for facts it cannot read | unchanged |
+| the red or pending head of a branch holds it back | unchanged |
+
+The hold is told by one signal `action_on_hold` of the [Inbox](Inbox.md), which the tick dismisses once the hold ends. An
+action on hold keeps no tick awake, takes no build slot, and is counted neither among the actions applied nor among
+those that failed; a task it names raises no stall, and a task whose launch is on hold is named among the tasks not
+launched.
 
 ## The course of a task
 
@@ -334,9 +356,11 @@ dies before it records a `run.finished` does.
 
 <details><summary>A failed action, and the waves a tick reads</summary>
 
-- An action that fails is recorded as `tick.action_failed`, with the action, its project, wave and task where it names
-  them, and the error. The tick applies the actions that follow it, never applies it again in the same tick and undoes
-  nothing, the next tick planning again from the facts.
+- An action that fails is recorded as `tick.action_failed`, with the action, all it acts on and the error, as
+  [Ledger](Ledger.md) says. The tick applies the actions that follow it, never applies it again in the same tick and
+  undoes nothing, the next tick planning again from the facts until the action is [on hold](#an-action-on-hold).
+- A line recorded before it named all it acts on is read, and counts for no action.
+- A last failure dated after the tick, by a clock put back, holds nothing back.
 - The waves are the open waves of the ledger, each with the tasks its `wave.started` names, in that order, read from
   the project corpus at the branch of the open milestone holding every task of the wave, or at the main branch. A wave whose pull requests the forge fails to read is skipped, named on
   stderr, and the tick serves the others.
@@ -450,9 +474,10 @@ dies before it records a `run.finished` does.
 - `--dry-run` prints, after its decisions, the tasks not launched: each queued or parked task of an open wave that the
   plan launches nothing for and that the tree of its wave does not hold implemented, with the first cause that holds,
   in this order: its wave is blocked or parked, a wave the plan blocks or parks in the same round among them; the task
-  is parked, with its reason; an `AFTER` neither merged in the wave nor implemented at its tree; a live blocker; no
-  free build slot, with the slots used and `SLOTS`. The plan of the launches reads the same function, so a task it
-  names is one the tick does not launch. Then one line per blocked or parked wave, as `wave show` prints it, and each
+  is parked, with its reason; an `AFTER` neither merged in the wave nor implemented at its tree; a live blocker; its
+  launch on hold, with its number of failures and its next retry; no free build slot, with the slots used and `SLOTS`.
+  The plan of the launches reads the same function, so a task it names is one the tick does not launch. An action on
+  hold is left out of the decisions. Then one line per blocked or parked wave, as `wave show` prints it, and each
   candidate wave the plan starts no wave for, with its cause: the policy of its project asks before a wave start,
   `WAVE_START`, or the branch of its milestone is rebased or cut in this round. `--json` carries them as
   `tasks_not_launched`, `halted_waves` and `waves_not_started`.

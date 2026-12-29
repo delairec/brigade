@@ -251,11 +251,11 @@ class DashboardScriptTest(unittest.TestCase):
         # Assert
         self.assertIn(
             "async function showOutcome(button) {\n"
-            '  const region = button.closest("[data-region]");\n'
+            '  const region = button.closest("[data-region], #view");\n'
             "  if (button.dataset.done === undefined || region === null) {\n"
             "    return;\n"
             "  }\n"
-            "  await showRegion(region, region.dataset.region);\n"
+            "  await showRegion(region, region.dataset.region ?? `/views/${selectView()}`);\n"
             '  document.getElementById("done").textContent = button.dataset.done;\n'
             "  restoreFocus(region, button.id);\n"
             "}\n",
