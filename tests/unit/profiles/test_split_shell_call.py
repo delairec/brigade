@@ -4,6 +4,8 @@ from brigade.profiles.shell_call import ShellCommand
 from brigade.profiles.split_shell_call import split_shell_call
 
 NO_VARIABLES = {}
+BOTH_IN_THE_LOG = (ShellCommand(("a",), group_written_to="log"), ShellCommand(("b",), group_written_to="log"))
+BOTH_FILTERED = (ShellCommand(("a",), filtered=True), ShellCommand(("b",), filtered=True))
 
 
 class SplitShellCallTest(unittest.TestCase):
@@ -138,6 +140,7 @@ class SplitShellCallTest(unittest.TestCase):
             ("make | cat", ShellCommand(words=("make",))),
             ("make > 'the log'", ShellCommand(words=("make",), written_to="the log")),
             ("make >", ShellCommand(words=("make",))),
+            ("make | cat > log", ShellCommand(words=("make",), written_to="log")),
         ]:
             with self.subTest(text=text):
                 # Act
@@ -145,6 +148,57 @@ class SplitShellCallTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(call.commands, (command,))
+
+    def test_should_give_each_command_of_a_group_the_file_or_the_filter_that_follows_the_group(self):
+        for text, commands in [
+            ("(a; b) > log 2>&1", BOTH_IN_THE_LOG),
+            ("(a; b)>log", BOTH_IN_THE_LOG),
+            ("(a; b) | tee log", BOTH_IN_THE_LOG),
+            ("{ a; b; } > log", BOTH_IN_THE_LOG),
+            ("(a; b) 2>&1 | tail -3", BOTH_FILTERED),
+            ("(a; b)|tail -3", BOTH_FILTERED),
+            ("{ a; b; } | tail -3", BOTH_FILTERED),
+            ("if a; then b; fi | tail -3", BOTH_FILTERED),
+            ("while a; do b; done | tail -3", BOTH_FILTERED),
+            ("until a; do b; done | tail -3", BOTH_FILTERED),
+            ("((a; b)) | tail -3", BOTH_FILTERED),
+            ("((a); b) | tail -3", BOTH_FILTERED),
+            ("(a; { b; }) | tail -3", BOTH_FILTERED),
+            (
+                "(diff <(git show x) y; b) | tail",
+                (
+                    ShellCommand(("diff", "show", "x"), filtered=True),
+                    ShellCommand(("y",), filtered=True),
+                    ShellCommand(("b",), filtered=True),
+                ),
+            ),
+            ("for f in x y; do a; b; done | tail -3", BOTH_FILTERED),
+            (
+                "case x in y) a; b;; esac | tail -3",
+                (ShellCommand(("case", "x", "in", "y"), filtered=True), *BOTH_FILTERED),
+            ),
+            ("(a; b) | cat", (ShellCommand(("a",)), ShellCommand(("b",)))),
+            ("a; (b) | tail -3", (ShellCommand(("a",)), ShellCommand(("b",), filtered=True))),
+            ("(a) && b | tail -3", (ShellCommand(("a",)), ShellCommand(("b",), filtered=True))),
+            ("(a) | tail -3 && b", (ShellCommand(("a",), filtered=True), ShellCommand(("b",)))),
+            ("a | (b)", (ShellCommand(("a",), filtered=True), ShellCommand(("b",)))),
+            (
+                "(a > own; b) > log",
+                (ShellCommand(("a",), written_to="own"), ShellCommand(("b",), group_written_to="log")),
+            ),
+            (
+                "((a) > log; b) | tail",
+                (ShellCommand(("a",), group_written_to="log"), ShellCommand(("b",), filtered=True)),
+            ),
+            ("(echo go; a) > log", (ShellCommand(("a",), group_written_to="log"),)),
+            ("echo } | tail; a", (ShellCommand(("a",)),)),
+        ]:
+            with self.subTest(text=text):
+                # Act
+                call = split_shell_call(text, NO_VARIABLES)
+
+                # Assert
+                self.assertEqual(call.commands, commands)
 
     def test_should_tell_whether_each_command_runs_only_once_the_one_before_it_passed(self):
         for text, chained in [

@@ -1,14 +1,14 @@
 import shlex
 from dataclasses import dataclass
+from itertools import takewhile
 
 from brigade.ledger.run_profiled import CheckProfile
 from brigade.profiles.act_families import CHECK_KINDS
 from brigade.profiles.classified_act import ClassifiedAct
-from brigade.profiles.find_verdict import find_verdict
 from brigade.profiles.follow_head import UNKNOWN_HEAD, follow_head
 from brigade.profiles.measure_times import SegmentTimes
 from brigade.profiles.read_launched_verdicts import PrintedCall, read_launched_verdicts
-from brigade.profiles.read_verdicts import Verdict, read_verdicts
+from brigade.profiles.read_verdicts import Verdict
 from brigade.profiles.shell_call import ShellCommand
 
 WHOLE = "whole"
@@ -42,7 +42,7 @@ class _LaunchedCheck:
 
 def _prints_whole(command: ShellCommand, path: str) -> bool:
     reads_it = command.words[0] == WHOLE_READER and path in command.words
-    return reads_it and not command.filtered and command.written_to is None
+    return reads_it and not command.filtered and command.printed_to is None
 
 
 def _reads_whole(classified: ClassifiedAct, commands: tuple[ShellCommand, ...], path: str) -> bool:
@@ -52,18 +52,37 @@ def _reads_whole(classified: ClassifiedAct, commands: tuple[ShellCommand, ...], 
     return reads_the_file or any(_prints_whole(command, path) for command in commands)
 
 
-def _list_later_outputs(check: _LaunchedCheck, path: str) -> list[str]:
+def _writes(classified: ClassifiedAct, path: str) -> bool:
+    return any(command.printed_to == path for command in classified.call.commands)
+
+
+def _list_later_readers(check: _LaunchedCheck, path: str) -> list[ClassifiedAct]:
     launcher = check.launcher
-    later = check.acts[check.act_position + 1 :]
+    later = takewhile(lambda act: not _writes(act, path), check.acts[check.act_position + 1 :])
     readings = [(launcher, launcher.call.commands[check.position + 1 :]), *((act, act.call.commands) for act in later)]
-    return [classified.act.output for classified, commands in readings if _reads_whole(classified, commands, path)]
+    return [classified for classified, commands in readings if _reads_whole(classified, commands, path)]
 
 
 def _list_outputs_of_the_call(check: _LaunchedCheck) -> list[str]:
     act = check.launcher.act
     if act.output_path is not None:
-        return _list_later_outputs(check, act.output_path)
+        return [reader.act.output for reader in _list_later_readers(check, act.output_path)]
     return [act.output] if act.result == WHOLE else []
+
+
+def _read_file(check: _LaunchedCheck, path: str) -> list[dict[int, Verdict | None]]:
+    return [
+        read_launched_verdicts(
+            PrintedCall(
+                launcher=check.launcher,
+                output=reader.act.output,
+                failed=None,
+                file=path,
+                holds_the_file_alone=reader is not check.launcher,
+            )
+        )
+        for reader in _list_later_readers(check, path)
+    ]
 
 
 def _read_calls(check: _LaunchedCheck) -> list[dict[int, Verdict | None]]:
@@ -75,15 +94,10 @@ def _read_calls(check: _LaunchedCheck) -> list[dict[int, Verdict | None]]:
     ]
 
 
-def _read_verdict(check: _LaunchedCheck, calls: list[dict[int, Verdict | None]]) -> Verdict | None:
-    command = check.command
-    if command.filtered:
+def _read_verdict(check: _LaunchedCheck, readings: list[dict[int, Verdict | None]]) -> Verdict | None:
+    if check.command.filtered:
         return None
-    if command.written_to is not None:
-        outputs = _list_later_outputs(check, command.written_to)
-        verdicts = [find_verdict(read_verdicts(check.kind, output)) for output in outputs]
-    else:
-        verdicts = [call[check.position] for call in calls]
+    verdicts = [reading[check.position] for reading in readings]
     return next((verdict for verdict in verdicts if verdict is not None), None)
 
 
@@ -113,9 +127,11 @@ def _describe_launched_check(
 
 def _describe_check(check: _LaunchedCheck, commit: str | None, times: SegmentTimes | None) -> tuple[CheckProfile, ...]:
     calls = _read_calls(check)
-    if any(check.position not in call for call in calls):
+    file = check.command.printed_to
+    readings = calls if file is None else _read_file(check, file)
+    if any(check.position not in reading for reading in (*calls, *readings)):
         return NEVER_LAUNCHED
-    return (_describe_launched_check(check, _read_verdict(check, calls), commit, times),)
+    return (_describe_launched_check(check, _read_verdict(check, readings), commit, times),)
 
 
 def read_checks(acts: tuple[ClassifiedAct, ...], times: SegmentTimes | None) -> tuple[CheckProfile, ...]:

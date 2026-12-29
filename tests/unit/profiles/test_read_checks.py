@@ -14,6 +14,11 @@ SUITE = "python3 -m unittest"
 RED_SUITE = "FAIL: test_a\n\nRan 2 tests in 0.1s\n\nFAILED (failures=1)\n"
 GREEN_SUITE = "Ran 2 tests in 0.1s\n\nOK (skipped=1)\n"
 LOG = "/client/tasks/t1.output"
+UNREADABLE_LINT = CheckProfile(kind="lint", outcome="not_readable")
+UNREADABLE_LINTS = (UNREADABLE_LINT, UNREADABLE_LINT)
+UNREADABLE_TEST = CheckProfile(kind="test", outcome="not_readable")
+UNREADABLE_TESTS = (UNREADABLE_TEST, UNREADABLE_TEST)
+UNREADABLE_GATE = (CheckProfile(kind="gate", outcome="not_readable"),)
 
 
 def classify_in_the_worktree(act: RecordedAct) -> ClassifiedAct:
@@ -235,6 +240,119 @@ class ReadChecksTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(read, outcomes)
+
+    def test_should_not_read_the_checks_of_a_group_in_what_is_left_of_what_the_group_printed(self):
+        for command, output, checks in [
+            (
+                "(ruff check . ; ruff format --check .) > /scratch/log 2>&1; tail -12 /scratch/log",
+                "1 file would be reformatted\n",
+                UNREADABLE_LINTS,
+            ),
+            (
+                "(coverage run -m unittest ; coverage report) > /scratch/log 2>&1; tail -12 /scratch/log",
+                GREEN_SUITE,
+                UNREADABLE_TESTS,
+            ),
+            (
+                "(ruff check . ; ruff format --check .) 2>&1 | tail -12",
+                "1 file would be reformatted\n",
+                UNREADABLE_LINTS,
+            ),
+            ("{ ruff check . ; ruff format --check .; } | tail -12", "1 file would be reformatted\n", UNREADABLE_LINTS),
+            (f"({SUITE} a && {SUITE} b) | tail -3", GREEN_SUITE, UNREADABLE_TESTS),
+            ("(brigade build check) > /scratch/log; tail -2 /scratch/log", "ok  privacy  0.4 s\n", UNREADABLE_GATE),
+            ("(brigade build check) | tail -2", "ok  privacy  0.4 s\n", UNREADABLE_GATE),
+        ]:
+            with self.subTest(command=command):
+                # Act
+                read = read_checks(classify(create_shell_act(command, output)), NO_TIMES)
+
+                # Assert
+                self.assertEqual(read, checks)
+
+    def test_should_read_each_check_written_to_a_file_in_what_its_own_program_wrote_there(self):
+        for command, output, checks in [
+            (
+                "(ruff check . ; ruff format --check .) > /scratch/log 2>&1; cat /scratch/log",
+                "All checks passed!\n1 file would be reformatted\n",
+                (
+                    CheckProfile(kind="lint", outcome="pass"),
+                    CheckProfile(kind="lint", outcome="red", failed_command="ruff format --check ."),
+                ),
+            ),
+            (
+                "ruff check . > /scratch/log; ruff format --check . >> /scratch/log; cat /scratch/log",
+                "All checks passed!\n1 file would be reformatted\n",
+                (
+                    CheckProfile(kind="lint", outcome="pass"),
+                    CheckProfile(kind="lint", outcome="red", failed_command="ruff format --check ."),
+                ),
+            ),
+            (
+                "(ruff check . && ruff format --check .) > /scratch/log; cat /scratch/log",
+                "Found 3 errors.\n",
+                (CheckProfile(kind="lint", outcome="red", failed_command="ruff check ."),),
+            ),
+            (
+                "coverage run -m unittest > /scratch/log; tail -2 /scratch/log; coverage json",
+                GREEN_SUITE,
+                UNREADABLE_TESTS,
+            ),
+            (f"{SUITE} a > /scratch/log; {SUITE} b; cat /scratch/log", RED_SUITE + GREEN_SUITE, UNREADABLE_TESTS),
+            (f"{SUITE} a > /scratch/log; {SUITE} b; cat /scratch/log", GREEN_SUITE, UNREADABLE_TESTS),
+            (
+                f"({SUITE}) > /scratch/log; (cat /scratch/log) | tail -3",
+                GREEN_SUITE,
+                (CheckProfile(kind="test", outcome="not_readable"),),
+            ),
+            (
+                f"({SUITE}) > /scratch/log; (cat /scratch/log) > /scratch/copy; tail -3 /scratch/copy",
+                GREEN_SUITE,
+                (CheckProfile(kind="test", outcome="not_readable"),),
+            ),
+        ]:
+            with self.subTest(command=command):
+                # Act
+                read = read_checks(classify(create_shell_act(command, output)), NO_TIMES)
+
+                # Assert
+                self.assertEqual(read, checks)
+
+    def test_should_read_in_a_file_a_later_act_prints_only_the_checks_written_there(self):
+        # Arrange
+        acts = classify(
+            create_shell_act(f"{SUITE} a > /scratch/a; {SUITE} b > /scratch/b", ""),
+            create_shell_act("cat /scratch/a", GREEN_SUITE),
+            create_shell_act("cat /scratch/b", RED_SUITE),
+        )
+
+        # Act
+        read = read_checks(acts, NO_TIMES)
+
+        # Assert
+        self.assertEqual(
+            read,
+            (
+                CheckProfile(kind="test", outcome="pass"),
+                CheckProfile(kind="test", outcome="red", failed_command=f"{SUITE} b"),
+            ),
+        )
+
+    def test_should_not_read_a_check_in_a_file_a_later_act_wrote_again(self):
+        # Arrange
+        acts = classify(
+            create_shell_act(f"{SUITE} > /scratch/log", ""),
+            create_shell_act(f"{SUITE} b > /scratch/log", ""),
+            create_shell_act("cat /scratch/log", GREEN_SUITE),
+        )
+
+        # Act
+        read = read_checks(acts, NO_TIMES)
+
+        # Assert
+        self.assertEqual(
+            read, (CheckProfile(kind="test", outcome="not_readable"), CheckProfile(kind="test", outcome="pass"))
+        )
 
     def test_should_name_no_check_that_an_earlier_red_one_kept_from_being_launched(self):
         for command, output, failed_command, kind in [

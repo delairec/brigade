@@ -10181,6 +10181,9 @@ DECISION ACheckWhosePrintedResultIsFilteredIsNotReadableEvenWhenWhatIsLeftShowsI
 		+ "background or cut for its size is read in the first later act that reads the whole of"
 		+ "that file"
 		REF @TASK.B297
+	DESC "the file or the filter that follows a group, (a; b) > f or (a; b) | tail, is that of each"
+		+ "check of the group; a file a later act writes again is no longer read for the check that"
+		+ "wrote it first"
 	DESC "a check whose output a $(…) captures is not readable either: what the call prints of it"
 		+ "is not known to be whole"
 	DESC "in a call holding several checks, a line is read for the check whose program prints it; a"

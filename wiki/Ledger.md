@@ -109,8 +109,9 @@ When a segment ends, brigade reads what its client recorded of it, through the
 - The cost of a segment is spread over its turns by their tokens, then over the acts of each turn: a computed share,
   right to about five points. The costs of the families and of the first context sum to the cost of the segment.
 - The outcome of a check is `pass`, `red`, or `not_readable` when the call was killed, never read back, or shown
-  through its head or its tail: `python3 -m unittest | tail -3` is not readable. A check that a red one
-  before it kept from running, as `b` in `a && b`, was not launched and is not named.
+  through its head or its tail: `python3 -m unittest | tail -3` is not readable, nor is either check of
+  `(a; b) | tail -3`. A check that a red one before it kept from running, as `b` in `a && b`, was not launched
+  and is not named.
 - A measure the client did not record is absent, never zero: a segment of `vibe` holds no cost.
 - The tick appends the profile of each finished segment whose directory is still kept and that has none, once. A view
   dates a profile by its `finished_at`, never by the instant its line was appended.
