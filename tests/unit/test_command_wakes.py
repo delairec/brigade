@@ -8,6 +8,7 @@ WAKE_BY_COMMAND = {
     "adapter matrix": "never",
     "adapter parse-result": "never",
     "adapter probe": "never",
+    "adapter recorded-acts": "never",
     "adapter resume-argv": "never",
     "adapter transcripts": "never",
     "awawa-addon": "never",
