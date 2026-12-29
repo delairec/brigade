@@ -23431,6 +23431,7 @@ TASK B307
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
+	CORRECTS 185
 	AFTER @TASK.B293
 	DESC "one of the fixes that come before @MILESTONE.M20, as"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19"
