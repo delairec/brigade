@@ -23427,7 +23427,8 @@ TASK B307
 	TITLE "A tick action that failed three times in a row with the same error is on hold: brigade"
 		+ "applies it again once an hour or when asked, tells the user once in the Inbox, and"
 		+ "closes the signal when it passes"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 510
 	TYPE fix
 	COMPONENT "tick"
 	ROLE ada
