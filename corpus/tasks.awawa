@@ -26042,7 +26042,7 @@ TASK B348
 	TITLE "brigade project get, set and unset read and change the settings of a registered project"
 		+ "in projects.awawa, without the file being edited by hand; set and unset ask before a"
 		+ "value is replaced or removed"
-	STATUS draft
+	STATUS todo
 	TYPE feat
 	COMPONENT "registry"
 	ROLE ada
@@ -26153,7 +26153,7 @@ TASK B349
 	TITLE "brigade project add --force rewrites the fields it discovers and keeps the settings of"
 		+ "the project already registered: on a terminal it asks which to keep, and it leaves"
 		+ "STATUS as written"
-	STATUS draft
+	STATUS todo
 	TYPE fix
 	COMPONENT "registry"
 	ROLE ada
