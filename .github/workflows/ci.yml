@@ -2,11 +2,6 @@ name: CI
 
 on:
   pull_request:
-    paths-ignore:
-      - "corpus/**"
-      - "docs/**"
-      - "artifact/**"
-      - "*.md"
   push:
     branches: [main]
 
@@ -14,20 +9,60 @@ permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Tests and zipapp on Python ${{ matrix.python }}
+  changes:
+    name: Files the pull request changes
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.11", "3.x"]
+    outputs:
+      code: ${{ steps.compare.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the merge commit of the pull request and its two parents, the first being the base
+          fetch-depth: 2
+      - id: compare
+        name: Compare with the base
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . \
+            ':(exclude)corpus' ':(exclude)docs' ':(exclude)artifact' ':(exclude,glob)*.md'; then
+            code=false
+            echo "Nothing to check: only the corpus or the documentation changes" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  # two jobs and no matrix: a matrix skipped as a whole is not expanded and reports neither required name
+  tests-3-11:
+    name: Tests and zipapp on Python 3.11
+    needs: changes
+    # always(): a job whose needs failed is skipped, which passes a required check; only a certain "false" skips it
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.11"
+      - run: python3 --version
+      - run: python3 -m pip install -r requirements-ci.txt
+      - run: python3 -m pytest -n auto -p no:cacheprovider tests
+      - run: python3 build.py
+      - run: python3 dist/brigade.pyz --version
+
+  tests-3-x:
+    name: Tests and zipapp on Python 3.x
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
       - run: python3 --version
       - run: python3 -m pip install -r requirements-ci.txt
       - run: python3 -m pytest -n auto -p no:cacheprovider tests
@@ -36,6 +71,8 @@ jobs:
 
   floor:
     name: Refusal under the Python floor
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,6 +97,8 @@ jobs:
 
   zizmor:
     name: Workflow audit by zizmor
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,6 +114,8 @@ jobs:
 
   ruff:
     name: Lint and format by ruff
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,6 +130,8 @@ jobs:
 
   semgrep:
     name: Security scan by semgrep
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,6 +147,8 @@ jobs:
 
   vulture:
     name: Dead code by vulture
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,6 +162,8 @@ jobs:
 
   coverage:
     name: Coverage of the unit tests by coverage.py
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
