@@ -165,6 +165,10 @@ row names a word the code or the corpus carries.
 | `brigade study run` | command | run a study: its collectors, its judging run, its output; resume it where it parked | [Studies](Studies.md) | M1 | B48 |
 | `brigade study show` | command | print the fields of a study, its last run and its outcome | [Studies](Studies.md) | M1 | B147 |
 | `brigade tick` | command | decide and apply what the facts call for, once or in a loop | [Tick and scheduler](Tick-and-scheduler.md) | M0 | B07 |
+| registered tool | concept | a program the table `[tools]` of `config.toml` names with its path, found before the PATH by brigade, by each process it starts and in the shell of an agent; its path gone, the PATH is used in its place | [Install](Install.md) | - | B346 |
+| `brigade tool add` | command | register the program a name stands for, ahead of the PATH | [Install](Install.md) | - | B346 |
+| `brigade tool list` | command | list the registered tools, each with whether its path is found and what it overrides on the PATH | [Install](Install.md) | - | B346 |
+| `brigade tool remove` | command | remove a registered tool, its name found on the PATH again | [Install](Install.md) | - | B346 |
 | `brigade wave cancel` | command | cancel an open wave: stop the live runs of its tasks and list what stays in place | [Waves](Waves.md) | M1 | B187 |
 | `brigade wave list` | command | print one row per wave of the ledger, the open waves first | [Waves](Waves.md) | M1 | B11 |
 | `brigade wave requeue` | command | queue again a parked task of the wave named, for the next tick to launch it | [Waves](Waves.md) | M1 | B168 |

@@ -499,6 +499,7 @@ class RunSegmentsOfAResumedRunTest(RunSegmentsTestCase):
                     "settings": {},
                     "home": f"{self.root}/home",
                     "session_bus_address": None,
+                    "login_shell_search_path": None,
                 },
                 {
                     "schema_version": 1,
@@ -559,6 +560,7 @@ class RunSegmentsOfAResumedRunTest(RunSegmentsTestCase):
                     "settings": {},
                     "home": f"{self.root}/home",
                     "session_bus_address": None,
+                    "login_shell_search_path": None,
                 },
             ],
         )
@@ -655,6 +657,7 @@ class RunSegmentsOfAResumedRunTest(RunSegmentsTestCase):
                     "settings": {},
                     "home": f"{self.root}/home",
                     "session_bus_address": None,
+                    "login_shell_search_path": None,
                 }
             ],
         )

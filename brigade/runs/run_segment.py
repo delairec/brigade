@@ -31,6 +31,7 @@ from brigade.system.client_question import ClientQuestion
 from brigade.system.client_role import ClientRole
 from brigade.system.create_directory import create_directory
 from brigade.system.launch_argv_request import LaunchArgvRequest
+from brigade.system.list_linked_tools import list_linked_tools
 from brigade.system.parse_result_answer import ParseResultAnswer
 from brigade.system.parse_result_request import ParseResultRequest
 from brigade.system.paths import PROGRESS_FILE_VARIABLE, RUN_DIRECTORY_VARIABLE
@@ -92,6 +93,7 @@ def _compose_segment_brief(plan: RunPlan, number: int, runtime: Runtime) -> str:
             progress_description=ask_progress(plan, "describe_document", runtime).text,
             budget=plan.budget.applied,
             notes=tuple(take_pending_notes(plan.run_directory, number)),
+            tools=list_linked_tools(runtime.paths),
         )
     )
 
@@ -287,6 +289,7 @@ def _follow_client(context: SegmentContext, request: SpawnRequest, stop: StopSig
     started = runtime.read_monotonic()
     process = runtime.spawn_process(request)
     journal = SegmentJournalWriter(plan, context.number, runtime, context.directory / STDOUT_FILE)
+    journal.write_tools()
     limit = WallLimit(
         limit_s=plan.wall_limit_s, grace_before_kill_s=GRACE_BEFORE_KILL_S, poll_s=plan.configuration.log_poll_s
     )

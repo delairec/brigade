@@ -30,7 +30,7 @@ class BuildPathsTest(unittest.TestCase):
                 state_root=Path("/srv/state/brigade"),
                 cache_root=Path("/srv/cache/brigade"),
                 home=Path("/home/ada"),
-                executable_search_path="/usr/local/bin:/usr/bin",
+                executable_search_path="/srv/state/brigade/tools:/usr/local/bin:/usr/bin",
                 package_file=Path(brigade.__file__),
                 user="ada",
             ),
@@ -74,7 +74,7 @@ class BuildPathsTest(unittest.TestCase):
                         state_root=Path("/srv/homes/ada/.local/state/brigade"),
                         cache_root=Path("/srv/homes/ada/.cache/brigade"),
                         home=Path("/srv/homes/ada"),
-                        executable_search_path="/bin:/usr/bin",
+                        executable_search_path="/srv/homes/ada/.local/state/brigade/tools:/bin:/usr/bin",
                         package_file=Path(brigade.__file__),
                         user="ada",
                     ),
@@ -130,6 +130,9 @@ class PathsSharedBySeveralComponentsTest(unittest.TestCase):
             ("heartbeat_file", Path("/srv/state/brigade/tick.json")),
             ("tasks_not_launched_file", Path("/srv/state/brigade/tasks-not-launched.json")),
             ("schema_file", Path("/srv/config/brigade/_schema.awawa")),
+            ("tool_directory", Path("/srv/state/brigade/tools")),
+            ("shell_directory", Path("/srv/state/brigade/shells")),
+            ("gone_tools_file", Path("/srv/state/brigade/tools-gone.json")),
         ]
         for shared_path, expected_path in rows:
             with self.subTest(shared_path=shared_path):
@@ -164,3 +167,28 @@ class BuildPathsWithTheSessionBusTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(paths.session_bus_address, expected_addresses[case])
+
+
+class BuildPathsInsideAProcessBrigadeStartedTest(unittest.TestCase):
+    def setUp(self):
+        self.paths = build_paths(
+            {
+                "HOME": "/srv/homes/ada",
+                "PATH": "/usr/bin:/srv/homes/ada/.local/state/brigade/tools:/srv/homes/ada/.local/state/brigade/shells:/bin",
+                "XDG_STATE_HOME": "/srv/homes/ada/.local/state",
+            }
+        )
+
+    def test_should_look_a_program_up_among_the_registered_tools_once_and_first(self):
+        # Act
+        search_path = self.paths.executable_search_path
+
+        # Assert
+        self.assertEqual(search_path, "/srv/homes/ada/.local/state/brigade/tools:/usr/bin:/bin")
+
+    def test_should_tell_the_path_of_the_machine_without_the_registered_tools(self):
+        # Act
+        search_path = self.paths.machine_search_path
+
+        # Assert
+        self.assertEqual(search_path, "/usr/bin:/bin")

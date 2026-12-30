@@ -187,6 +187,7 @@ from brigade.tick.remove_leftover import remove_leftover
 from brigade.tick.remove_task_worktree import remove_task_worktree
 from brigade.tick.run_cycles import Cycles, CyclesOutcome, run_cycles
 from brigade.tick.settle_forge_account import ForgeAccountDemand, SettledForgeAccount, settle_forge_account
+from brigade.tick.settle_registered_tools import settle_registered_tools
 from brigade.tick.start_full_tick import ForgeAccess, start_full_tick
 from brigade.tick.tasks_not_launched import TasksNotLaunched
 from brigade.tick.tick_forge import TickForge
@@ -1286,6 +1287,7 @@ def _tick(runtime: Runtime) -> _TickEnd | _WatchEnd | None:
         if not acquired:
             return None
         runtime.trail.locate(_locate_trail(runtime))
+        settle_registered_tools(runtime)
         remembering = _remember_the_readings_of_the_tick(runtime)
         record = read_sleep_record(runtime.paths.sleep_record_file)
         if record.sleep is not None and not watch_for_work(

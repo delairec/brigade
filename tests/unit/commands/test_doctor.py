@@ -66,6 +66,7 @@ COMMENT_POLICY = json.dumps(
     {"fields": [{"name": "PROJECT", "atoms": ["@PROJECT.lib"]}, {"name": "REVIEW", "atoms": ["comment"]}]}
 )
 from tests.unit.commands.select_items_named import select_items_named
+from tests.unit.create_executable import create_executable
 from tests.unit.create_recipe_answers import create_recipe_answers
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
@@ -1745,3 +1746,59 @@ class DoctorTextTest(unittest.TestCase):
             "\n"
             "doctor: 0 of 0 prerequisites ok · 1 optional item on its fallback",
         )
+
+
+class DoctorOnRegisteredToolsTest(DoctorTestCase):
+    def test_should_report_a_registered_tool_with_what_it_overrides(self):
+        # Arrange
+        root = Path(self.root.name)
+        create_executable(root / "opt" / "node")
+        self.runtime.paths.configuration_file.write_text(
+            f'{CONFIGURATION}[tools]\nnode = "{root}/opt/node"\n', encoding="utf-8"
+        )
+
+        # Act
+        document = doctor(self.no_option, self.runtime)
+
+        # Assert
+        self.assertIn(
+            {
+                "name": "tool",
+                "kind": "prerequisite",
+                "state": "ok",
+                "detail": f"node is {root}/opt/node, which overrides nothing on the PATH",
+                "fallback": None,
+            },
+            document["items"],
+        )
+
+    def test_should_report_a_finding_for_a_registered_path_not_found(self):
+        # Arrange
+        self.runtime.paths.configuration_file.write_text(
+            f'{CONFIGURATION}[tools]\nnpm = "/nonexistent/npm"\n', encoding="utf-8"
+        )
+
+        # Act
+        document = doctor(self.no_option, self.runtime)
+
+        # Assert
+        self.assertIn(
+            {
+                "name": "tool",
+                "kind": "prerequisite",
+                "state": "finding",
+                "detail": "npm is not found at /nonexistent/npm: the PATH is used in its place",
+                "fallback": None,
+            },
+            document["items"],
+        )
+
+    def test_should_report_no_tool_of_a_configuration_that_cannot_be_read(self):
+        # Arrange
+        self.runtime.paths.configuration_file.write_text("[tools\n", encoding="utf-8")
+
+        # Act
+        document = doctor(self.no_option, self.runtime)
+
+        # Assert
+        self.assertNotIn('"name": "tool"', json.dumps(document["items"]))

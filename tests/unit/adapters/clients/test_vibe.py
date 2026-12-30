@@ -31,6 +31,7 @@ def create_launch_request(package_file: Path, capabilities: list[str], reasoning
         "settings": {},
         "home": "/srv/homes/ada",
         "session_bus_address": None,
+        "login_shell_search_path": None,
     }
 
 
@@ -277,6 +278,20 @@ class VibeLaunchTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(launch["environment"], {"VIBE_CLI": "rust", "VIBE_ACTIVE_MODEL": "mistral-large"})
+
+    def test_should_hand_the_path_its_login_shell_finds_the_registered_tools_on(self):
+        # Arrange
+        unbound_levels = {}
+        request = {
+            **create_launch_request(self.package_file, ["read"], unbound_levels),
+            "login_shell_search_path": "/state/shells:/state/tools:/usr/bin",
+        }
+
+        # Act
+        launch = answer("launch-argv", request)
+
+        # Assert
+        self.assertEqual(launch["environment"]["PATH"], "/state/shells:/state/tools:/usr/bin")
 
     def test_should_hand_the_session_bus_of_the_machine_to_the_cli_for_its_keyring(self):
         # Arrange

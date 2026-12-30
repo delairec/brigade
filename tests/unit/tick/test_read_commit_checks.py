@@ -2,12 +2,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from brigade.system.registered_tool import RegisteredTool
 from brigade.tick.commit_checks import CommandResult, CommitChecks
 from brigade.tick.read_commit_checks import read_commit_checks
 
 RECORD = (
     '{"schema_version": 1, "project": "oak", "commit": "c0ffee", "checks": ['
     '{"command": "npm ci", "exit_code": 0}, {"command": "npm test", "exit_code": 1}]}\n'
+)
+RECORD_WITH_A_TOOL = (
+    '{"schema_version": 1, "project": "oak", "commit": "c0ffee", "checks": [],'
+    ' "tools": [{"name": "node", "path": "/opt/node", "found": false}]}\n'
 )
 
 
@@ -42,3 +47,15 @@ class ReadCommitChecksTest(unittest.TestCase):
 
         # Assert
         self.assertIsNone(checks)
+
+    def test_should_read_the_registered_tools_the_commands_ran_with(self):
+        # Arrange
+        record = self.state_root / "commit-checks" / "oak" / "c0ffee.json"
+        record.parent.mkdir(parents=True)
+        record.write_text(RECORD_WITH_A_TOOL, encoding="utf-8")
+
+        # Act
+        checks = read_commit_checks(self.state_root, "oak", "c0ffee")
+
+        # Assert
+        self.assertEqual(checks.tools, (RegisteredTool(name="node", path="/opt/node", found=False),))

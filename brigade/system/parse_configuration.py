@@ -16,6 +16,7 @@ from brigade.system.read_tick_stale_after import (
     TICK_STALE_AFTER_KEY,
     read_tick_stale_after,
 )
+from brigade.system.read_tools_table import TOOLS_KEY, read_tools_table
 from brigade.system.read_trail_days import TRAIL_DAYS_BY_DEFAULT, TRAIL_DAYS_KEY, read_trail_days
 
 STRING_KEYS = ("client", "scheduler", "instructions", "progress_form", "worktree_root", "ide_link")
@@ -85,6 +86,7 @@ class Configuration:
     ide_link: str = ""
     quota_window_hours: int = QUOTA_WINDOW_BY_DEFAULT_H
     fallback: Fallback | None = None
+    tools: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -232,6 +234,7 @@ KNOWN_KEYS = (
     DASHBOARD_PORT_KEY,
     QUOTA_WINDOW_KEY,
     FALLBACK_KEY,
+    TOOLS_KEY,
 )
 
 
@@ -251,6 +254,14 @@ def _read_strings(document: dict, path: Path) -> dict:
     return {key: _require(document[key], STRING, key, path) for key in STRING_KEYS if key in document}
 
 
+def _read_tables_by_slot(document: dict, path: Path) -> dict:
+    return {
+        "slots": _read_slots(document.get("slots", {}), path),
+        "slot_clients": _read_slot_clients(document.get(SLOT_CLIENTS_KEY, {}), path),
+        "procedures": _read_procedures(document.get(PROCEDURES_KEY, {}), path),
+    }
+
+
 def parse_configuration(path: Path) -> Configuration:
     document = _read_known_keys(path)
     strings = _read_strings(document, path)
@@ -260,9 +271,7 @@ def parse_configuration(path: Path) -> Configuration:
         refs_cache_mb=_read_refs_cache_mb(document, path),
         reasoning=_read_reasoning(document.get(REASONING_KEY, {}), REASONING_KEY, path),
         clients=_read_clients(document.get("clients", {}), path),
-        slots=_read_slots(document.get("slots", {}), path),
-        slot_clients=_read_slot_clients(document.get(SLOT_CLIENTS_KEY, {}), path),
-        procedures=_read_procedures(document.get(PROCEDURES_KEY, {}), path),
+        **_read_tables_by_slot(document, path),
         seconds_per_turn=_read_positive_number(document, SECONDS_PER_TURN_KEY, SECONDS_PER_TURN_BY_DEFAULT, path),
         soft_limit_margin_s=_read_positive_number(
             document, SOFT_LIMIT_MARGIN_KEY, SOFT_LIMIT_MARGIN_BY_DEFAULT_S, path
@@ -280,4 +289,5 @@ def parse_configuration(path: Path) -> Configuration:
         dashboard_port=read_dashboard_port(document, path),
         quota_window_hours=read_quota_window(document, path),
         fallback=_read_fallback(document, path),
+        tools=read_tools_table(document, path),
     )

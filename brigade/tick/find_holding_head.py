@@ -14,7 +14,7 @@ from brigade.tick.head_proof import BLOCKED, PENDING, RED, HeadEvidence, HeadPro
 from brigade.tick.judge_branch_head import judge_branch_head
 from brigade.tick.judge_head import judge_head
 from brigade.tick.prove_branch_head import BranchHead
-from brigade.tick.read_commit_checks import read_commit_checks
+from brigade.tick.read_current_commit_checks import read_current_commit_checks
 from brigade.tick.read_pull_request_checks import read_pull_request_checks
 from brigade.tick.read_task_check import read_task_check
 
@@ -67,7 +67,7 @@ def _judge_task_head(runtime: Runtime, held: _HeldAction, action: LaunchTask, co
             commit=commit,
             forge_checks=read_pull_request_checks(action, commit),
             build_check=read_task_check(state_root, held.project.name, action.task),
-            commit_checks=read_commit_checks(state_root, held.project.name, commit),
+            commit_checks=read_current_commit_checks(runtime.paths, held.project.name, commit),
         )
     )
 

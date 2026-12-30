@@ -6174,6 +6174,12 @@ DECISION AMilestoneBranchRebasedOntoMainIsCheckedBeforeItsPushAndARedHeadIsRepai
 		REF @TASK.B238
 	DESC "a wave branch the tick rebases onto its milestone branch is not checked: the pull request"
 		+ "of the wave runs the checks of the forge"
+	DESC "narrowed on 2026-12-30 by"
+		+ "@DECISION.NoRedHeadIsRepairedWhileARegisteredToolIsNotFoundAndTheRebaseOfAMilestoneBranchIsHeldWithIt:"
+		+ "while a registered tool is not found, a failing check launches no run and the rebase is"
+		+ "held; binds @TASK.B346"
+		REF @DECISION.NoRedHeadIsRepairedWhileARegisteredToolIsNotFoundAndTheRebaseOfAMilestoneBranchIsHeldWithIt
+		REF @TASK.B346
 	REJECTED "a run of the slot remediate: its rounds, its brief and its pull request belong to a"
 		+ "task, and a milestone branch has none, where the plan already follows a run of the slot"
 		+ "rebase per milestone branch, holding its waves while it lives and naming its question"
@@ -10691,3 +10697,58 @@ DECISION ACommitStatusIsReadAsACheckRunAndAPlanWithoutRulesAsABranchTheRulesRequ
 	SOURCE "the review of #515, whose two findings this answers, and the reading of the session"
 		+ "that answered it, 2026-12-30: gh api repos/<repository>/rules/branches/<branch> and"
 		+ "repos/<repository>/branches/<branch> on three private repositories"
+
+DECISION TheRegisteredToolsAreLinksFirstOnThePathOfEveryProcessAndALoginShellPutsThemFirstAgain
+	TITLE "each command of brigade links the registered tools in a directory of its state root,"
+		+ "first on the PATH it hands to every process, and a client that runs its commands in a"
+		+ "login shell is handed shells that put that directory first again"
+	STATUS active
+	DESC "applies"
+		+ "@DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath,"
+		+ "whose DESC on the priority leaves the mechanism to the delivery; binds @TASK.B346"
+		REF @DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath
+		REF @TASK.B346
+	DESC "tools/ of the state root holds one symlink per registered name, a link whose path is gone"
+		+ "kept: a lookup skips it and goes on along the PATH, which is the fallback, with no code"
+		+ "of its own"
+	DESC "brigade scheduler install writes the PATH without that directory: the unit keeps the PATH"
+		+ "of the install, and each tick puts the tools of the day first"
+	DESC "shells/ of the state root holds zsh, bash and sh, each running the shell of the same name"
+		+ "on the PATH: a client adapter whose client runs its commands in a login shell hands its"
+		+ "PATH with that directory first; the vibe adapter does, the claude-code adapter needs"
+		+ "none"
+	REJECTED "the directory of each registered tool put first on the PATH: every other program of"
+		+ "that directory would override the PATH too"
+	REJECTED "SHELL naming the shell of brigade: Vibe 2.26.1 finds its shell by name on the PATH"
+		+ "and does not read SHELL"
+	REJECTED "a start file of brigade through ZDOTDIR or BASH_ENV: each serves one shell alone, and"
+		+ "stands in for the start files of the user"
+	RATIONALE "under Vibe 2.26.1 a start file of the user put ~/.bun/bin ahead of the linked"
+		+ "directory, and bun was the one of the PATH; found by name first on the PATH, the zsh of"
+		+ "brigade ran the registered one; Claude Code 2.1.358 ran the registered one from the PATH"
+		+ "alone"
+	SOURCE "the build run of @TASK.B346 on 2026-12-30"
+		REF @TASK.B346
+
+DECISION NoRedHeadIsRepairedWhileARegisteredToolIsNotFoundAndTheRebaseOfAMilestoneBranchIsHeldWithIt
+	TITLE "while a registered tool is not found, no red head launches a repair run, and a milestone"
+		+ "branch whose rebased head fails its checks is held in place of launching its rebase run"
+	STATUS active
+	DESC "applies"
+		+ "@DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath;"
+		+ "binds @TASK.B346"
+		REF @DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath
+		REF @TASK.B346
+	DESC "a repair is withheld on either of two facts: the result that reads the head red was"
+		+ "obtained while a registered path was not found, or one is not found now; the tick names"
+		+ "the branch and the tools on stderr"
+	DESC "the rebase of a milestone branch whose rebased head fails is held as a red head is,"
+		+ "pushes nothing, and its result is kept as <milestone head>-onto-<main head>: a rebase"
+		+ "makes a new commit each time, and a result kept by commit alone would run the checks"
+		+ "again at each tick"
+	DESC "a failing check run of the forge on the pull request of a task still launches its repair:"
+		+ "the forge ran it with its own tools"
+	REJECTED "the rebase run launched on the rebased head all the same: it is a run repairing a"
+		+ "head read red for want of a tool, which the user refused"
+	SOURCE "the build run of @TASK.B346 on 2026-12-30"
+		REF @TASK.B346

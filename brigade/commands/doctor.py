@@ -34,9 +34,11 @@ from brigade.system.ask_named_client import ask_named_client
 from brigade.system.choose_scheduler import choose_scheduler
 from brigade.system.client_question import ClientQuestion
 from brigade.system.describe_linger_warning import describe_linger_warning
+from brigade.system.describe_registered_tool import describe_registered_tool
 from brigade.system.describe_slot_clients import describe_slot_clients
 from brigade.system.find_awawa_web import find_awawa_web
 from brigade.system.find_retired_configuration_keys import find_retired_configuration_keys
+from brigade.system.list_registered_tools import list_registered_tools
 from brigade.system.list_slot_clients_elsewhere import list_slot_clients_elsewhere
 from brigade.system.parse_configuration import CLI_KEY, Configuration
 from brigade.system.probe_answer import ProbeAnswer
@@ -396,6 +398,19 @@ def _inspect_configuration(reading: Configuration | BrigadeError) -> list[dict]:
     return [_create_prerequisite("config", "finding", finding) for finding in reading.findings]
 
 
+def _inspect_tools(reading: Configuration | BrigadeError, runtime: Runtime) -> list[dict]:
+    if _is_unreadable(reading):
+        return []
+    return [
+        _create_prerequisite(
+            "tool",
+            "ok" if tool.found else "finding",
+            describe_registered_tool(tool, runtime.paths.machine_search_path),
+        )
+        for tool in list_registered_tools(runtime.paths)
+    ]
+
+
 def _inspect_retired_keys(runtime: Runtime) -> list[dict]:
     try:
         document = read_configuration_document(runtime.paths.configuration_file)
@@ -620,6 +635,7 @@ def doctor(request: argparse.Namespace, runtime: Runtime) -> dict:
             *_inspect_turns(reading, runtime),
             *_inspect_configuration(reading),
             *_inspect_retired_keys(runtime),
+            *_inspect_tools(reading, runtime),
             *_inspect_slots(reading, runtime),
             *_inspect_slot_clients(reading, runtime),
             *_inspect_projects(runtime),

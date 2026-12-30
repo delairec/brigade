@@ -32,6 +32,7 @@ PATTERN_HEADER = ("pattern", "action", "signals")
 ANSWER_HEADER = ("answer", "study", "project")
 EVIDENCE_FIELD = "EVIDENCE"
 LAST_ACTION_EVIDENCE = "last_action"
+REGISTERED_TOOL_EVIDENCE = "registered_tool"
 SECTION_SEPARATOR = "\n\n"
 
 
@@ -105,6 +106,7 @@ def _describe_signal(signal: Signal, entries: tuple[LedgerEntry, ...]) -> dict:
         "stale": is_stall_stale(signal, tuple(entry.event for entry in entries)),
         "last_action": signal.evidence.get(LAST_ACTION_EVIDENCE),
         "on_hold": _describe_hold(signal, entries),
+        "registered_tool": signal.evidence.get(REGISTERED_TOOL_EVIDENCE),
     }
 
 

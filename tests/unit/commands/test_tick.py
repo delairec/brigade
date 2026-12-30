@@ -73,6 +73,7 @@ from tests.unit.select_milestone_events import select_milestone_events
 from tests.unit.select_reported_milestones import select_reported_milestones
 from tests.unit.select_reported_tasks import select_reported_tasks
 from tests.unit.spawned_process_double import SpawnedProcessDouble
+from tests.unit.write_machine_configuration import write_machine_configuration
 
 CONFIGURATION_OF_A_TWO_DAY_STALL = f"{CLIENT_AND_DOCUMENT_CONFIGURATION}stall_after = 2880\n"
 GIT_PUSH = ("git", "push")
@@ -607,6 +608,21 @@ class TickAsleepTest(unittest.TestCase):
         )
         self.assertEqual(self._read_record().last_watch, "2026-10-07T09:00:00Z")
         self.assertEqual(self.runtime.paths.heartbeat_file.exists(), False)
+
+    def test_should_run_a_full_tick_in_place_of_the_watch_once_a_registered_tool_is_gone(self):
+        # Arrange
+        self._write_record(ASLEEP)
+        write_machine_configuration(self.runtime.paths, '[tools]\nnode = "/nonexistent/node"\n')
+
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            document = COMMAND.run(self.request, self.runtime)
+
+        # Assert
+        self.assertEqual(document["mode"], "once")
+        self.assertEqual(
+            log.getvalue(), "brigade tick: node is not found at /nonexistent/node: the PATH is used in its place\n"
+        )
 
     def test_should_run_the_watch_at_a_round_of_the_loop(self):
         # Arrange

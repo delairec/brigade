@@ -48,6 +48,26 @@ ON_HOLD = {
         "retry_requested": False,
     },
 }
+NODE_GONE = {
+    "id": "7f3c",
+    "fingerprint": "tool_gone:node:2026-10-19T09:00:00Z",
+    "kind": "tool_gone",
+    "project": None,
+    "count": 1,
+    "age_s": 300,
+    "status": "new",
+    "stale": False,
+    "registered_tool": {
+        "name": "node",
+        "path": "/opt/v1/node",
+        "replaced_by": None,
+        "command": "brigade tool add node <path>",
+        "candidates": [
+            {"path": "/opt/v2/node", "command": "brigade tool add node /opt/v2/node"},
+            {"path": "/opt/v3 beta/node", "command": "brigade tool add node '/opt/v3 beta/node'"},
+        ],
+    },
+}
 EMPTY_INBOX = {"schema_version": 1, "signals": [], "families": [], "patterns": [], "answers": []}
 
 
@@ -396,7 +416,7 @@ class RenderInboxViewTest(unittest.TestCase):
             '<p class="empty-fill">the daily triage proposes one from the new signals</p></div></section>'
             '<section class="block"><div class="block-head"><h2>New signals</h2></div>'
             '<div class="empty-state"><p class="empty-why">no new signal is in the inbox</p>'
-            '<p class="empty-fill">a review thread, a stall, a check run, a note or a scan records one</p></div>'
+            '<p class="empty-fill">a review thread, a stall, a check run, a note, a scan or a tool gone records one</p></div>'
             "</section>"
             '<section class="block"><div class="block-head"><h2>Study answers</h2></div>'
             '<div class="empty-state"><p class="empty-why">no study answer is to read</p>'
@@ -610,5 +630,37 @@ class RenderInboxViewAsTheMockupTest(unittest.TestCase):
         self.assertIn(
             '<thead><tr><th>Signal</th><th>What</th><th class="num">Seen</th><th class="num">First seen</th><th></th>'
             "</tr></thead>",
+            fragment,
+        )
+
+    def test_should_hold_in_the_signal_of_a_tool_gone_one_button_per_candidate_registering_it(self):
+        # Arrange
+        document = {**EMPTY_INBOX, "signals": [NODE_GONE]}
+
+        # Act
+        fragment = render_inbox_view(document, {})
+
+        # Assert
+        self.assertIn(
+            "<td>node is gone from /opt/v1/node: which one replaces it?"
+            '<div class="act"><button class="btn" type="button"'
+            ' data-post="/api/tools/add/node?path=%2Fopt%2Fv2%2Fnode">Register /opt/v2/node</button>'
+            '<button class="btn" type="button" data-post="/api/tools/add/node?path=%2Fopt%2Fv3+beta%2Fnode">'
+            "Register /opt/v3 beta/node</button></div></td>",
+            fragment,
+        )
+
+    def test_should_offer_no_button_for_a_tool_gone_without_a_candidate(self):
+        # Arrange
+        no_candidate = []
+        tool = {**NODE_GONE["registered_tool"], "candidates": no_candidate}
+        document = {**EMPTY_INBOX, "signals": [{**NODE_GONE, "registered_tool": tool}]}
+
+        # Act
+        fragment = render_inbox_view(document, {})
+
+        # Assert
+        self.assertIn(
+            "<td>node is gone from /opt/v1/node: register it again with brigade tool add node &lt;path&gt;</td>",
             fragment,
         )

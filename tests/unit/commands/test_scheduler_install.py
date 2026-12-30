@@ -25,6 +25,16 @@ class SchedulerDouble:
         }
 
 
+class SchedulerRecordingItsRequestDouble(SchedulerDouble):
+    def __init__(self, name: str):
+        super().__init__(name)
+        self.requests = []
+
+    def install(self, request: dict, runtime) -> dict:
+        self.requests.append(request)
+        return super().install(request, runtime)
+
+
 def _resolve_a_scheduler_double(kind: str, name: str, **places):
     return SchedulerDouble(name)
 
@@ -250,3 +260,20 @@ class SchedulerInstallWarningsTest(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(document["warnings"], expected_warnings)
+
+
+class SchedulerInstallEnvironmentTest(unittest.TestCase):
+    def test_should_install_the_path_of_the_machine_without_the_registered_tools(self):
+        # Arrange
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        paths = create_test_paths(root, executable_search_path=f"{root}/state/tools:/usr/local/bin:/usr/bin")
+        paths.config_root.mkdir()
+        paths.configuration_file.write_text('scheduler = "cron"\n', encoding="utf-8")
+        scheduler = SchedulerRecordingItsRequestDouble("cron")
+        runtime = create_test_runtime(paths, resolve_plugin=lambda kind, name, **places: scheduler)
+
+        # Act
+        COMMAND.run(Namespace(), runtime)
+
+        # Assert
+        self.assertEqual(scheduler.requests[0]["environment"]["PATH"], "/usr/local/bin:/usr/bin")

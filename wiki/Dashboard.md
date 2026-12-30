@@ -127,8 +127,10 @@ Its seven views:
   under its title with what ratifying it starts, how many of the signals it cites are still new, its ratify button
   before its dismiss button, a pattern becoming a constraint offering its kind as a selector before its one ratify
   button, and its repeats folded under it; then the new signals grouped by what recorded them,
-  each opening its evidence, a stall whose task merged since marked stale, and an action on hold said in words, with
-  its error, its failures in a row and its next retry, beside its button « Retry now »; then the study answers, each opening the
+  each opening its evidence, a stall whose task merged since marked stale, an action on hold said in words, with
+  its error, its failures in a row and its next retry, beside its button « Retry now », a registered tool gone holding
+  in its own row one button **Register <path>** per candidate, which registers the tool at that path as
+  `brigade tool add <name> <path>` does; then the study answers, each opening the
   answer rendered from its entity.
 - **awawa** — the corpus of a project at a ref, as the IntelliJ plugin awawa-ui shows it: a banner naming the
   project, the ref and the commit read, offering in a selector the local branches, the main one first, and
@@ -245,6 +247,7 @@ no project holds one, or no registry exists, it starts none. Stopping `brigade s
 | `/api/projects/<project>/pause`       | `brigade project pause <project>`  |
 | `/api/projects/<project>/resume`      | `brigade project resume <project>` |
 | `/api/scheduler/wake`                 | `brigade scheduler wake`           |
+| `/api/tools/add/<name>?path=<path>`   | `brigade tool add <name> <path>`   |
 | `/api/waves/<id>/resume`              | `brigade wave resume <id>`         |
 | `/api/waves/<id>/tasks/<task>/requeue` | `brigade wave requeue <id> <task>` |
 

@@ -40,9 +40,11 @@ Its id is the sha256 of its fingerprint: `inbox list` prints its first 7 charact
 | `stall` | the tick, for a task of an open wave that no run attends and no action touched for `stall_after` minutes of `config.toml`, 60 by default | `stall:<project>:<wave>:<task>` |
 | `order_parked` | an order parked at one of its steps, or by the tick on a recipe the lint refuses | `order_parked:<order>:<run>`, the instant of the parking in place of the run for a refused recipe |
 | `action_on_hold` | the tick, for an action that failed three times in a row with the same error, and again at each retry that fails the same way | `action_on_hold:<action>:<each thing it acts on, as name=value>:<instant of its first failure>`: a later hold of the action is another signal |
+| `tool_gone` | the tick, once per path gone, for a [registered tool](Install.md) whose path is not found and that it could not register again by itself | `tool_gone:<tool>:<instant it was first not found>` |
+| `tool_replaced` | the tick, for a registered tool whose path went and that it registered again at the only candidate it found | `tool_replaced:<tool>:<instant>` |
 | `undated_branch` | the tick, once, for a local branch heading no pull request that the main branch contains and no worktree holds, kept only because its reflog holds no entry: git no longer holds the date of its last move | `undated_branch:<project>:<branch>:<head>` |
 
-The tick closes two of these signals by itself:
+The tick closes the two signals of the check runs by itself:
 
 - `optional_check` says that a check the forge does not require fails, which holds nothing: no merge, no rebase, no
   verification. The tick dismisses it once the check concluded `success` again on a commit it reads.
@@ -51,6 +53,21 @@ The tick closes two of these signals by itself:
   that check.
 
 [The check runs that count](Projects.md#the-check-runs-that-count) says which checks are required.
+
+### A registered tool gone
+
+The signal `tool_gone` names the tool and the path gone. What it asks depends on what the tick found:
+
+- several candidates: which one replaces it, each with its command, `brigade tool add <name> <path>`. The view Inbox of
+  the [Dashboard](Dashboard.md) holds one button per candidate, which does what its command does;
+- no candidate: the command to run, `brigade tool add <name> <path>`, with the path of your choice.
+
+A candidate installed or removed since is brought up to date in the same signal. The tick dismisses the signal once the
+tool is registered elsewhere, removed, or found again at its path. Until then the `PATH` is used in place of the tool,
+and no red head launches a repair run.
+
+The signal `tool_replaced` asks nothing: it says which path went and which one the tick registered in its place.
+Dismiss it once read.
 
 > **Watch out:** a line the inbox cannot read stops every command, exit 1 naming its file and its number.
 
@@ -74,7 +91,8 @@ the fingerprint, the kind and the project.
   its `TARGET` and its `RECIPE`, null when it records none, and `repeats`, the name of the pattern its `REPEATS`
   names, null when it records none; each signal
   carries `stale`, true for a stall whose task the ledger last records merged, and `last_action`, the last action of
-  the task a stall names, null for a signal whose evidence records none.
+  the task a stall names, null for a signal whose evidence records none, and `registered_tool`, the tool of a signal
+  `tool_gone` or `tool_replaced` with its candidates, null for any other.
 - `inbox show` takes the id of a study answer as well, and prints the answer rendered from its entity; given the
   name of a proposed pattern, `inbox show <pattern>` prints its title, its action, its target and its evidence lines.
 - A triage proposing a pattern that repeats one the registry holds names it in `REPEATS`, where the installed

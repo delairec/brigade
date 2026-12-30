@@ -26,6 +26,9 @@ DISMISS_ADDRESS = "/api/inbox/dismiss/"
 DISMISS_ALL_ADDRESS = "/api/inbox/dismiss-all/"
 RETRY_ADDRESS = "/api/inbox/retry/"
 RETRY_COMES = "comes at the next tick, five minutes at the latest"
+ADD_TOOL_ADDRESS = "/api/tools/add/"
+PATH_PARAMETER = "path"
+NO_CANDIDATE = ""
 KIND_PARAMETER = "kind"
 KIND_PREFIX = "kind-"
 KIND_UNTIL_CHOSEN = CONSTRAINT_KINDS[0]
@@ -74,7 +77,7 @@ SIGNALS_HEADER = (
 )
 NO_PATTERN = render_empty_state("no pattern waits for a decision", "the daily triage proposes one from the new signals")
 NO_SIGNAL = render_empty_state(
-    "no new signal is in the inbox", "a review thread, a stall, a check run, a note or a scan records one"
+    "no new signal is in the inbox", "a review thread, a stall, a check run, a note, a scan or a tool gone records one"
 )
 NO_ANSWER = render_empty_state("no study answer is to read", "a study run writes one")
 
@@ -299,10 +302,26 @@ def _describe_subject(signal: dict) -> str:
     return f"{escape(origin.subject)} of {wave} · last action {format_clock(origin.last_action)}"
 
 
+def _render_registration(tool: dict, candidate: dict) -> str:
+    address = f"{ADD_TOOL_ADDRESS}{quote(tool['name'], safe='')}?{urlencode({PATH_PARAMETER: candidate['path']})}"
+    return _render_button(address, f"Register {candidate['path']}", "btn")
+
+
+def _render_candidates(signal: dict) -> str:
+    tool = signal.get("registered_tool")
+    if tool is None or not tool["candidates"]:
+        return NO_CANDIDATE
+    buttons = "".join(_render_registration(tool, candidate) for candidate in tool["candidates"])
+    return f'<div class="act">{buttons}</div>'
+
+
 def _render_what(signal: dict) -> str:
     if signal["kind"] == ACTION_ON_HOLD_KIND:
         return _render_hold(signal)
-    return f"<td>{_describe_subject(signal)}{STALE_MARK if signal['stale'] else NO_STALE_MARK}</td>"
+    return (
+        f"<td>{_describe_subject(signal)}{STALE_MARK if signal['stale'] else NO_STALE_MARK}"
+        f"{_render_candidates(signal)}</td>"
+    )
 
 
 def _render_buttons(signal: dict) -> str:
