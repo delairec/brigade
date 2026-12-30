@@ -6730,6 +6730,23 @@ PASSED_PREVIEW_OF_OAK = {
     "conclusion": "success",
     "completed_at": "2026-10-19T08:30:00Z",
 }
+FOLLOWING_OF_OAK_FAILED = {
+    "schema_version": 1,
+    "ts": "2026-10-19T08:50:00Z",
+    "event": "tick.action_failed",
+    "action": "FollowCheckRuns",
+    "project": "oak",
+    "wave": None,
+    "task": None,
+    "milestone": None,
+    "branch": None,
+    "order": None,
+    "study": None,
+    "worktree": None,
+    "run": None,
+    "segment": None,
+    "error": "gh: HTTP 502",
+}
 
 
 class TickFollowingTheCheckRunsOfAProjectTest(unittest.TestCase):
@@ -6740,7 +6757,7 @@ class TickFollowingTheCheckRunsOfAProjectTest(unittest.TestCase):
         write_ledger(self.root, no_ledger_lines)
         (self.root / "cache" / "refs" / "oak" / WAVE_HEAD).mkdir(parents=True)
 
-    def _tick(self, required: list[str], check_runs: list[dict], status: str = "active") -> str:
+    def _create_runtime(self, required: list[str], check_runs: list[dict], status: str = "active") -> Runtime:
         corpus = {
             "STUDY": PAUSED_BUILT_IN_STUDIES,
             "PROJECT": {"oak": (("PATH", "/srv/oak"), ("MAIN", "main"), ("FORGE", "github"), ("STATUS", status))},
@@ -6752,7 +6769,7 @@ class TickFollowingTheCheckRunsOfAProjectTest(unittest.TestCase):
             list_pull_requests={"schema_version": 1, "pull_requests": []},
         )
         paths = create_test_paths(self.root)
-        runtime = create_test_runtime(
+        return create_test_runtime(
             paths,
             run_process=create_machine_double(corpus, {**MACHINE_OUTPUTS, ("git", "ls-remote"): ""}),
             resolve_plugin=create_plugin_resolver(
@@ -6763,9 +6780,11 @@ class TickFollowingTheCheckRunsOfAProjectTest(unittest.TestCase):
                 }
             ),
         )
+
+    def _tick(self, required: list[str], check_runs: list[dict], status: str = "active") -> str:
         errors = io.StringIO()
         with contextlib.redirect_stderr(errors):
-            COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+            COMMAND.run(Namespace(log_file=None, mode="once"), self._create_runtime(required, check_runs, status))
         return errors.getvalue()
 
     def _read_statuses(self) -> dict[str, str]:
@@ -6818,6 +6837,39 @@ class TickFollowingTheCheckRunsOfAProjectTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(errors, "")
+
+    def test_should_neither_write_nor_signal_the_failure_of_an_optional_check_while_the_following_is_on_hold(self):
+        # Arrange
+        write_ledger(self.root, [FOLLOWING_OF_OAK_FAILED] * 3)
+
+        # Act
+        errors = self._tick(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Assert
+        self.assertEqual(errors, "")
+        self.assertEqual(self._read_statuses(), {})
+
+    def test_should_name_on_a_dry_run_the_following_of_the_check_runs_on_hold(self):
+        # Arrange
+        write_ledger(self.root, [FOLLOWING_OF_OAK_FAILED] * 3)
+        runtime = self._create_runtime(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), runtime)
+
+        # Assert
+        self.assertEqual(
+            document["actions_on_hold"],
+            [
+                {
+                    "acted": "follow check runs on project oak",
+                    "failures": 3,
+                    "error": "gh: HTTP 502",
+                    "next_retry": "2026-10-19T09:50:00Z",
+                    "retry_requested": False,
+                }
+            ],
+        )
 
 
 PR_THREADS = BuiltInCollector(
