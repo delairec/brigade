@@ -5,11 +5,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from brigade.commands.inbox_list import COMMAND, inbox_list
+from brigade.inbox.record_signal import NewSignal, record_signal
 from brigade.ledger.append_event import append_event
 from brigade.ledger.tick_action_retry_requested import TickActionRetryRequested
 from brigade.tick.record_action_failure import record_action_failure
 from brigade.tick.record_action_pass import record_action_pass
-from brigade.inbox.record_signal import NewSignal, record_signal
 from tests.unit.commands.command_runtime import create_corpus_double, write_ledger, write_operational_corpus
 from tests.unit.commands.create_plugin_resolver import create_plugin_resolver
 from tests.unit.commands.inbox_lines import NOTE_ON_OAK_RECORDED, THREAD_DISMISSED, THREAD_RECORDED
