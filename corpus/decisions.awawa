@@ -10790,3 +10790,18 @@ DECISION NoRedHeadIsRepairedWhileARegisteredToolIsNotFoundAndTheRebaseOfAMilesto
 		+ "head read red for want of a tool, which the user refused"
 	SOURCE "the build run of @TASK.B346 on 2026-12-30"
 		REF @TASK.B346
+
+DECISION TheYesOptionOfProjectAddSilencesEveryQuestionAsAMissingTerminalDoes
+	TITLE "brigade project add --yes asks none of its questions, those on the corpus included, and"
+		+ "does what it does with no terminal"
+	STATUS active
+	DESC "with --yes the settings are all kept, the corpus folder is the one proposed, and a"
+		+ "tracked corpus with no --corpus-mode exits 2 naming the option"
+	DESC "--yes is accepted without --force, where it silences the questions on the corpus alone"
+	REJECTED "--yes silencing the question on the settings alone: a command told to ask nothing"
+		+ "would still wait for an answer on a repository tracking a corpus"
+	REJECTED "--yes choosing a corpus mode: control writes in the corpus of the project and area"
+		+ "does not, and neither is a default"
+	SOURCE "the build run of @TASK.B349 on 2026-12-30, the reading of its SPEC « with stdin no"
+		+ "terminal, or with --yes, it keeps every setting and asks nothing »"
+		REF @TASK.B349

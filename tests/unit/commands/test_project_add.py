@@ -12,10 +12,13 @@ from brigade.registry.render_project_schema import render_area_schema
 from tests.unit.commands.command_runtime import ProcessAnswer, ScriptedProcessRunner
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
+from tests.unit.terminal_double import TerminalDouble
 
 NO_PROJECT = json.dumps({"entities": []})
 APP_PROJECT = json.dumps({"entities": [{"type": "PROJECT", "name": "app"}]})
-ELSEWHERE = json.dumps({"fields": [{"name": "PATH", "atoms": ['"/srv/elsewhere"']}]})
+ELSEWHERE = json.dumps(
+    {"fields": [{"name": "PATH", "atoms": ['"/srv/elsewhere"']}, {"name": "STATUS", "atoms": ["active"]}]}
+)
 LIB_AND_APP = (
     'PROJECT lib\n\tPATH "/srv/lib"\n\tSTATUS active\n\nPROJECT app\n\tPATH "/srv/elsewhere"\n\tSTATUS active\n'
 )
@@ -33,6 +36,7 @@ def _create_request(path: Path, **options) -> argparse.Namespace:
         init_corpus=options.get("init_corpus", False),
         corpus=options.get("corpus"),
         corpus_mode=options.get("corpus_mode"),
+        yes=options.get("yes", False),
     )
 
 
@@ -89,6 +93,7 @@ class ProjectAddTest(unittest.TestCase):
                         {"name": "STATUS", "value": "active"},
                     ],
                 },
+                "removed": [],
                 "installed_corpus": None,
             },
         )
@@ -229,7 +234,7 @@ class ProjectAddExitCodeTest(unittest.TestCase):
 
 
 class ProjectAddTextTest(unittest.TestCase):
-    def test_should_print_the_action_and_the_fields_of_the_project(self):
+    def test_should_print_the_action_the_fields_of_the_project_and_the_entries_removed(self):
         # Arrange
         document = {
             "action": "replaced",
@@ -237,6 +242,7 @@ class ProjectAddTextTest(unittest.TestCase):
                 "name": "app",
                 "fields": [{"name": "PATH", "value": "/srv/app"}, {"name": "MAIN", "value": "main"}],
             },
+            "removed": [{"name": "SLOTS", "value": "2"}, {"name": "PUBLIC", "value": "alice"}],
             "installed_corpus": None,
         }
 
@@ -244,7 +250,11 @@ class ProjectAddTextTest(unittest.TestCase):
         text = COMMAND.render_text(document)
 
         # Assert
-        self.assertEqual(text, "replaced @PROJECT.app\nPATH        /srv/app\nMAIN        main")
+        self.assertEqual(
+            text,
+            "replaced @PROJECT.app\nPATH        /srv/app\nMAIN        main\n"
+            "removed SLOTS       2\nremoved PUBLIC      alice",
+        )
 
 
 class ProjectAddInstalledCorpusTextTest(unittest.TestCase):
@@ -258,6 +268,7 @@ class ProjectAddInstalledCorpusTextTest(unittest.TestCase):
                 document = {
                     "action": "added",
                     "project": {"name": "app", "fields": []},
+                    "removed": [],
                     "installed_corpus": {"branch": "corpus", **delivery},
                 }
 
@@ -418,16 +429,6 @@ class ProjectAddInitCorpusTest(unittest.TestCase):
         self.assertEqual(str(refusal.exception), "--corpus names the folder of --init-corpus and needs it")
 
 
-class _TerminalDouble:
-    def __init__(self, *answers: str):
-        self.answers = list(answers)
-        self.questions = []
-
-    def ask(self, question: str) -> str:
-        self.questions.append(question)
-        return self.answers.pop(0)
-
-
 class ProjectAddOnATrackedCorpusTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -531,7 +532,7 @@ class ProjectAddOnATrackedCorpusTest(unittest.TestCase):
 
     def test_should_ask_the_mode_then_the_folder_on_a_terminal(self):
         # Arrange
-        terminal = _TerminalDouble("area", "atelier")
+        terminal = TerminalDouble("area", "atelier")
 
         # Act
         document = self.add(terminal)
@@ -542,7 +543,7 @@ class ProjectAddOnATrackedCorpusTest(unittest.TestCase):
 
     def test_should_keep_the_folder_proposed_when_the_terminal_answer_is_empty(self):
         # Arrange
-        terminal = _TerminalDouble("control", "")
+        terminal = TerminalDouble("control", "")
 
         # Act
         document = self.add(terminal)
@@ -553,7 +554,7 @@ class ProjectAddOnATrackedCorpusTest(unittest.TestCase):
 
     def test_should_not_ask_the_folder_the_corpus_option_names(self):
         # Arrange
-        terminal = _TerminalDouble("area")
+        terminal = TerminalDouble("area")
 
         # Act
         document = self.add(terminal, corpus="atelier")
@@ -564,7 +565,7 @@ class ProjectAddOnATrackedCorpusTest(unittest.TestCase):
 
     def test_should_refuse_a_mode_the_terminal_answers_outside_the_two_modes(self):
         # Arrange
-        terminal = _TerminalDouble("elsewhere")
+        terminal = TerminalDouble("elsewhere")
 
         # Act
         with self.assertRaises(UsageError) as refusal:
@@ -671,6 +672,141 @@ class ProjectAddWithoutATrackedCorpusTest(unittest.TestCase):
                 self.assertEqual(
                     str(refusal.exception), f"--corpus-mode reads a corpus {self.repository} does not track"
                 )
+
+
+class ProjectAddForcedOnARegisteredProjectTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name).resolve()
+        self.repository = root / "app"
+        self.repository.mkdir()
+        self.answers = {
+            ("git", "rev-parse", "--git-dir"): ProcessAnswer(stdout=".git\n"),
+            ("git", "symbolic-ref"): ProcessAnswer(stdout="origin/main\n"),
+            ("git", "remote", "get-url"): ProcessAnswer(stdout="git@github.com:acme/app.git\n"),
+            ("git", "ls-files"): ProcessAnswer(),
+            ("awawa", "status", "PROJECT"): ProcessAnswer(
+                stdout=json.dumps({"entities": [{"type": "PROJECT", "name": "old"}]})
+            ),
+            ("awawa", "show", "@PROJECT.old"): ProcessAnswer(
+                stdout=json.dumps(
+                    {
+                        "fields": [
+                            {"name": "PATH", "atoms": [json.dumps(str(self.repository))]},
+                            {"name": "MAIN", "atoms": ['"master"']},
+                            {"name": "FORGE", "atoms": ['"none"']},
+                            {"name": "SLOTS", "atoms": ["2"]},
+                            {"name": "MERGE", "atoms": ["squash"]},
+                            {"name": "STATUS", "atoms": ["paused"]},
+                        ]
+                    }
+                )
+            ),
+            ("awawa", "fmt"): ProcessAnswer(),
+            ("awawa", "lint"): ProcessAnswer(),
+            ("git", "add"): ProcessAnswer(),
+            ("git", "diff"): ProcessAnswer(exit_code=1),
+            ("git", "commit"): ProcessAnswer(),
+        }
+        self.paths = create_test_paths(root)
+        self.paths.config_root.mkdir(parents=True)
+        self.paths.schema_file.write_text("SCHEMA PROJECT\n")
+        self.paths.configuration_file.write_text("")
+        self.registry = self.paths.config_root / "projects.awawa"
+        self.registry.write_text(
+            f'PROJECT old\n\tPATH "{self.repository}"\n\tMAIN "master"\n\tFORGE "none"\n'
+            "\tSLOTS 2\n\tMERGE squash\n\tSTATUS paused\n"
+        )
+
+    def add(self, terminal: TerminalDouble, **options) -> dict:
+        runtime = create_test_runtime(
+            self.paths, run_process=ScriptedProcessRunner(self.answers).run, ask_on_terminal=terminal.ask
+        )
+        return project_add(_create_request(self.repository, force=True, **options), runtime)
+
+    def test_should_keep_the_settings_and_the_status_under_the_name_given_when_no_terminal_answers(self):
+        # Arrange
+        no_terminal = TerminalDouble(None)
+
+        # Act
+        self.add(no_terminal, name="tidepool")
+
+        # Assert
+        self.assertEqual(
+            self.registry.read_text(),
+            f'PROJECT tidepool\n\tPATH "{self.repository}"\n\tREMOTE "acme/app"\n\tMAIN "main"\n\tFORGE "github"\n'
+            "\tSLOTS 2\n\tMERGE squash\n\tSTATUS paused\n",
+        )
+
+    def test_should_ask_nothing_and_keep_every_setting_when_the_yes_option_answers(self):
+        # Arrange
+        terminal = TerminalDouble()
+
+        # Act
+        document = self.add(terminal, yes=True)
+
+        # Assert
+        self.assertEqual(terminal.questions, [])
+        self.assertEqual(document["removed"], [])
+
+    def test_should_name_every_field_as_written_and_each_entry_removed(self):
+        # Arrange
+        terminal = TerminalDouble("select", "2")
+
+        # Act
+        document = self.add(terminal, name="app")
+
+        # Assert
+        self.assertEqual(
+            document,
+            {
+                "schema_version": 1,
+                "action": "replaced",
+                "project": {
+                    "name": "app",
+                    "fields": [
+                        {"name": "PATH", "value": str(self.repository)},
+                        {"name": "REMOTE", "value": "acme/app"},
+                        {"name": "MAIN", "value": "main"},
+                        {"name": "FORGE", "value": "github"},
+                        {"name": "MERGE", "value": "squash"},
+                        {"name": "STATUS", "value": "paused"},
+                    ],
+                },
+                "removed": [{"name": "SLOTS", "value": "2"}],
+                "installed_corpus": None,
+            },
+        )
+
+    def test_should_ask_before_installing_a_corpus_and_leave_the_registry_untouched_on_an_answer_refused(self):
+        # Arrange
+        terminal = TerminalDouble("elsewhere")
+        registry_before = self.registry.read_text()
+
+        # Act
+        with self.assertRaises(UsageError) as refusal:
+            self.add(terminal, init_corpus=True)
+
+        # Assert
+        self.assertEqual(str(refusal.exception), "'elsewhere' is not an answer: keep all, select or discard all")
+        self.assertEqual(self.registry.read_text(), registry_before)
+
+
+class ProjectAddWithYesOnATrackedCorpusTest(unittest.TestCase):
+    def setUp(self):
+        ProjectAddOnATrackedCorpusTest.setUp(self)
+
+    def test_should_take_the_folder_proposed_without_asking(self):
+        # Arrange
+        terminal = TerminalDouble()
+
+        # Act
+        document = ProjectAddOnATrackedCorpusTest.add(self, terminal, corpus_mode="control", yes=True)
+
+        # Assert
+        self.assertEqual(terminal.questions, [])
+        self.assertIn({"name": "CORPUS", "value": "specs"}, document["project"]["fields"])
 
 
 class ProjectAddBeforeInitTest(unittest.TestCase):

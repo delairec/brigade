@@ -77,6 +77,48 @@ class BrigadeProjectAddOnAGitHubRepositoryTest(ProjectTestCase):
         )
 
 
+class BrigadeProjectAddForcedOnAPausedProjectTest(ProjectTestCase):
+    def setUp(self):
+        super().setUp()
+        self.project = self.create_project("app")
+        self.run_project("add", str(self.project.path), "--name", "shop")
+        self.registry.write_text(
+            f'PROJECT shop\n\tPATH "{self.project.path}"\n\tMAIN "master"\n\tFORGE "none"\n\tMERGE squash\n\tSLOTS 2\n'
+            '\tPRIVATE "stn_[0-9a-f]{12}"\n\tPUBLIC "alice@example\\\\.org"\n\tSTATUS paused\n'
+        )
+
+    def test_should_keep_the_settings_as_written_and_the_project_paused_with_no_terminal(self):
+        # Act
+        completed = self.run_project("add", str(self.project.path), "--name", "shop", "--force")
+
+        # Assert
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(completed.stderr, "")
+        self.assertEqual(
+            completed.stdout.splitlines(),
+            [
+                "replaced @PROJECT.shop",
+                f"PATH        {self.project.path}",
+                "MAIN        main",
+                "FORGE       none",
+                "MERGE       squash",
+                "SLOTS       2",
+                "PRIVATE     stn_[0-9a-f]{12}",
+                "PUBLIC      alice@example\\.org",
+                "STATUS      paused",
+            ],
+        )
+        self.assertEqual(
+            self.registry.read_text(),
+            f'PROJECT shop\n\tPATH "{self.project.path}"\n\tMAIN "main"\n\tFORGE "none"\n\tMERGE squash\n\tSLOTS 2\n'
+            '\tPRIVATE "stn_[0-9a-f]{12}"\n\tPUBLIC "alice@example\\\\.org"\n\tSTATUS paused\n',
+        )
+        self.assertEqual(
+            self.machine.read_git("log", "-2", "--format=%s"),
+            "brigade project add: shop\nbrigade project add: shop\n",
+        )
+
+
 class BrigadeProjectListTest(ProjectTestCase):
     def setUp(self):
         super().setUp()
