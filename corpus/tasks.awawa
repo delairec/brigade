@@ -25906,15 +25906,15 @@ TASK B347
 	TITLE "Only the check runs the forge requires on a branch count for a green head, a merge, a"
 		+ "rebase and a verification; an optional one that fails is told in the log and once in the"
 		+ "Inbox"
-	STATUS draft
+	STATUS todo
 	TYPE feat
 	COMPONENT "tick"
 	ROLE ada
 	DESC "delivers"
 		+ "@DECISION.OnlyTheCheckRunsTheForgeRequiresOnABranchCountAndAnOptionalOneThatFailsIsToldInTheLogAndOnceInTheInbox,"
-		+ "whose DESC 1 to 7 alone are the user's rulings: every SPEC that goes beyond them is the"
-		+ "reading of the sessions of 2026-12-29 and 2026-12-30, the user's to rule at the"
-		+ "refinement"
+		+ "whose DESC 1 to 7 are the user's rulings; every SPEC that goes beyond them is the"
+		+ "reading of the sessions of 2026-12-29 and 2026-12-30, ratified with this task by the"
+		+ "user on 2026-12-30"
 		REF @DECISION.OnlyTheCheckRunsTheForgeRequiresOnABranchCountAndAnOptionalOneThatFailsIsToldInTheLogAndOnceInTheInbox
 	DESC "names no milestone and no place in the order of"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19,"
@@ -25925,9 +25925,6 @@ TASK B347
 	DESC "delivered after the CI of brigade starts its required checks on every pull request: until"
 		+ "then a pull request of brigade changing corpus/ alone, which starts none of them, would"
 		+ "stay blocked"
-	DESC "left to the refinement: an optional check run that fails on a head the connector"
-		+ "check-runs does not read, the head of a milestone branch with no pull request among"
-		+ "them: it lists the open pull requests and the head of PROJECT.MAIN"
 	SPEC "the forge adapter answers the checks the forge requires on a branch;"
 		+ "brigade/adapters/forges/github.py reads them, as the machine account, from the rules of"
 		+ "the branch and from its older branch protection, and answers the two lists added"
@@ -25980,7 +25977,8 @@ TASK B347
 		+ "is read as before this task"
 	SPEC "an optional check run that concluded failure, timed_out or startup_failure writes one"
 		+ "line in the log of the tick, naming the project, the check and the pull request or the"
-		+ "branch"
+		+ "branch, on every head whose check runs the tick reads, the head of a milestone branch"
+		+ "with no pull request among them; no check run is read for this line alone"
 	SPEC "the first failure of an optional check records one signal in the Inbox, whose fingerprint"
 		+ "names the project and the check alone: a later failure of that check, on another commit"
 		+ "or another pull request, records no other"
@@ -25998,7 +25996,8 @@ TASK B347
 		+ "checks come from its rules, from its older protection and from both"
 	SPEC "tests/unit proves the line of the log and the signal at the first failure of an optional"
 		+ "check, no other at its failure on another commit, none from the connector check-runs,"
-		+ "and the signal dismissed once the check succeeds"
+		+ "the same line and signal on a milestone branch with no pull request, and the signal"
+		+ "dismissed once the check succeeds"
 	SPEC "tests/unit proves, on a project whose main branch requires no check: with the boolean"
 		+ "absent, a head red on one failed check run, green on success with neutral and skipped"
 		+ "ones, and unproven on neutral ones alone; with it false, a failed check run that leaves"
@@ -26032,7 +26031,8 @@ TASK B347
 		+ "@DECISION.OnlyTheCheckRunsTheForgeRequiresOnABranchCountAndAnOptionalOneThatFailsIsToldInTheLogAndOnceInTheInbox"
 		REF @DECISION.OnlyTheCheckRunsTheForgeRequiresOnABranchCountAndAnOptionalOneThatFailsIsToldInTheLogAndOnceInTheInbox
 	SOURCE "the reading of those answers by the sessions of 2026-12-29 and 2026-12-30, put to the"
-		+ "user with the pull request that carries it"
+		+ "user with the pull request that carries it and ratified by them on 2026-12-30: « pour"
+		+ "b347 ok pour A, et si plus de questions en suspend, on peut la passer à todo »"
 
 TASK B348
 	TITLE "brigade project get, set and unset read and change one field of a registered project in"
