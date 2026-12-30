@@ -24,6 +24,7 @@ from brigade.ledger.repair_pr_opened import RepairPrOpened
 from brigade.ledger.run_client_switched import RunClientSwitched
 from brigade.ledger.run_finished import RunFinished
 from brigade.ledger.run_noted import RunNoted
+from brigade.ledger.run_profiled import RunProfiled
 from brigade.ledger.signal_recorded import SignalRecorded
 from brigade.ledger.step_done import StepDone
 from brigade.ledger.step_failed import StepFailed
@@ -116,6 +117,7 @@ DECLARED_EVENTS = {
         BranchBaseGone,
         TaskBranchCut,
         RunNoted,
+        RunProfiled,
     )
 }
 LedgerEvent = (
@@ -169,5 +171,6 @@ LedgerEvent = (
     | BranchBaseGone
     | TaskBranchCut
     | RunNoted
+    | RunProfiled
     | UndeclaredEvent
 )

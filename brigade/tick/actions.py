@@ -304,3 +304,9 @@ class RemoveLeftover:
     project: str
     branch: str | None
     worktree: str | None
+
+
+@dataclass(frozen=True)
+class ProfileKeptSegment:
+    run: str
+    segment: int

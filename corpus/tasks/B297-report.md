@@ -1,0 +1,39 @@
+# REPORT brigade_B297
+
+- TASK: B297
+- PROJECT: brigade
+- TASK_ROW: B297 pr_open #505
+- TASK_ROW: B343 verified #504
+- STATISTIC: tasks 2
+- STATISTIC: merged 0
+- STATISTIC: parked 0
+- STATISTIC: runs 5
+- STATISTIC: files 84
+- STATISTIC: insertions 4683
+- STATISTIC: deletions 78
+- STATISTIC: rounds to pass B343 1
+- STATISTIC: escapes 0 of 1
+- INSTRUCTIONS_CHANGE: corpus/decisions.awawa +70 -0
+- INSTRUCTIONS_CHANGE: corpus/tasks.awawa +70 -3
+- NARRATIVE: B297 is not merged: its pull request #505 is open and the task is parked since 2026-12-28 17:22:51Z, past 2 repair rounds, on one failing check, Tests and zipapp on Python 3.11.
+- NARRATIVE: The ledger of brigade_w66 records the park; the TASK_ROW pr_open and the statistic parked 0 above do not show it.
+- NARRATIVE: At head 088e1a8f, 11 of the 12 checks of #505 pass, Tests and zipapp on Python 3.x among them (pull request list collected 2026-12-28 17:29:39Z).
+- NARRATIVE: The build took 2 segments of run 20261228T145520Z-d5741a: the first stopped on its soft limit at 75 turns for a budget of 75, 45.5 minutes and 10.11 USD; the second ended done in 46 turns, 26.8 minutes and 2.43 USD.
+- NARRATIVE: The first preflight, at head 240d5a02, failed on ancestry alone, main having moved to 7c72dc85; the rebase run 20261228T160501Z-5b99e0 took 9 turns, 11.4 minutes and 0.21 USD.
+- NARRATIVE: The second preflight, at 16:35:46Z on head 2bdeebf5, failed on Dead code by vulture; that check passes at head 088e1a8f.
+- NARRATIVE: The third preflight, at 17:22:51Z on head 088e1a8f, failed on Tests and zipapp on Python 3.11, and the task was parked at the same instant.
+- NARRATIVE: The runs the ledger records for B297 cost 12.76 USD over 130 turns and 83.7 minutes, 3 segments in 2 runs; no run.finished covers the repair that moved the head from 2bdeebf5 to 088e1a8f, so its cost is missing from that total.
+- NARRATIVE: No review ran on B297: the ledger holds no task.verdict for it, so no run other than its build has judged its 23 SPEC lines.
+- NARRATIVE: The corpus on the branch already reads STATUS implemented and DELIVERED_BY 505 for B297; this holds on main only once #505 is merged.
+- NARRATIVE: The 84 files, 4683 insertions and 78 deletions are those of the B297 branch alone: 43 files in brigade/, 35 in tests/, 4 in wiki/, 2 in corpus/.
+- NARRATIVE: B343, the other task of the wave, is outside this report: its review passed at head 83f47f02, while #504 now stands at head 29badf28, for which the ledger collected holds no verdict.
+- NARRATIVE: No manual test is listed, neither task of the wave being merged: there is no tester step to write.
+- NARRATIVE: To resume: read the log of the failing Python 3.11 job of #505, correct it on the branch, then run brigade wave requeue brigade_w66 B297; the review is still to come after that.
+- REASON: B297 was parked by the limit of 2 repair rounds, not by a question to the user: its task.parked event lists no blocker.
+- REASON: The check still red is Tests and zipapp on Python 3.11, while the same job on Python 3.x passes: the failure shows on the 3.11 job alone.
+- REASON: Which test or build step fails on 3.11, and whether it fails again on a second run, is a gap: no collector gathered the log of the job.
+- SAMPLING: brigade/profiles/read_checks.py, 129 lines: a red check read as passed would falsify the trend, and the study of 2026-12-26 saw 3 red gates read as passed; compare _read_verdict with tests/unit/profiles/test_read_checks.py.
+- SAMPLING: brigade/profiles/spread_cost.py, 84 lines: the SPEC that the costs of the families and of the first context sum to the cost of the segment is anchored to one test, that of a segment without an act; look for a test of the sum on a segment with acts.
+- SAMPLING: brigade/profiles/shell_families.py, 142 lines, and brigade/profiles/split_shell_call.py, 141 lines: the table and the cutting decide the family of every shell command; draw a few commands of a real run and check their family.
+- SAMPLING: brigade/tick/plan_kept_profiles.py and brigade/tick/profile_kept_segment.py, 67 lines: they append to the ledger for the runs already kept, once per segment; read what happens when the tick stops midway.
+- SAMPLING: brigade/adapters/clients/read_vibe_acts.py, 147 lines: vibe reports no cost, so check that a missing measure stays absent and never becomes zero.

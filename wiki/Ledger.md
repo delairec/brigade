@@ -90,6 +90,34 @@ line on stderr and in the document, and the command still exits 0. Lines are app
 
 </details>
 
+<details><summary>The profile of a segment, <code>run.profiled</code></summary>
+
+When a segment ends, brigade reads what its client recorded of it, through the
+[`recorded-acts`](Client-adapters.md) operation of its adapter and with no model, and appends one `run.profiled`:
+
+| Field | What it holds |
+|---|---|
+| `finished_at` | the instant of the `run.finished` of the segment, absent when its kept `result.json` or `run.json` cannot be read |
+| `reading` | `whole`; `cut`, the record stops before the end of the session; or `nothing`, and the event then holds no time and no act |
+| `model_ms`, `tool_ms`, `idle_ms` | the gaps ending on a message of the model, on the result of a tool, and those after a finished turn |
+| `families` | for each family the segment holds an act of: `acts`, `result_size` in characters, `tool_ms` and `cost_usd` |
+| `first_context` | the tokens created at the first message, and their cost |
+| `checks` | each check launched: its `kind`, `test`, `lint` or `gate`, its `outcome`, and when known its `commit`, its `duration_ms` and its `failed_command` |
+
+- An act is one tool call, or one message of text alone. A shell call is cut into its simple commands, the first of
+  each pipeline, and each of its k commands counts 1/k in its family.
+- The cost of a segment is spread over its turns by their tokens, then over the acts of each turn: a computed share,
+  right to about five points. The costs of the families and of the first context sum to the cost of the segment.
+- The outcome of a check is `pass`, `red`, or `not_readable` when the call was killed, never read back, or shown
+  through its head or its tail: `python3 -m unittest | tail -3` is not readable, nor is either check of
+  `(a; b) | tail -3`. A check that a red one before it kept from running, as `b` in `a && b`, was not launched
+  and is not named.
+- A measure the client did not record is absent, never zero: a segment of `vibe` holds no cost.
+- The tick appends the profile of each finished segment whose directory is still kept and that has none, once. A view
+  dates a profile by its `finished_at`, never by the instant its line was appended.
+
+</details>
+
 <details><summary><code>compare</code> with an empty range</summary>
 
 `compare` exits 1 when one of its ranges holds no finished run, and 2 unless it is given two `--range`, or one

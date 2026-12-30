@@ -61,6 +61,7 @@ class AdapterMatrixOfAnAdapterAnsweringOnlyTheProbeTest(unittest.TestCase):
                     "resume": "fallback",
                     "transcripts": "fallback",
                     "actions": "fallback",
+                    "recorded-acts": "fallback",
                     "turn_count": "fallback",
                     "tool_grants": "fallback",
                     "reset_hour": "fallback",
@@ -192,6 +193,7 @@ class AdapterMatrixOfAnAdapterWithSettingsInTheConfigurationTest(unittest.TestCa
                     "resume": "fallback",
                     "transcripts": "fallback",
                     "actions": "fallback",
+                    "recorded-acts": "fallback",
                     "turn_count": "full",
                     "tool_grants": "fallback",
                     "reset_hour": "fallback",
@@ -214,6 +216,7 @@ MATRIX = {
                 "resume": "full",
                 "transcripts": "full",
                 "actions": "full",
+                "recorded-acts": "full",
                 "turn_count": "full",
                 "tool_grants": "full",
                 "reset_hour": "full",
@@ -238,10 +241,10 @@ class AdapterMatrixTextTest(unittest.TestCase):
         # Assert
         self.assertEqual(
             text,
-            "adapter      audience          launch  result  resume  transcripts  actions  turn count  tool grants"
-            "  reset hour  graceful stop\n"
-            "claude-code  supported client  full    full    full    full         full     full        full       "
-            "  full        fallback\n"
+            "adapter      audience          launch  result  resume  transcripts  actions  recorded-acts  turn count"
+            "  tool grants  reset hour  graceful stop\n"
+            "claude-code  supported client  full    full    full    full         full     full           full      "
+            "  full         full        fallback\n"
             "broken       test suite        error: no JSON | answer\n"
             "\n"
             "fallbacks\n"
@@ -258,15 +261,15 @@ class AdapterMatrixMarkdownTest(unittest.TestCase):
         # Assert
         self.assertEqual(
             markdown,
-            "| Supported client | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants"
-            " | Reset hour | Graceful stop |\n"
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
-            "| claude-code | full | full | full | full | full | full | full | full | fallback |\n"
+            "| Supported client | Launch | Result | Resume | Transcripts | Actions | Recorded-acts | Turn count"
+            " | Tool grants | Reset hour | Graceful stop |\n"
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            "| claude-code | full | full | full | full | full | full | full | full | full | fallback |\n"
             "\n"
-            "| Test-suite adapter | Launch | Result | Resume | Transcripts | Actions | Turn count | Tool grants"
-            " | Reset hour | Graceful stop |\n"
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
-            "| broken | error: no JSON \\| answer |  |  |  |  |  |  |  |  |\n"
+            "| Test-suite adapter | Launch | Result | Resume | Transcripts | Actions | Recorded-acts | Turn count"
+            " | Tool grants | Reset hour | Graceful stop |\n"
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+            "| broken | error: no JSON \\| answer |  |  |  |  |  |  |  |  |  |\n"
             "\n"
             "Fallbacks:\n"
             "\n"

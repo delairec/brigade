@@ -96,6 +96,17 @@ class BrigadeWaveRequeueOfAParkedTaskTest(LaunchingTickTestCase):
                     "state": "running",
                 },
                 {
+                    "schema_version": 1,
+                    "ts": ANY,
+                    "event": "run.profiled",
+                    "run": PatternMatcher(RUN_ID_PATTERN),
+                    "segment": 1,
+                    "finished_at": ANY,
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
+                },
+                {
                     "schema_version": 3,
                     "ts": ANY,
                     "event": "run.finished",
@@ -514,7 +525,7 @@ class BrigadeWaveRequeueOfATaskWhoseRunHandedOverTest(LaunchingTickTestCase):
 
         # Assert
         self.assertEqual(
-            self.read_events()[-2:],
+            self.read_events()[-3:],
             [
                 {
                     "schema_version": 1,
@@ -524,6 +535,17 @@ class BrigadeWaveRequeueOfATaskWhoseRunHandedOverTest(LaunchingTickTestCase):
                     "task": "S3",
                     "state": "running",
                     "reason": "resumed after its handovers",
+                },
+                {
+                    "schema_version": 1,
+                    "ts": ANY,
+                    "event": "run.profiled",
+                    "run": run,
+                    "segment": 2,
+                    "finished_at": ANY,
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
                 },
                 {
                     "schema_version": 3,

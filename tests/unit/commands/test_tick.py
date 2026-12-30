@@ -42,7 +42,14 @@ from tests.unit.commands.command_runtime import (
     write_operational_corpus,
 )
 from tests.unit.commands.create_plugin_resolver import create_plugin_resolver
-from tests.unit.commands.run_directories import FIRST_RUN, SECOND_RUN, create_run_record, create_run_result, write_run
+from tests.unit.commands.run_directories import (
+    FIRST_RUN,
+    SECOND_RUN,
+    create_run_record,
+    create_run_result,
+    create_unread_profile,
+    write_run,
+)
 from tests.unit.commands.run_doubles import (
     CLIENT_AND_DOCUMENT_CONFIGURATION,
     TURN_COUNTING_PROBE,
@@ -285,6 +292,42 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
                 "halted_waves": [],
                 "waves_not_started": [],
             },
+        )
+
+    def test_should_append_the_profile_of_a_kept_segment_once_over_two_ticks(self):
+        # Arrange
+        write_run(
+            self.root / "state",
+            create_run_record(FIRST_RUN, None, None),
+            create_run_result(FIRST_RUN, "done", "2026-10-06T10:00:00Z"),
+        )
+        request = Namespace(log_file=None, mode="once")
+        COMMAND.run(request, _create_quiet_runtime(self.root))
+
+        # Act
+        COMMAND.run(request, _create_quiet_runtime(self.root))
+
+        # Assert
+        [ledger_file] = (self.root / "state" / "ledger").glob("*.jsonl")
+        self.assertEqual(
+            list(map(json.loads, ledger_file.read_text(encoding="utf-8").splitlines())),
+            [create_unread_profile(FIRST_RUN, "2026-10-07T09:00:00Z", finished_at="2026-10-06T10:00:00Z")],
+        )
+
+    def test_should_name_the_kept_segment_to_profile_on_a_dry_run(self):
+        # Arrange
+        write_run(
+            self.root / "state",
+            create_run_record(FIRST_RUN, None, None),
+            create_run_result(FIRST_RUN, "done", "2026-10-06T10:00:00Z"),
+        )
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), _create_quiet_runtime(self.root))
+
+        # Assert
+        self.assertEqual(
+            document["decisions"], [{"action": "ProfileKeptSegment", "run": "20261007T090000Z-b70a01", "segment": 1}]
         )
 
     def test_should_write_no_tick_trail_on_a_dry_run(self):
@@ -2605,6 +2648,7 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
             [
                 WAVE_STARTED,
                 _record_task_state("running"),
+                create_unread_profile(FIRST_RUN, "2026-10-18T10:00:00Z", finished_at="2026-10-18T10:00:00Z"),
                 finished,
                 PAUSED_ON_THE_QUOTA_UNTIL_08,
                 _record_task_state("blocked:quota"),
@@ -2635,6 +2679,17 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
                     "wave": "tidepool_w16",
                     "task": "T7",
                     "state": "running",
+                },
+                {
+                    "schema_version": 1,
+                    "ts": "2026-10-18T10:00:00Z",
+                    "event": "run.profiled",
+                    "run": ANY,
+                    "segment": 1,
+                    "finished_at": "2026-10-18T10:00:00Z",
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
                 },
                 {
                     "schema_version": 3,
@@ -4604,7 +4659,8 @@ class TickLaunchingATaskWhoseChecksPassedAndWhoseBranchConflictsWithTheWaveBranc
         self.worktree = self.repository / ".brigade" / "worktrees" / "T7"
         self.worktree.mkdir(parents=True)
         self.spawn = SpawnRecorderDouble()
-        write_ledger(self.root, [CUT_OF_M4_ON_THE_WAVE_BRANCH, WAVE_STARTED, T7_RUNNING, REBASE_OF_T7_DONE])
+        profiled = create_unread_profile(REBASE_RUN_OF_T7, "2026-10-18T10:30:00Z", finished_at="2026-10-18T10:30:00Z")
+        write_ledger(self.root, [CUT_OF_M4_ON_THE_WAVE_BRANCH, WAVE_STARTED, T7_RUNNING, profiled, REBASE_OF_T7_DONE])
         write_run(
             self.root / "state",
             {
@@ -8179,7 +8235,8 @@ class TickPreflightingATaskDeliveredWithoutAForgeTest(unittest.TestCase):
         write_run(self.root / "state", delivered_run, create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"))
         delivered = {**create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"), "wave": WAVE, "task": "T7"}
         self.delivered = delivered
-        write_ledger(self.root, [WAVE_STARTED, _record_task_state("running"), delivered])
+        profiled = create_unread_profile(FIRST_RUN, "2026-10-18T10:30:00Z", finished_at="2026-10-18T10:30:00Z")
+        write_ledger(self.root, [WAVE_STARTED, _record_task_state("running"), profiled, delivered])
         self.worktree = self.repository / ".brigade" / "worktrees" / "T7"
         self.spawn = SpawnRecorderDouble()
 
@@ -8205,7 +8262,7 @@ class TickPreflightingATaskDeliveredWithoutAForgeTest(unittest.TestCase):
 
     def _read_events_of_the_tick(self) -> list[dict]:
         events = (self.root / "state" / "ledger" / "2026-10.jsonl").read_text(encoding="utf-8").splitlines()
-        return list(map(json.loads, events[3:]))
+        return list(map(json.loads, events[4:]))
 
     def test_should_hold_for_verification_the_head_its_build_run_delivered_once_its_acceptance_passes(self):
         # Arrange
@@ -8357,9 +8414,11 @@ class TickEndingATaskOfAProjectWithoutAForgeTest(unittest.TestCase):
             create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"),
         )
         self.delivered = {**create_run_result(FIRST_RUN, "done", "2026-10-18T10:30:00Z"), "wave": WAVE, "task": "T7"}
+        self.profiled = create_unread_profile(FIRST_RUN, "2026-10-18T10:30:00Z", finished_at="2026-10-18T10:30:00Z")
         self.verified_events = [
             WAVE_STARTED,
             _record_task_state("running"),
+            self.profiled,
             self.delivered,
             {**TASK_PREFLIGHTED_AT_THE_HEAD, "pr": None},
             _record_task_state("verifying"),
@@ -8575,7 +8634,7 @@ class TickEndingATaskOfAProjectWithoutAForgeTest(unittest.TestCase):
 
     def test_should_name_the_command_merging_a_reported_milestone_into_main(self):
         # Arrange
-        self._write_events([CUT_OF_M4, MILESTONE_REPORTED_ON_M4, REPORT_ORDER_DONE])
+        self._write_events([CUT_OF_M4, self.profiled, MILESTONE_REPORTED_ON_M4, REPORT_ORDER_DONE])
         runtime = self._create_runtime(TASK_DELIVERED, TO_MAIN_NOT_MERGED)
 
         # Act
@@ -8586,7 +8645,7 @@ class TickEndingATaskOfAProjectWithoutAForgeTest(unittest.TestCase):
 
     def test_should_close_the_milestone_with_no_pull_request_once_its_branch_is_in_main(self):
         # Arrange
-        written = self._write_events([CUT_OF_M4, MILESTONE_REPORTED_ON_M4, REPORT_ORDER_DONE])
+        written = self._write_events([CUT_OF_M4, self.profiled, MILESTONE_REPORTED_ON_M4, REPORT_ORDER_DONE])
         branch_in_main = {("git", "merge-base", "--is-ancestor"): ProcessAnswer()}
 
         # Act

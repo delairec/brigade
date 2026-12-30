@@ -6,12 +6,13 @@ from brigade.system.parse_configuration import Configuration
 from brigade.system.parse_result_answer import ParseResultAnswer
 from brigade.system.probe_answer import ProbeAnswer
 from brigade.system.read_client_answer import read_client_answer
+from brigade.system.recorded_acts_answer import RecordedActsAnswer
 from brigade.system.transcripts_answer import TranscriptsAnswer
 
 
 def ask_named_client(
     client: object, question: ClientQuestion, configuration: Configuration, runtime: Runtime
-) -> ProbeAnswer | ClientCommand | ParseResultAnswer | TranscriptsAnswer | ActionsAnswer:
+) -> ProbeAnswer | ClientCommand | ParseResultAnswer | TranscriptsAnswer | ActionsAnswer | RecordedActsAnswer:
     request = {
         **question.request.to_document(),
         "reasoning_table": {

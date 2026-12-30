@@ -201,7 +201,7 @@ class BrigadeStudyRunTest(StudyRunTestCase):
         # Assert
         document = json.loads(completed.stdout)
         events = self.read_events()
-        [_, _, judging, _, _] = events
+        [_, _, _, judging, _, _] = events
         study_run = document["run"]
         reason = f"the judging run {judging['run']} gave no answer"
         self.assertEqual(
@@ -234,6 +234,17 @@ class BrigadeStudyRunTest(StudyRunTestCase):
                     "kind": "study",
                     "run": study_run,
                     "step": "1-collect",
+                },
+                {
+                    "schema_version": 1,
+                    "ts": ANY,
+                    "event": "run.profiled",
+                    "run": judging["run"],
+                    "segment": 1,
+                    "finished_at": ANY,
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
                 },
                 {
                     "schema_version": 3,

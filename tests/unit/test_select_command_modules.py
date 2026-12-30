@@ -74,6 +74,7 @@ class SelectCommandModulesOfThePackageTest(unittest.TestCase):
             (["adapter", "matrix"], ["adapter_matrix"]),
             (["adapter", "parse-result"], ["adapter_parse_result"]),
             (["adapter", "probe"], ["adapter_probe"]),
+            (["adapter", "recorded-acts"], ["adapter_recorded_acts"]),
             (["adapter", "resume-argv"], ["adapter_resume_argv"]),
             (["adapter", "transcripts"], ["adapter_transcripts"]),
             (["collector", "run"], ["collector_run"]),

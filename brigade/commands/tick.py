@@ -117,6 +117,7 @@ from brigade.tick.actions import (
     ParkOrder,
     ParkTask,
     PauseWave,
+    ProfileKeptSegment,
     RebaseMilestone,
     RebaseTask,
     RebuildTask,
@@ -149,8 +150,10 @@ from brigade.tick.list_held_tasks import list_held_tasks
 from brigade.tick.open_full_tick import open_full_tick
 from brigade.tick.pause_wave import pause_wave
 from brigade.tick.plan_connectors import plan_connectors
+from brigade.tick.plan_kept_profiles import plan_kept_profiles
 from brigade.tick.plan_launches import HeldTask
 from brigade.tick.prepare_task_worktree import prepare_task_worktree
+from brigade.tick.profile_kept_segment import BoundClients, profile_kept_segment
 from brigade.tick.read_ruled_task import read_ruled_task
 from brigade.tick.read_sleep_record import read_sleep_record
 from brigade.tick.rebase_task import rebase_task
@@ -886,12 +889,25 @@ def _list_cleanup_executors(runtime: Runtime) -> dict:
     }
 
 
+def _profile_kept_segment(runtime: Runtime, configuration: Configuration, action: ProfileKeptSegment) -> None:
+    clients = BoundClients(configuration, resolve_client=lambda name: runtime.resolve_plugin(CLIENT_KIND, name))
+    profile_kept_segment(runtime, clients, action)
+
+
 def _list_recipe_executors(runtime: Runtime) -> dict:
     return {
         LaunchStudy: lambda action: _launch_study(runtime, action),
         LaunchOrder: lambda action: _launch_order(runtime, action),
         ParkOrder: lambda action: _park_order(runtime, action),
         StopOrderRun: lambda action: stop_order_run(runtime, action, runtime.signal_process),
+    }
+
+
+def _list_record_executors(runtime: Runtime, configuration: Configuration) -> dict:
+    return {
+        SignalUndatedBranch: lambda action: record_undated_branch(runtime, action),
+        SignalStall: lambda action: record_stall(runtime, action),
+        ProfileKeptSegment: lambda action: _profile_kept_segment(runtime, configuration, action),
     }
 
 
@@ -922,8 +938,7 @@ def _list_executors(runtime: Runtime, configuration: Configuration) -> dict:
         DescribeMilestonePullRequest: lambda action: _describe_milestone_pull_request(runtime, configuration, action),
         CollectCheckRuns: lambda action: _collect_check_runs(runtime, configuration, action),
         CollectReviewThreads: lambda action: _collect_review_threads(runtime, configuration, action),
-        SignalUndatedBranch: lambda action: record_undated_branch(runtime, action),
-        SignalStall: lambda action: record_stall(runtime, action),
+        **_list_record_executors(runtime, configuration),
     }
 
 
@@ -1045,6 +1060,11 @@ def _plan_registered_connectors(answering: _AnsweringForge) -> tuple:
     )
 
 
+def _plan_kept_profiles(runtime: Runtime) -> tuple[ProfileKeptSegment, ...]:
+    state_root = runtime.paths.state_root
+    return plan_kept_profiles(state_root / RUNS_DIRECTORY, lambda: runtime.read_ledger(state_root).entries)
+
+
 def _record_failure(runtime: Runtime, event: TickActionFailed) -> None:
     sys.stderr.write(f"brigade tick: {event.action} failed: {event.error}\n")
     append_event(runtime.paths, runtime.now, event)
@@ -1103,11 +1123,11 @@ def _apply_the_actions_of_the_tick(answering: _AnsweringForge, configuration: Co
             cap=CYCLE_CAP,
         )
     )
-    signals = apply(tuple(stalls))
+    records = apply((*stalls, *_plan_kept_profiles(runtime)))
     connectors = apply(_plan_registered_connectors(answering))
     return CyclesOutcome(
-        actions_applied=outcome.actions_applied + signals.applied + connectors.applied,
-        actions_failed=outcome.actions_failed + len(signals.failed) + len(connectors.failed),
+        actions_applied=outcome.actions_applied + records.applied + connectors.applied,
+        actions_failed=outcome.actions_failed + len(records.failed) + len(connectors.failed),
         merge_commands=tuple(sorted(merge_commands)),
         held_tasks=tuple(held_tasks),
         last_cycle=outcome.last_cycle,
@@ -1266,7 +1286,7 @@ def _plan_dry(runtime: Runtime) -> dict:
         "snapshot": snapshot.to_document(),
         "decisions": [
             _describe_decided_action(runtime, list_check_runs_of, action)
-            for action in (*actions, *_plan_registered_connectors(answering))
+            for action in (*actions, *_plan_registered_connectors(answering), *_plan_kept_profiles(runtime))
         ],
         "tasks_not_launched": [held.to_document() for held in list_held_tasks(snapshot, actions)],
         "halted_waves": [

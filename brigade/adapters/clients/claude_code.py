@@ -5,6 +5,7 @@ import shlex
 from pathlib import Path
 
 from brigade.adapters.clients.describe_unreadable_output import describe_unreadable_output
+from brigade.adapters.clients.read_claude_code_acts import read_claude_code_acts
 from brigade.errors import BrigadeError
 
 SCHEMA_VERSION = 1
@@ -65,7 +66,7 @@ def _probe(request: dict) -> dict:
         "schema_version": SCHEMA_VERSION,
         "client": CLIENT_NAME,
         "version_argv": [EXECUTABLE, "--version"],
-        "operations": ["probe", "launch", "result", "resume", "transcripts", "actions"],
+        "operations": ["probe", "launch", "result", "resume", "transcripts", "actions", "recorded-acts"],
         "features": ["turn_count", "tool_grants", "reset_hour", "graceful_stop"],
         "models": _bind_models(request),
         "edit_tools": list(CAPABILITY_TOOLS[WRITE_CAPABILITY]),
@@ -256,10 +257,19 @@ def _read_event_actions(event: dict) -> list[dict]:
     return []
 
 
+def _read_events(output: str) -> list[dict]:
+    return [_read_event(line) for line in output.splitlines()]
+
+
 def _read_actions(request: dict) -> dict:
-    events = [_read_event(line) for line in request["output"].splitlines()]
-    actions = [action for event in events for action in _read_event_actions(event)]
+    actions = [action for event in _read_events(request["output"]) for action in _read_event_actions(event)]
     return {"schema_version": SCHEMA_VERSION, "actions": actions}
+
+
+def _read_recorded_acts(request: dict) -> dict:
+    result_events = _read_result_events(request["output"])
+    session_usage = _read_usage(result_events[-1]) if result_events else None
+    return read_claude_code_acts(_read_events(request["output"]), session_usage)
 
 
 def _name_project_directory(worktree: str) -> str:
@@ -370,4 +380,6 @@ def answer(operation: str, request: dict) -> dict:
         return _read_transcripts(request)
     if operation == "actions":
         return _read_actions(request)
+    if operation == "recorded-acts":
+        return _read_recorded_acts(request)
     raise BrigadeError(f"the claude-code client adapter does not answer {operation}")

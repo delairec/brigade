@@ -138,6 +138,17 @@ class BrigadeRunDetachedTest(RunTestCase):
             self.read_events(),
             [
                 {
+                    "schema_version": 1,
+                    "ts": PatternMatcher(INSTANT_PATTERN),
+                    "event": "run.profiled",
+                    "run": run_id,
+                    "segment": 1,
+                    "finished_at": PatternMatcher(INSTANT_PATTERN),
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
+                },
+                {
                     "schema_version": 3,
                     "ts": PatternMatcher(INSTANT_PATTERN),
                     "event": "run.finished",
@@ -175,7 +186,7 @@ class BrigadeRunDetachedTest(RunTestCase):
                         "error_class": "the run did not fail",
                     },
                     "cost_usd": 0.42,
-                }
+                },
             ],
         )
 
@@ -209,6 +220,17 @@ class BrigadeRunStoppedBySignalTest(RunTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                {
+                    "schema_version": 1,
+                    "ts": PatternMatcher(INSTANT_PATTERN),
+                    "event": "run.profiled",
+                    "run": run_id,
+                    "segment": 1,
+                    "finished_at": PatternMatcher(INSTANT_PATTERN),
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
+                },
                 {
                     "schema_version": 3,
                     "ts": PatternMatcher(INSTANT_PATTERN),
@@ -245,7 +267,7 @@ class BrigadeRunStoppedBySignalTest(RunTestCase):
                         "exit": STOPPED,
                     },
                     "message": STOPPED,
-                }
+                },
             ],
         )
         self.assertEqual(
@@ -318,6 +340,17 @@ class BrigadeRunOnTheClockTest(RunTestCase):
         self.assertEqual(
             self.read_events(),
             [
+                {
+                    "schema_version": 1,
+                    "ts": PatternMatcher(INSTANT_PATTERN),
+                    "event": "run.profiled",
+                    "run": json.loads(completed.stdout)["run"],
+                    "segment": 1,
+                    "finished_at": PatternMatcher(INSTANT_PATTERN),
+                    "reading": "nothing",
+                    "families": {},
+                    "checks": [],
+                },
                 {
                     "schema_version": 3,
                     "ts": PatternMatcher(INSTANT_PATTERN),

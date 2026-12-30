@@ -87,7 +87,7 @@ class VibeProbeTest(unittest.TestCase):
                 "schema_version": 1,
                 "client": "vibe",
                 "version_argv": ["vibe", "--version"],
-                "operations": ["probe", "launch", "result", "transcripts"],
+                "operations": ["probe", "launch", "result", "transcripts", "recorded-acts"],
                 "features": ["turn_count", "tool_grants"],
                 "models": {
                     "deepest": "mistral-medium-3.5",

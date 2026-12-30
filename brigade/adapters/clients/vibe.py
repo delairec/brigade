@@ -1,3 +1,4 @@
+import itertools
 import json
 import math
 import re
@@ -5,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from brigade.adapters.clients.describe_unreadable_output import describe_unreadable_output
+from brigade.adapters.clients.read_vibe_acts import read_vibe_acts
 from brigade.errors import BrigadeError
 
 SCHEMA_VERSION = 1
@@ -45,7 +47,7 @@ def _probe(request: dict) -> dict:
         "schema_version": SCHEMA_VERSION,
         "client": CLIENT_NAME,
         "version_argv": [EXECUTABLE, "--version"],
-        "operations": ["probe", "launch", "result", "transcripts"],
+        "operations": ["probe", "launch", "result", "transcripts", "recorded-acts"],
         "features": ["turn_count", "tool_grants"],
         "models": {level: _bind_model(request, level) for level in REASONING_LEVELS},
     }
@@ -267,6 +269,23 @@ def _read_transcripts(request: dict) -> dict:
     }
 
 
+def _read_written_records(path: Path) -> list[dict]:
+    entries = map(_read_entry, path.read_text(encoding="utf-8").splitlines())
+    return list(itertools.takewhile(lambda entry: entry is not None, entries))
+
+
+def _read_recorded_acts(request: dict) -> dict:
+    first_entry = _read_entry(request["output"].partition("\n")[0]) or {}
+    session_id = first_entry.get("sessionId")
+    if session_id is None:
+        raise BrigadeError("the output of vibe names no session")
+    journal = Path(request["home"], *SESSION_STORE, session_id, "journal")
+    paths = sorted(journal.glob(JOURNAL_FILES))
+    if not paths:
+        raise BrigadeError(f"no journal of session {session_id} at {journal}")
+    return read_vibe_acts([record for path in paths for record in _read_written_records(path)])
+
+
 def answer(operation: str, request: dict) -> dict:
     if operation == "probe":
         return _probe(request)
@@ -276,4 +295,6 @@ def answer(operation: str, request: dict) -> dict:
         return _parse_result(request)
     if operation == "transcripts":
         return _read_transcripts(request)
+    if operation == "recorded-acts":
+        return _read_recorded_acts(request)
     raise BrigadeError(f"the vibe client adapter does not answer {operation}")

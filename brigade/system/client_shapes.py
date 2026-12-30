@@ -46,6 +46,7 @@ CLIENT_REQUEST_SHAPES = {
     "parse-result": {"schema_version": SCHEMA_VERSION, "exit_code": COUNT, "stdout": TEXT, "stderr": TEXT},
     "transcripts": {"schema_version": SCHEMA_VERSION, "session_id": TEXT, "worktree": TEXT},
     "actions": {"schema_version": SCHEMA_VERSION, "output": TEXT},
+    "recorded-acts": {"schema_version": SCHEMA_VERSION, "output": TEXT},
 }
 
 COMMAND_ANSWER = {
@@ -82,6 +83,48 @@ TRANSCRIPT_MESSAGES = Field(
     ),
 )
 
+FLAG = Field(kinds=(bool,))
+WEIGHT = Field(kinds=(int, float))
+RECORDED_TURNS = Field(
+    kinds=(list,),
+    items=Field(
+        kinds=(dict,),
+        fields={
+            "message_instants": Field(kinds=(list,), items=TEXT),
+            "finished": FLAG,
+            "usage": Field(
+                kinds=(dict,),
+                nullable=True,
+                fields={
+                    "input_tokens": COUNT,
+                    "output_tokens": COUNT,
+                    "cache_creation_input_tokens": OPTIONAL_COUNT,
+                    "cache_read_input_tokens": COUNT,
+                },
+            ),
+        },
+    ),
+)
+RECORDED_ACTS = Field(
+    kinds=(list,),
+    items=Field(
+        kinds=(dict,),
+        fields={
+            "turn": COUNT,
+            "shape": Field(kinds=(str,), values=("shell", "read", "search", "edit", "wait", "text", "other")),
+            "command": OPTIONAL_TEXT,
+            "target": OPTIONAL_TEXT,
+            "issued_at": OPTIONAL_TEXT,
+            "answered_at": OPTIONAL_TEXT,
+            "result": Field(kinds=(str,), values=("whole", "cut", "oversized", "background", "killed", "absent")),
+            "result_size": COUNT,
+            "output": TEXT,
+            "output_path": OPTIONAL_TEXT,
+            "failed": FLAG,
+        },
+    ),
+)
+
 CLIENT_ANSWER_SHAPES = {
     "probe": {
         "schema_version": SCHEMA_VERSION,
@@ -89,7 +132,9 @@ CLIENT_ANSWER_SHAPES = {
         "version_argv": Field(kinds=(list,), nullable=True, items=TEXT, non_empty=True),
         "operations": Field(
             kinds=(list,),
-            items=Field(kinds=(str,), values=("probe", "launch", "result", "resume", "transcripts", "actions")),
+            items=Field(
+                kinds=(str,), values=("probe", "launch", "result", "resume", "transcripts", "actions", "recorded-acts")
+            ),
         ),
         "features": Field(
             kinds=(list,),
@@ -131,5 +176,22 @@ CLIENT_ANSWER_SHAPES = {
                 fields={"kind": Field(kinds=(str,), values=("tool", "text", "result")), "summary": TEXT},
             ),
         ),
+    },
+    "recorded-acts": {
+        "schema_version": SCHEMA_VERSION,
+        "cut": FLAG,
+        "started_at": OPTIONAL_TEXT,
+        "token_weights": Field(
+            kinds=(dict,),
+            nullable=True,
+            fields={
+                "input_tokens": WEIGHT,
+                "output_tokens": WEIGHT,
+                "cache_creation_input_tokens": WEIGHT,
+                "cache_read_input_tokens": WEIGHT,
+            },
+        ),
+        "turns": RECORDED_TURNS,
+        "acts": RECORDED_ACTS,
     },
 }
