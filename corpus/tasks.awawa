@@ -26001,7 +26001,8 @@ TASK B346
 	TITLE "brigade tool add, list and remove register tools in config.toml: brigade finds a"
 		+ "registered tool before the PATH, falls back to the PATH when its path is gone, and names"
 		+ "in its logs what overrides the PATH"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 514
 	TYPE feat
 	COMPONENT "system"
 	ROLE ada
