@@ -25794,32 +25794,31 @@ TASK B346
 	TITLE "brigade tool add, list and remove register tools in config.toml: brigade finds a"
 		+ "registered tool before the PATH, falls back to the PATH when its path is gone, and names"
 		+ "in its logs what overrides the PATH"
-	STATUS draft
+	STATUS todo
 	TYPE feat
 	COMPONENT "system"
 	ROLE ada
 	DESC "delivers"
 		+ "@DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath,"
-		+ "whose DESC 1 to 5 alone are the user's rulings: every SPEC that goes beyond them is the"
-		+ "reading of the session of 2026-12-29, the user's to rule at the refinement"
+		+ "whose DESC 1 to 5 are the user's rulings of 2026-12-29; every SPEC that goes beyond them"
+		+ "is the reading of the sessions of 2026-12-29 and 2026-12-30, ratified with this task by"
+		+ "the user on 2026-12-30"
 		REF @DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath
 	DESC "names no milestone and no place in the order of"
 		+ "@DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19,"
 		+ "neither being ruled"
 		REF @DECISION.TheFixesOfHomeAndOfTheIdleTickComeFirstThenM20M17DailyComfortM16ASecondProjectAndLastM15AndM19
-	DESC "left to the refinement: whether it waits for @TASK.B183, whose set and unset change one"
-		+ "line of config.toml and keep its comments, or delivers that writer for the table [tools]"
+	DESC "does not wait for @TASK.B183: it delivers the writer that changes one line of config.toml"
+		+ "and keeps its comments, for the table [tools], and B183 takes that writer up for the"
+		+ "other keys"
 		REF @TASK.B183
 	DESC "left to the delivery: how the priority reaches every process; a directory of links named"
 		+ "by key, first on the PATH handed to each process, was tried by the session on"
 		+ "2026-12-29: bun found node through it, and npm ran"
 	DESC "to prove at delivery: the priority holds inside the shell an agent client opens, whose"
 		+ "start files may restore or reorder the PATH"
-	DESC "left to the refinement: whether a registered tool is found before a plugin of the same"
-		+ "name of a project or of the machine, which the declared order of a kind places before"
-		+ "the PATH"
 	DESC "carries no REFERENCE for the buttons of its question, as @TASK.B307 carries none for its"
-		+ "own: where they stand is left to the refinement"
+		+ "own: they stand in the signal that asks it"
 		REF @TASK.B307
 	DESC "known limit: a version installed beside the registered one leaves the registered path"
 		+ "valid, so the registered version stays until the user changes it"
@@ -25837,6 +25836,9 @@ TASK B346
 	SPEC "a program looked up by a registered name is the registered one in brigade's own lookups"
 		+ "on the PATH, in each process brigade starts, in a program that process starts and in the"
 		+ "shell of an agent"
+	SPEC "a registered tool takes the place of the PATH alone in the declared order of a kind: a"
+		+ "plugin of the same name, of a project or of the machine, is found before it as it is"
+		+ "before the PATH"
 	SPEC "a registered tool whose path is not found is looked up on the PATH as a name that is not"
 		+ "registered"
 	SPEC "the log of each tick and of each run names each registered tool with its path and the"
@@ -25853,7 +25855,7 @@ TASK B346
 		+ "its path and whether it was found; a record written before this task reads as run with"
 		+ "none"
 	SPEC "a head read red from a result obtained while a registered path was not found launches no"
-		+ "repair run"
+		+ "repair run, in every project, one that does not use that tool included"
 	SPEC "a red result whose recorded tools differ from the registered tools of the tick is run"
 		+ "again, and a green one is kept; a config.toml edited by hand counts as brigade tool add"
 		+ "and remove do"
@@ -25867,8 +25869,8 @@ TASK B346
 	SPEC "with several candidates the tick registers none and asks the user which one in the signal"
 		+ "of that path: it names the tool, the path gone and each candidate with its command"
 		+ "brigade tool add <name> <path>, and the log keeps one line of the question"
-	SPEC "in the Inbox view of the dashboard that signal holds one button per candidate, which does"
-		+ "what the command of that candidate does"
+	SPEC "in the Inbox view of the dashboard that signal holds, in its own block, one button per"
+		+ "candidate, which does what the command of that candidate does"
 	SPEC "until the user answers, the PATH is the fallback and a head read red launches no repair"
 		+ "run"
 	SPEC "TASK B238 is archived at delivery with a DESC naming this task, its SPEC 2, a record by"
@@ -25899,8 +25901,10 @@ TASK B346
 	SOURCE "the user's rulings of 2026-12-29 and their question of the same day, quoted in"
 		+ "@DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath"
 		REF @DECISION.BrigadeFindsARegisteredToolBeforeThePathFallsBackToThePathWhenItsPathIsGoneAndItsLogsNameWhatOverridesThePath
-	SOURCE "the reading of those answers by the session of 2026-12-29, put to the user with the"
-		+ "pull request that carries it"
+	SOURCE "the reading of those answers by the session of 2026-12-29 and the four points settled"
+		+ "by that of 2026-12-30, the writer of config.toml, the plugin of the same name, the place"
+		+ "of the buttons and the repair withheld in every project, put to the user together with"
+		+ "the question of the lone candidate and ratified by them on 2026-12-30: « ok pour A »"
 
 TASK B347
 	TITLE "Only the check runs the forge requires on a branch count for a green head, a merge, a"
