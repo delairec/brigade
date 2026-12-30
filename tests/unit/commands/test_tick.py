@@ -18,11 +18,13 @@ from brigade.commands.tick import COMMAND
 from brigade.errors import BrigadeError, CommandFailed, StandingDown, UsageError
 from brigade.inbox.dismiss_signal import dismiss_signal
 from brigade.inbox.read_inbox import Signal, read_inbox
+from brigade.ledger.append_event import append_event
 from brigade.ledger.inbox_recorded import InboxRecorded
 from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.order_parked import OrderParked
 from brigade.ledger.order_started import OrderStarted
 from brigade.ledger.read_ledger import read_ledger
+from brigade.ledger.tick_action_retry_requested import TickActionRetryRequested
 from brigade.runs.record_run_pid import record_run_pid
 from brigade.runtime import Runtime
 from brigade.system.collector_places import locate_collectors
@@ -30,7 +32,7 @@ from brigade.system.resolve_collector import BuiltInCollector, resolve_collector
 from brigade.system.run_process import ProcessRecord, ProcessRequest
 from brigade.system.write_json_atomically import write_json_atomically
 from brigade.tick.read_sleep_record import read_sleep_record
-from brigade.tick.sleep_record import Sleep, SleepRecord
+from brigade.tick.sleep_record import Awaited, Sleep, SleepRecord
 from tests.unit.commands.command_runtime import (
     ProcessAnswer,
     ScriptedProcessRunner,
@@ -61,6 +63,8 @@ from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import FIXED_NOW, create_test_runtime
 from tests.unit.forge_double import ForgeDouble, ForgeRequest
 from tests.unit.ledger_reader_double import LedgerReaderDouble
+from tests.unit.list_recorded_actions import list_recorded_actions
+from tests.unit.list_signal_statuses import list_signal_statuses
 from tests.unit.plugin_double import PluginDouble
 from tests.unit.select_argvs_opening_on import select_argvs_opening_on
 from tests.unit.select_milestone_events import select_milestone_events
@@ -204,6 +208,25 @@ class TickWithALogFileTest(unittest.TestCase):
         self.assertEqual(log_file.read_text(encoding="utf-8"), "")
 
 
+PROFILE_OF_THE_FIRST_RUN_FAILED = {
+    "schema_version": 1,
+    "ts": "2026-10-07T08:50:00Z",
+    "event": "tick.action_failed",
+    "action": "ProfileKeptSegment",
+    "project": None,
+    "wave": None,
+    "task": None,
+    "milestone": None,
+    "branch": None,
+    "order": None,
+    "study": None,
+    "worktree": None,
+    "run": FIRST_RUN,
+    "segment": 1,
+    "error": "the ledger is not writable",
+}
+
+
 class TickOnAnEmptyMachineTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -291,6 +314,7 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
                 "tasks_not_launched": [],
                 "halted_waves": [],
                 "waves_not_started": [],
+                "actions_on_hold": [],
             },
         )
 
@@ -328,6 +352,51 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         # Assert
         self.assertEqual(
             document["decisions"], [{"action": "ProfileKeptSegment", "run": "20261007T090000Z-b70a01", "segment": 1}]
+        )
+
+    def _keep_two_segments_the_first_on_hold(self) -> None:
+        for run in (FIRST_RUN, SECOND_RUN):
+            write_run(
+                self.root / "state",
+                create_run_record(run, None, None),
+                create_run_result(run, "done", "2026-10-06T10:00:00Z"),
+            )
+        write_ledger(self.root, [PROFILE_OF_THE_FIRST_RUN_FAILED] * 3)
+
+    def test_should_profile_the_other_kept_segments_while_one_is_on_hold(self):
+        # Arrange
+        self._keep_two_segments_the_first_on_hold()
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), _create_quiet_runtime(self.root))
+
+        # Assert
+        [ledger_file] = (self.root / "state" / "ledger").glob("*.jsonl")
+        self.assertEqual(
+            list(map(json.loads, ledger_file.read_text(encoding="utf-8").splitlines()))[3:],
+            [create_unread_profile(SECOND_RUN, "2026-10-07T09:00:00Z", finished_at="2026-10-06T10:00:00Z")],
+        )
+
+    def test_should_name_on_a_dry_run_the_kept_segment_whose_profile_is_on_hold(self):
+        # Arrange
+        self._keep_two_segments_the_first_on_hold()
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), _create_quiet_runtime(self.root))
+
+        # Assert
+        self.assertEqual(document["decisions"], [{"action": "ProfileKeptSegment", "run": SECOND_RUN, "segment": 1}])
+        self.assertEqual(
+            document["actions_on_hold"],
+            [
+                {
+                    "acted": f"profile kept segment on run {FIRST_RUN}, segment 1",
+                    "failures": 3,
+                    "error": "the ledger is not writable",
+                    "next_retry": "2026-10-07T09:50:00Z",
+                    "retry_requested": False,
+                }
+            ],
         )
 
     def test_should_write_no_tick_trail_on_a_dry_run(self):
@@ -621,6 +690,7 @@ class TickTextTest(unittest.TestCase):
                     "tasks_not_launched": [],
                     "halted_waves": [],
                     "waves_not_started": [],
+                    "actions_on_hold": [],
                 },
                 "snapshot\n  now  2026-10-07T09:00:00Z\ndecisions\n  no action",
             ),
@@ -643,6 +713,7 @@ class TickTextTest(unittest.TestCase):
                     "tasks_not_launched": [],
                     "halted_waves": [],
                     "waves_not_started": [],
+                    "actions_on_hold": [],
                 },
                 (
                     "snapshot\n  now  2026-10-07T09:00:00Z\n  waves  []\n  projects  []\n  studies  []"
@@ -659,6 +730,7 @@ class TickTextTest(unittest.TestCase):
                     "tasks_not_launched": [],
                     "halted_waves": [],
                     "waves_not_started": [],
+                    "actions_on_hold": [],
                 },
                 "snapshot\ndecisions\n  {'wave': 'tidepool_w16'}",
             ),
@@ -678,12 +750,33 @@ class TickTextTest(unittest.TestCase):
                     "waves_not_started": [
                         {"project": "tidepool", "milestone": "M4", "cause": "the branch of M4 is cut in this round"}
                     ],
+                    "actions_on_hold": [
+                        {
+                            "acted": "launch task on project tidepool, wave tidepool_w16, task T9",
+                            "failures": 4,
+                            "error": "git worktree add exited 128",
+                            "next_retry": "2026-10-19T09:50:00Z",
+                            "retry_requested": False,
+                        },
+                        {
+                            "acted": "collect review threads on project tidepool",
+                            "failures": 3,
+                            "error": "gh: HTTP 502",
+                            "next_retry": "2026-10-19T09:55:00Z",
+                            "retry_requested": True,
+                        },
+                    ],
                 },
                 (
                     "snapshot\ndecisions\n  no action"
                     "\ntasks not launched\n  tidepool_w16 T8  after T7"
                     "\nhalted waves\n  wave tidepool_w15 blocked until 2026-10-19T13:00:00Z: quota"
                     "\nwaves not started\n  @PROJECT.tidepool M4  the branch of M4 is cut in this round"
+                    "\nactions on hold"
+                    "\n  launch task on project tidepool, wave tidepool_w16, task T9  failed 4 times in a row,"
+                    " tried again at 2026-10-19T09:50:00Z: git worktree add exited 128"
+                    "\n  collect review threads on project tidepool  failed 3 times in a row,"
+                    " tried again at the next tick, as asked: gh: HTTP 502"
                 ),
             ),
         ]
@@ -1380,6 +1473,13 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
                     "project": "tidepool",
                     "wave": "tidepool_w16",
                     "task": "T7",
+                    "milestone": None,
+                    "branch": None,
+                    "order": None,
+                    "study": None,
+                    "worktree": None,
+                    "run": None,
+                    "segment": None,
                     "error": "the setup of @TASK.T7 failed: make deps exited 2: No rule to make target 'deps'.",
                 },
                 {
@@ -3346,6 +3446,13 @@ class TickMergingAVerifiedTaskTest(unittest.TestCase):
                     "project": "tidepool",
                     "wave": "tidepool_w16",
                     "task": "T7",
+                    "milestone": None,
+                    "branch": None,
+                    "order": None,
+                    "study": None,
+                    "worktree": None,
+                    "run": None,
+                    "segment": None,
                     "error": "gh pr merge failed: Head branch was modified. Review and try the merge again.",
                 },
             ],
@@ -6526,6 +6633,13 @@ class TickRecordingTheFailingCheckRunsTest(unittest.TestCase):
                     "project": "elm",
                     "wave": None,
                     "task": None,
+                    "milestone": None,
+                    "branch": None,
+                    "order": None,
+                    "study": None,
+                    "worktree": None,
+                    "run": None,
+                    "segment": None,
                     "error": "collector check-runs exited 1\ngh api graphql exited 1: HTTP 502",
                 },
                 {
@@ -6597,7 +6711,10 @@ def create_connector_forge(list_pull_requests_of_elm) -> ForgeDouble:
     )
 
 
-class TickRunningTheConnectorsTest(unittest.TestCase):
+NINE = datetime(2026, 10, 19, 9, 0, tzinfo=UTC)
+
+
+class ConnectorTickTestCase(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         write_operational_corpus(self.root)
@@ -6605,7 +6722,7 @@ class TickRunningTheConnectorsTest(unittest.TestCase):
         (self.root / "cache" / "refs" / "oak" / WAVE_HEAD).mkdir(parents=True)
         (self.root / "cache" / "refs" / "elm" / WAVE_HEAD).mkdir(parents=True)
 
-    def _create_runtime(self, projects: dict, forge: ForgeDouble) -> Runtime:
+    def _create_runtime(self, projects: dict, forge: ForgeDouble, now: datetime = NINE) -> Runtime:
         paths = create_test_paths(self.root)
         resolve_plugin = create_plugin_resolution(TURN_COUNTING_PROBE, forge)
         collectors = {
@@ -6618,6 +6735,7 @@ class TickRunningTheConnectorsTest(unittest.TestCase):
             resolve_plugin=lambda kind, name, **options: (
                 collectors[name] if kind == "collector" else resolve_plugin(kind, name, **options)
             ),
+            now=now,
         )
 
     def _describe_project(self, name: str) -> tuple:
@@ -6626,6 +6744,8 @@ class TickRunningTheConnectorsTest(unittest.TestCase):
     def _read_state_file(self, *parts: str) -> str:
         return self.root.joinpath("state", *parts).read_text(encoding="utf-8")
 
+
+class TickRunningTheConnectorsTest(ConnectorTickTestCase):
     def test_should_record_the_review_threads_of_every_active_project_at_each_tick(self):
         # Arrange
         projects = {"elm": self._describe_project("elm"), "oak": self._describe_project("oak")}
@@ -6658,6 +6778,7 @@ class TickRunningTheConnectorsTest(unittest.TestCase):
             self._read_state_file("ledger", "2026-10.jsonl"),
             '{"schema_version": 1, "ts": "2026-10-19T09:00:00Z", "event": "tick.action_failed",'
             ' "action": "CollectReviewThreads", "project": "elm", "wave": null, "task": null,'
+            ' "milestone": null, "branch": null, "order": null, "study": null, "worktree": null, "run": null, "segment": null,'
             ' "error": "collector pr-threads exited 1\\ngh: HTTP 502"}\n',
         )
         self.assertEqual(document["actions_failed"], 1)
@@ -6708,6 +6829,183 @@ class TickRunningTheConnectorsTest(unittest.TestCase):
             ' "project": "oak", "fingerprint": "rt:PRRT_oak4", "evidence": {"pull_request": 4, "path": "src/cart.py",'
             ' "line": 12, "author": "delairec", "comment": "Name the total"}}\n',
         )
+
+
+COLLECTION_OF_ELM = {
+    "action": "CollectReviewThreads",
+    "project": "elm",
+    "wave": None,
+    "task": None,
+    "milestone": None,
+    "branch": None,
+    "order": None,
+    "study": None,
+    "worktree": None,
+    "run": None,
+    "segment": None,
+}
+COLLECTION_FAILED = {
+    "schema_version": 1,
+    "event": "tick.action_failed",
+    **COLLECTION_OF_ELM,
+    "error": "collector pr-threads exited 1\ngh: HTTP 502",
+}
+COLLECTION_FAILED_AT_EIGHT = {**COLLECTION_FAILED, "ts": "2026-10-19T08:00:00Z"}
+COLLECTION_FAILED_AT_TEN_TO_NINE = {**COLLECTION_FAILED, "ts": "2026-10-19T08:50:00Z"}
+COLLECTION_FAILED_AT_TEN = {**COLLECTION_FAILED, "ts": "2026-10-19T10:00:00Z"}
+RETRY_REQUESTED = {
+    "schema_version": 1,
+    "ts": "2026-10-19T08:55:00Z",
+    "event": "tick.action_retry_requested",
+    **COLLECTION_OF_ELM,
+}
+ON_HOLD_SINCE_TEN_TO_NINE = [COLLECTION_FAILED_AT_TEN_TO_NINE] * 3
+LAUNCH_NO_WAVE_HOLDS_FAILED = {
+    **COLLECTION_FAILED_AT_TEN_TO_NINE,
+    "action": "LaunchTask",
+    "wave": "elm_w1",
+    "task": "T1",
+}
+ONCE = Namespace(log_file=None, mode="once")
+
+
+class TickHoldingAnActionThatFailedThreeTimesTest(ConnectorTickTestCase):
+    def setUp(self):
+        super().setUp()
+        self.projects = {"elm": self._describe_project("elm")}
+        self.stderr = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+
+    def _create_failing_runtime(self, now: datetime = NINE) -> Runtime:
+        return self._create_runtime(self.projects, create_connector_forge(_refuse_the_listing), now)
+
+    def _create_passing_runtime(self) -> Runtime:
+        return self._create_runtime(self.projects, create_connector_forge(_list_the_open_pull_request))
+
+    def test_should_apply_the_action_or_hold_it_by_the_course_of_its_failures(self):
+        # Arrange
+        rows = [
+            ("failed twice", [COLLECTION_FAILED_AT_TEN_TO_NINE] * 2, 1),
+            ("failed three times within the hour", ON_HOLD_SINCE_TEN_TO_NINE, 0),
+            ("failed last an hour before", [COLLECTION_FAILED_AT_EIGHT] * 3, 1),
+            ("asked to be tried again", [*ON_HOLD_SINCE_TEN_TO_NINE, RETRY_REQUESTED], 1),
+            ("failed last after this tick", [COLLECTION_FAILED_AT_TEN] * 3, 1),
+        ]
+        for case, events, expected in rows:
+            with self.subTest(case):
+                # Arrange
+                create_test_paths(self.root).sleep_record_file.unlink(missing_ok=True)
+                write_ledger(self.root, events)
+
+                # Act
+                document = COMMAND.run(ONCE, self._create_failing_runtime())
+
+                # Assert
+                self.assertEqual(document["actions_failed"], expected)
+                self.assertEqual(document["actions_applied"], 1)
+
+    def test_should_tell_the_hold_in_the_inbox_and_dismiss_it_once_the_action_passes(self):
+        # Arrange
+        write_ledger(self.root, [COLLECTION_FAILED_AT_EIGHT] * 2)
+        COMMAND.run(ONCE, self._create_failing_runtime())
+        held = list_signal_statuses(self.root / "state", NINE)
+        append_event(create_test_paths(self.root), NINE, TickActionRetryRequested.from_document(RETRY_REQUESTED))
+
+        # Act
+        COMMAND.run(ONCE, self._create_passing_runtime())
+
+        # Assert
+        self.assertEqual(held, ["action_on_hold new"])
+        self.assertEqual(
+            list_signal_statuses(self.root / "state", NINE), ["action_on_hold dismissed", "review_thread new"]
+        )
+
+    def test_should_record_the_action_planned_no_more_of_a_project_it_read(self):
+        # Arrange
+        write_ledger(self.root, [LAUNCH_NO_WAVE_HOLDS_FAILED])
+
+        # Act
+        COMMAND.run(ONCE, self._create_passing_runtime())
+
+        # Assert
+        self.assertEqual(
+            list_recorded_actions(self.root / "state"),
+            ["tick.action_failed LaunchTask", "tick.action_unplanned LaunchTask"],
+        )
+
+    def test_should_name_on_a_dry_run_the_action_on_hold_in_place_of_deciding_it(self):
+        # Arrange
+        check_runs = {"action": "CollectCheckRuns", "project": "elm"}
+        review_threads = {"action": "CollectReviewThreads", "project": "elm"}
+        held = {
+            "acted": "collect review threads on project elm",
+            "failures": 3,
+            "error": "collector pr-threads exited 1\ngh: HTTP 502",
+            "next_retry": "2026-10-19T09:50:00Z",
+            "retry_requested": False,
+        }
+        rows = [
+            ("held back", ON_HOLD_SINCE_TEN_TO_NINE + [LAUNCH_NO_WAVE_HOLDS_FAILED] * 3, [check_runs], [held]),
+            (
+                "asked to be tried again",
+                [*ON_HOLD_SINCE_TEN_TO_NINE, RETRY_REQUESTED],
+                [check_runs, review_threads],
+                [{**held, "retry_requested": True}],
+            ),
+            ("not on hold", ON_HOLD_SINCE_TEN_TO_NINE[:2], [check_runs, review_threads], []),
+        ]
+        for case, events, decided, on_hold in rows:
+            with self.subTest(case):
+                # Arrange
+                write_ledger(self.root, events)
+
+                # Act
+                document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), self._create_passing_runtime())
+
+                # Assert
+                self.assertEqual(document["decisions"], decided)
+                self.assertEqual(document["actions_on_hold"], on_hold)
+
+    def test_should_fall_asleep_with_the_action_on_hold_and_wake_at_its_next_retry(self):
+        # Arrange
+        write_ledger(self.root, [COLLECTION_FAILED_AT_EIGHT] * 2)
+        sleep_record_file = create_test_paths(self.root).sleep_record_file
+        for minute in (50, 55, 58, 59):
+            COMMAND.run(ONCE, self._create_failing_runtime(datetime(2026, 10, 19, 8, minute, tzinfo=UTC)))
+        fallen = read_sleep_record(sleep_record_file)
+        modes = []
+
+        # Act
+        for minute in (45, 50, 55):
+            now = datetime(2026, 10, 19, 9, minute, tzinfo=UTC)
+            modes.append(COMMAND.run(ONCE, self._create_failing_runtime(now))["mode"])
+
+        # Assert
+        self.assertEqual(
+            fallen.sleep.awaits,
+            (
+                Awaited(
+                    act=(
+                        "the retry to collect review threads on project elm at 2026-10-19T09:50:00Z,"
+                        " on hold after 3 failures"
+                    ),
+                    project="elm",
+                ),
+            ),
+        )
+        self.assertEqual(modes, ["watch", "once", "watch"])
+
+    def test_should_stay_awake_at_each_of_the_first_three_failures(self):
+        # Arrange
+        sleep_record_file = create_test_paths(self.root).sleep_record_file
+        ticks_at_rest = []
+
+        # Act
+        for minute in (0, 5, 10, 15):
+            COMMAND.run(ONCE, self._create_failing_runtime(datetime(2026, 10, 19, 9, minute, tzinfo=UTC)))
+            ticks_at_rest.append(read_sleep_record(sleep_record_file).ticks_at_rest)
+
+        # Assert
+        self.assertEqual(ticks_at_rest, [0, 0, 0, 1])
 
 
 MILESTONE_BRANCH = "integration/tides"
@@ -7046,6 +7344,27 @@ class TickReportingAMilestoneTest(unittest.TestCase):
             f"brigade tick: the milestone M4 of tidepool skipped: {MILESTONE_BRANCH_DELETED_FROM_THE_FORGE}",
             reported.getvalue().splitlines(),
         )
+
+    def test_should_leave_as_it_is_an_action_on_hold_of_a_project_it_read_in_part(self):
+        # Arrange
+        failed = {**COLLECTION_FAILED_AT_TEN_TO_NINE, "project": "tidepool", "action": "RebaseMilestone"}
+        write_ledger(self.root, [CUT_OF_M4, *[{**failed, "milestone": "M4", "branch": MILESTONE_BRANCH}] * 3])
+        answers = {
+            **MACHINE_ANSWERS,
+            ("git", "fetch", "--quiet", "origin", MILESTONE_BRANCH): MILESTONE_BRANCH_DELETED_FROM_THE_FORGE,
+            LS_REMOTE_OF_THE_MILESTONE_BRANCH: MILESTONE_BRANCH_OFF_THE_FORGE,
+        }
+        runtime = self._create_runtime(self.forge, {"T7": TASK_DELIVERED}, answers)
+
+        # Act
+        with contextlib.redirect_stderr(io.StringIO()):
+            COMMAND.run(ONCE, runtime)
+            document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), runtime)
+
+        # Assert
+        self.assertNotIn("tick.action_unplanned RebaseMilestone", list_recorded_actions(self.root / "state"))
+        (held,) = document["actions_on_hold"]
+        self.assertEqual(held["failures"], 3)
 
     def test_should_report_it_beside_the_milestone_of_a_project_no_longer_registered(self):
         # Arrange
@@ -8733,6 +9052,37 @@ class TickNamingTheTasksItDoesNotLaunchTest(unittest.TestCase):
             [{"project": "tidepool", "wave": "tidepool_w16", "task": "T7", "cause": PARKED_WAVE_LINE}],
         )
 
+    def test_should_name_a_task_whose_launch_is_on_hold_among_the_tasks_not_launched_and_raise_no_stall(self):
+        # Arrange
+        failed = {
+            **COLLECTION_FAILED_AT_TEN_TO_NINE,
+            "action": "LaunchTask",
+            "project": "tidepool",
+            "wave": "tidepool_w16",
+            "task": "T7",
+            "branch": "integration/tides",
+            "error": "git worktree add exited 128",
+        }
+        write_ledger(self.root, [CUT_OF_M4, WAVE_STARTED_ON_T7_AS_ITS_RUN_READ, failed, failed, failed])
+
+        # Act
+        document = COMMAND.run(ONCE, self.runtime)
+
+        # Assert
+        self.assertEqual(document["actions_applied"], 0)
+        self.assertEqual(document["actions_failed"], 0)
+        self.assertEqual(
+            json.loads((self.root / "state" / "tasks-not-launched.json").read_text(encoding="utf-8"))["tasks"],
+            [
+                {
+                    "project": "tidepool",
+                    "wave": "tidepool_w16",
+                    "task": "T7",
+                    "cause": "its launch failed 3 times in a row, brigade tries again at 2026-10-19T09:50:00Z",
+                }
+            ],
+        )
+
     def test_should_replace_at_the_end_of_a_full_tick_the_tasks_not_launched_with_its_instant(self):
         # Arrange
         write_ledger(self.root, [CUT_OF_M4, WAVE_STARTED_ON_T7_AS_ITS_RUN_READ, PAUSED_ON_THE_CLIENT_LOGIN])
@@ -8965,6 +9315,26 @@ class TickOfAWaveParkedOnTheForgeAccountTest(unittest.TestCase):
         self.assertEqual(forge.requests, [])
         self.assertEqual(document["decisions"], [])
         self.assertEqual(self._read_events()[4:], [])
+
+    def test_should_leave_as_it_is_an_action_on_hold_of_a_project_skipped_for_its_silent_login(self):
+        # Arrange
+        failed = {
+            **COLLECTION_FAILED_AT_TEN_TO_NINE,
+            "project": "tidepool",
+            "action": "LaunchTask",
+            "wave": "tidepool_w16",
+            "task": "T7",
+        }
+        silent = create_account_forge(NO_TOKEN_GIVEN, ACCOUNT_OF_THE_CLI)
+        write_ledger(self.root, [WAVE_STARTED, UNAVAILABLE_LATER_TODAY, PAUSED_ON_THE_FORGE_ACCOUNT, *[failed] * 3])
+
+        # Act
+        self._run(silent)
+
+        # Assert
+        self.assertEqual(self._read_events()[6:], [])
+        (held,) = self._run(silent, mode="dry-run")["actions_on_hold"]
+        self.assertEqual(held["failures"], 3)
 
     def test_should_leave_parked_a_wave_parked_on_the_client_login(self):
         # Arrange

@@ -12,6 +12,7 @@ from brigade.ledger.sum_reported import sum_reported
 from brigade.ledger.sum_token_usage import sum_token_usage
 from brigade.ledger.summarize_measure import summarize_measure
 from brigade.ledger.task_parked import TaskParked
+from brigade.ledger.tick_action_unplanned import TickActionUnplanned
 from brigade.ledger.wave_blocked import WaveBlocked
 from brigade.ledger.wave_parked import WaveParked
 from brigade.ledger.wave_resumed import WaveResumed
@@ -127,7 +128,7 @@ def describe_wave(reading: LedgerReading, wave: str) -> dict:
         raise BrigadeError(f"no event names the wave {wave}")
     events = [entry.event for entry in entries]
     first = min(entry.instant for entry in entries)
-    last = max(entry.instant for entry in entries)
+    last = max(entry.instant for entry in entries if not isinstance(entry.event, TickActionUnplanned))
     runs = group_runs(entries)
     halts = _pair_halts(entries)
     tasks = _list_tasks(events)

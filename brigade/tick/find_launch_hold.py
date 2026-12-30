@@ -49,6 +49,8 @@ def find_launch_hold(task: TaskFacts, wave: WaveFacts, launch_round: LaunchRound
     start_hold = _find_start_hold(task, wave) if state == WAITING_STATE else None
     if start_hold is not None:
         return start_hold
+    if task.launch_hold is not None:
+        return task.launch_hold
     if launch_round.used_slots >= launch_round.slots:
         return f"{SLOTS_HOLD_PREFIX}: {launch_round.used_slots} used of SLOTS {launch_round.slots}"
     return None

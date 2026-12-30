@@ -5,6 +5,7 @@ from brigade.dashboard.route_command import OPTION_PREFIX, PATH_SEPARATOR, Comma
 KIND_PARAMETER = "kind"
 INBOX_LIST = ("inbox", "list", "--json")
 PATTERN_LISTING = Listing(arguments=INBOX_LIST, names=(("patterns", "name"),))
+SIGNAL_LISTING = Listing(arguments=INBOX_LIST, names=(("signals", "id"),))
 PATTERN_OR_SIGNAL_LISTING = Listing(arguments=INBOX_LIST, names=(("patterns", "name"), ("signals", "id")))
 
 
@@ -27,10 +28,15 @@ def _route_dismissal_with_repeats(pattern: str, query: dict) -> CommandRoute:
     )
 
 
+def _route_retry(signal: str, query: dict) -> CommandRoute:
+    return CommandRoute(arguments=("inbox", "retry", "--json", signal), identifier=signal, listing=SIGNAL_LISTING)
+
+
 ROUTES = {
     ("inbox", "ratify"): _route_ratification,
     ("inbox", "dismiss"): _route_dismissal,
     ("inbox", "dismiss-all"): _route_dismissal_with_repeats,
+    ("inbox", "retry"): _route_retry,
 }
 
 

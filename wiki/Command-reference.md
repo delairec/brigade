@@ -62,8 +62,9 @@ Every command of brigade, what it does in one line, and the page that documents 
 |---|---|---|
 | `brigade status` | print the Home document: the projects, the open waves, the inbox and the scans holding new signals, the quota, the last tick, the tasks it did not launch, the studies, the parked orders, the last wave closed and the last milestone reported | — |
 | `brigade note <text>` | record a note in the inbox | [Inbox](Inbox.md) |
-| `brigade inbox list\|show\|dismiss` | list, show and dismiss the signals of the inbox and show its study answers | [Inbox](Inbox.md) |
+| `brigade inbox list\|show\|dismiss` | list, show, dismiss and retry the signals of the inbox and show its study answers | [Inbox](Inbox.md) |
 | `brigade inbox ratify` | ratify a pattern by its action | [Inbox](Inbox.md) |
+| `brigade inbox retry <id>` | ask for the retry at the next tick of the action on hold a signal tells | [Inbox](Inbox.md) |
 | `brigade notice dismiss <notice>` | dismiss the notice of the waves a tick resumed by itself, which Home and `brigade status` show | [Tick and scheduler](Tick-and-scheduler.md) |
 | `brigade report list\|show` | print one row per report, of a milestone, of a task or of a wave, and per order result, or one of them rendered from its entity | — |
 | `brigade ledger [budgets\|compare]` | read the event ledger: an overview, a task or a project | [Ledger](Ledger.md) |

@@ -17,6 +17,7 @@ class OrderFacts:
     parked: bool
     awaits_recipe: bool = False
     recipe_refusal: str | None = None
+    launch_on_hold: bool = False
 
     def to_document(self) -> dict:
         return {

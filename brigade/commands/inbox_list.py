@@ -2,6 +2,8 @@ import argparse
 
 from brigade.command import Argument, Command
 from brigade.corpus.read_entities import Entity
+from brigade.inbox.find_series_on_hold import find_series_on_hold
+from brigade.inbox.fingerprint_action_on_hold import ACTION_ON_HOLD_KIND
 from brigade.inbox.group_signals import group_signals
 from brigade.inbox.inbox_locations import SHOWN_ID_LENGTH
 from brigade.inbox.is_signal_cited import is_signal_cited
@@ -11,6 +13,7 @@ from brigade.inbox.read_proposed_patterns import read_proposed_patterns
 from brigade.inbox.read_repeated_pattern import read_repeated_pattern
 from brigade.inbox.read_study_answers import read_study_answers
 from brigade.inbox.render_age import render_age
+from brigade.ledger.ledger_entry import LedgerEntry
 from brigade.ledger.read_ledger import read_ledger
 from brigade.registry.read_project_field import read_project_field
 from brigade.runtime import Runtime
@@ -22,6 +25,7 @@ OPERATIONAL_CORPUS_DOCUMENT = "awawa"
 NO_SIGNAL = "no signal in the inbox"
 NO_PROJECT = "-"
 NO_ACTION = "-"
+NO_HOLD = None
 NO_CITED_SIGNAL = "-"
 HEADER = ("id", "kind", "project", "count", "age", "status")
 PATTERN_HEADER = ("pattern", "action", "signals")
@@ -82,7 +86,14 @@ def _describe_pattern(pattern: Entity, signals: tuple[Signal, ...], names: list[
     }
 
 
-def _describe_signal(signal: Signal, events: tuple) -> dict:
+def _describe_hold(signal: Signal, entries: tuple[LedgerEntry, ...]) -> dict | None:
+    if signal.kind != ACTION_ON_HOLD_KIND:
+        return NO_HOLD
+    series = find_series_on_hold(entries, signal.fingerprint)
+    return {**signal.evidence, "retry_requested": series is not None and series.retry_requested}
+
+
+def _describe_signal(signal: Signal, entries: tuple[LedgerEntry, ...]) -> dict:
     return {
         "id": signal.id,
         "fingerprint": signal.fingerprint,
@@ -91,20 +102,21 @@ def _describe_signal(signal: Signal, events: tuple) -> dict:
         "count": signal.count,
         "age_s": signal.age_s,
         "status": signal.status,
-        "stale": is_stall_stale(signal, events),
+        "stale": is_stall_stale(signal, tuple(entry.event for entry in entries)),
         "last_action": signal.evidence.get(LAST_ACTION_EVIDENCE),
+        "on_hold": _describe_hold(signal, entries),
     }
 
 
 def inbox_list(request: argparse.Namespace, runtime: Runtime) -> dict:
     signals = read_inbox(runtime.paths.state_root, runtime.now)
     listed = [signal for signal in signals if request.all or signal.status == NEW_STATUS]
-    events = tuple(entry.event for entry in read_ledger(runtime.paths.state_root).entries)
+    entries = read_ledger(runtime.paths.state_root).entries
     patterns = read_proposed_patterns(runtime)
     names = sorted(pattern.name for pattern in patterns)
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
-        "signals": [_describe_signal(signal, events) for signal in listed],
+        "signals": [_describe_signal(signal, entries) for signal in listed],
         "families": [
             {"by": family.by, "key": family.key, "signals": [signal.id for signal in family.signals]}
             for family in group_signals(listed)
@@ -122,7 +134,7 @@ def inbox_list(request: argparse.Namespace, runtime: Runtime) -> dict:
 COMMAND = Command(
     path=("inbox", "list"),
     help="list the new signals of the inbox, their families, the proposed patterns and the study answers",
-    group_help="list, show and dismiss the signals of the inbox and show its study answers",
+    group_help="list, show, dismiss and retry the signals of the inbox and show its study answers",
     arguments=(Argument(("--all",), {"action": "store_true", "help": "add the dismissed signals"}),),
     run=inbox_list,
     render_text=_render_text,

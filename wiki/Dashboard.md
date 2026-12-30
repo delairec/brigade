@@ -127,7 +127,8 @@ Its seven views:
   under its title with what ratifying it starts, how many of the signals it cites are still new, its ratify button
   before its dismiss button, a pattern becoming a constraint offering its kind as a selector before its one ratify
   button, and its repeats folded under it; then the new signals grouped by what recorded them,
-  each opening its evidence, a stall whose task merged since marked stale; then the study answers, each opening the
+  each opening its evidence, a stall whose task merged since marked stale, and an action on hold said in words, with
+  its error, its failures in a row and its next retry, beside its button « Retry now »; then the study answers, each opening the
   answer rendered from its entity.
 - **awawa** — the corpus of a project at a ref, as the IntelliJ plugin awawa-ui shows it: a banner naming the
   project, the ref and the commit read, offering in a selector the local branches, the main one first, and
@@ -239,12 +240,16 @@ no project holds one, or no registry exists, it starts none. Stopping `brigade s
 | `/api/inbox/ratify/<pattern>?kind=<kind>` | `brigade inbox ratify <pattern> --kind=<kind>`, the kind optional |
 | `/api/inbox/dismiss/<id>`             | `brigade inbox dismiss <id>`, a signal or a pattern |
 | `/api/inbox/dismiss-all/<pattern>`    | `brigade inbox dismiss --with-repeats <pattern>` |
+| `/api/inbox/retry/<id>`               | `brigade inbox retry <id>`         |
 | `/api/notices/<notice>/dismiss`       | `brigade notice dismiss <notice>`  |
 | `/api/projects/<project>/pause`       | `brigade project pause <project>`  |
 | `/api/projects/<project>/resume`      | `brigade project resume <project>` |
 | `/api/scheduler/wake`                 | `brigade scheduler wake`           |
 | `/api/waves/<id>/resume`              | `brigade wave resume <id>`         |
 | `/api/waves/<id>/tasks/<task>/requeue` | `brigade wave requeue <id> <task>` |
+
+« Retry now » runs no tick: once pressed, the signal says that the retry comes at the next tick, five minutes at the
+latest, and holds no button until that retry is recorded. A press that fails shows its error and leaves the button.
 
 > **Watch out:** a port already taken exits 1.
 

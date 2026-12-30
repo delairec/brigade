@@ -26,6 +26,28 @@ THREAD = {
     "status": "new",
     "stale": False,
 }
+HOLD_ID = "7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d"
+ON_HOLD = {
+    "id": HOLD_ID,
+    "fingerprint": "action_on_hold:LaunchTask:project=oak:wave=oak_w2:task=B17:2026-10-19T05:00:00Z",
+    "kind": "action_on_hold",
+    "project": "oak",
+    "count": 2,
+    "age_s": 7200,
+    "status": "new",
+    "stale": False,
+    "on_hold": {
+        "action": "LaunchTask",
+        "project": "oak",
+        "wave": "oak_w2",
+        "task": "B17",
+        "error": "fatal: <B17> already exists",
+        "failures": 4,
+        "first_failure": "2026-10-19T05:00:00Z",
+        "next_retry": "2026-10-19T09:15:00Z",
+        "retry_requested": False,
+    },
+}
 EMPTY_INBOX = {"schema_version": 1, "signals": [], "families": [], "patterns": [], "answers": []}
 
 
@@ -323,6 +345,44 @@ class RenderInboxViewTest(unittest.TestCase):
             ' · last action 05:00:00Z <span class="stale">stale: its task merged since</span></td>',
             fragment,
         )
+
+    def test_should_say_what_failed_and_when_it_is_retried_beside_the_button_that_retries_it_now(self):
+        # Arrange
+        document = {**EMPTY_INBOX, "signals": [ON_HOLD]}
+
+        # Act
+        fragment = render_inbox_view(document, {})
+
+        # Assert
+        self.assertIn(
+            f'<a href="#inbox/{HOLD_ID}">7e6d5c4</a></td><td class="on-hold">'
+            "<p>launch task on project oak, wave oak_w2, task B17 failed 4 times in a row"
+            " since 2026-10-19 05:00Z:</p><p>fatal: &lt;B17&gt; already exists</p>"
+            "<p>brigade tries again once an hour, next at 2026-10-19 09:15Z.</p></td>",
+            fragment,
+        )
+        self.assertIn(
+            f'<td class="num"><button class="btn" type="button" id="retry-{HOLD_ID}"'
+            f' data-post="/api/inbox/retry/{HOLD_ID}"'
+            ' data-done="the retry comes at the next tick, five minutes at the latest">Retry now</button>'
+            f'<button class="btn" type="button" data-post="/api/inbox/dismiss/{HOLD_ID}">Dismiss</button></td>',
+            fragment,
+        )
+
+    def test_should_say_when_the_retry_asked_for_comes_and_hold_no_button_until_it_is_recorded(self):
+        # Arrange
+        asked = {**ON_HOLD, "on_hold": {**ON_HOLD["on_hold"], "retry_requested": True}}
+
+        # Act
+        fragment = render_inbox_view({**EMPTY_INBOX, "signals": [asked]}, {})
+
+        # Assert
+        self.assertIn(
+            f'<p id="retry-{HOLD_ID}" tabindex="-1">'
+            "The retry comes at the next tick, five minutes at the latest.</p></td>",
+            fragment,
+        )
+        self.assertNotIn("<button", fragment)
 
     def test_should_say_why_each_region_is_empty(self):
         # Act

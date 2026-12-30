@@ -35,6 +35,7 @@ ENTITY_PARAMETER = "entity"
 TASK_REFERENCE_PREFIX = "@TASK."
 RUN_FINISHED_EVENT = "run.finished"
 ACTION_FAILED_EVENT = "tick.action_failed"
+EVENTS_CLEARING_NOTHING = (ACTION_FAILED_EVENT, "tick.action_retry_requested")
 ENDED_STATES = {"wave.closed": "closed", "wave.cancelled": "cancelled"}
 HALTED_STATES = {"wave.parked": "parked", "wave.blocked": "blocked"}
 HALT_NOUNS = {"wave.parked": "park", "wave.blocked": "block"}
@@ -396,7 +397,11 @@ def _describe_failure(action: str, failures: list[dict], ledger: dict) -> str:
     task = last["fields"].get("task")
     later = ledger["events"][ledger["events"].index(last) + 1 :]
     clearing = next(
-        (event for event in later if event["event"] != ACTION_FAILED_EVENT and event["fields"].get("task") == task),
+        (
+            event
+            for event in later
+            if event["event"] not in EVENTS_CLEARING_NOTHING and event["fields"].get("task") == task
+        ),
         None,
     )
     cleared = (

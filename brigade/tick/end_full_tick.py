@@ -74,7 +74,7 @@ def end_full_tick(runtime: Runtime, start: TickStart, ending: TickEnding) -> Non
             last_full_tick=format_instant(runtime.now),
             configuration_digest=ending.opening.configuration_digest,
             refs=_list_refs(start, snapshot),
-            due_instants=list_due_instants(snapshot, signalled),
+            due_instants=list_due_instants(snapshot, signalled, ending.last_cycle.on_hold),
             holds=rest.holds,
         )
 

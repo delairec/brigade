@@ -50,6 +50,40 @@ class TickActionFailedTest(unittest.TestCase):
             },
         )
 
+    def test_should_read_and_write_all_an_action_acts_on(self):
+        # Arrange
+        document = {
+            "action": "RebaseMilestone",
+            "project": "shop",
+            "wave": None,
+            "task": None,
+            "milestone": "M1",
+            "branch": "integration/M1",
+            "order": None,
+            "study": None,
+            "worktree": None,
+            "run": None,
+            "segment": None,
+            "error": "no remote",
+        }
+
+        # Act
+        event = TickActionFailed.from_document({"event": "tick.action_failed", **document})
+
+        # Assert
+        self.assertEqual(
+            event,
+            TickActionFailed(
+                action="RebaseMilestone",
+                project="shop",
+                milestone="M1",
+                branch="integration/M1",
+                error="no remote",
+                names_its_object=True,
+            ),
+        )
+        self.assertEqual(event.to_document(), document)
+
 
 if __name__ == "__main__":
     unittest.main()

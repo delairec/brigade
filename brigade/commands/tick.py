@@ -35,18 +35,21 @@ from brigade.git.merge_task_branch import TaskBranchMerge, merge_task_branch
 from brigade.inbox.record_check_runs import CheckRunsRecording, record_check_runs
 from brigade.ledger.append_event import append_event
 from brigade.ledger.branch_base_gone import BranchBaseGone
+from brigade.ledger.describe_tick_action import describe_tick_action
 from brigade.ledger.format_instant import format_instant
 from brigade.ledger.milestone_closed import MilestoneClosed
 from brigade.ledger.milestone_pr_described import MilestonePrDescribed
 from brigade.ledger.milestone_reported import MilestoneReported
 from brigade.ledger.order_parked import OrderParked
 from brigade.ledger.pr_merged import PrMerged
+from brigade.ledger.read_action_series import read_action_series
 from brigade.ledger.task_parked import TaskParked
 from brigade.ledger.task_preflighted import TaskPreflighted
 from brigade.ledger.task_rebased import TaskRebased
 from brigade.ledger.task_reported import TaskReported
 from brigade.ledger.task_state import TaskState
 from brigade.ledger.task_verdict import TaskVerdict
+from brigade.ledger.tick_action import TickAction
 from brigade.ledger.tick_action_failed import TickActionFailed
 from brigade.ledger.wave_closed import WaveClosed
 from brigade.ledger.wave_resumed import WaveResumed
@@ -140,13 +143,19 @@ from brigade.tick.apply_actions import apply_actions
 from brigade.tick.build_snapshot import ForgeReaders, Snapshot, build_snapshot
 from brigade.tick.decide import decide
 from brigade.tick.describe_holding_head import describe_holding_head
+from brigade.tick.drop_unplanned_actions import drop_unplanned_actions
 from brigade.tick.end_full_tick import TickEnding, end_full_tick
 from brigade.tick.find_holding_head import find_holding_head
 from brigade.tick.find_wave_start_hold import find_wave_start_hold
 from brigade.tick.head_proof import HoldingHead
 from brigade.tick.heartbeat import Heartbeat
+from brigade.tick.hold_launches import hold_launches
+from brigade.tick.identify_action import identify_action
+from brigade.tick.last_cycle import LastCycle
 from brigade.tick.ledger_reading_keeper import LedgerReadingKeeper
+from brigade.tick.list_actions_on_hold import list_actions_on_hold
 from brigade.tick.list_held_tasks import list_held_tasks
+from brigade.tick.list_unplanned_actions import TickPlan, list_unplanned_actions
 from brigade.tick.open_full_tick import open_full_tick
 from brigade.tick.pause_wave import pause_wave
 from brigade.tick.plan_connectors import plan_connectors
@@ -157,6 +166,8 @@ from brigade.tick.profile_kept_segment import BoundClients, profile_kept_segment
 from brigade.tick.read_ruled_task import read_ruled_task
 from brigade.tick.read_sleep_record import read_sleep_record
 from brigade.tick.rebase_task import rebase_task
+from brigade.tick.record_action_failure import record_action_failure
+from brigade.tick.record_action_pass import record_action_pass
 from brigade.tick.record_kept_branch import record_kept_branch
 from brigade.tick.record_review_threads import record_review_threads
 from brigade.tick.record_stall import record_stall
@@ -1067,7 +1078,7 @@ def _plan_kept_profiles(runtime: Runtime) -> tuple[ProfileKeptSegment, ...]:
 
 def _record_failure(runtime: Runtime, event: TickActionFailed) -> None:
     sys.stderr.write(f"brigade tick: {event.action} failed: {event.error}\n")
-    append_event(runtime.paths, runtime.now, event)
+    record_action_failure(runtime, event)
 
 
 def _name_the_blocked_milestone_rebases(snapshot: Snapshot) -> Snapshot:
@@ -1095,42 +1106,71 @@ def _keep_the_held_tasks(held: list[HeldTask], snapshot: Snapshot, actions: tupl
     return actions
 
 
+def _leave_out_the_actions_on_hold(runtime: Runtime, planned: set[TickAction], actions: tuple) -> tuple:
+    planned.update(identify_action(action) for action in actions)
+    on_hold = [series.acted for series in list_actions_on_hold(runtime)]
+    return tuple(action for action in actions if identify_action(action) not in on_hold)
+
+
+def _end_the_actions_planned_no_more(runtime: Runtime, planned: set[TickAction], last_cycle: LastCycle) -> LastCycle:
+    plan = TickPlan(planned=frozenset(planned), projects_read=last_cycle.snapshot.projects_read_whole)
+    drop_unplanned_actions(runtime, plan)
+    return dataclasses.replace(last_cycle, on_hold=list_actions_on_hold(runtime))
+
+
 def _bind_the_executors(runtime: Runtime, configuration: Configuration) -> Callable:
     return functools.partial(
         apply_actions,
         executors=_list_executors(runtime, configuration),
         record_failure=lambda event: _record_failure(runtime, event),
+        record_pass=lambda acted: record_action_pass(runtime, acted),
     )
+
+
+def _read_the_snapshot(runtime: Runtime, configuration: Configuration, forge: ForgeReaders) -> Snapshot:
+    snapshot = build_snapshot(runtime, configuration, forge, _find_order_recipe_refusal)
+    return hold_launches(snapshot, list_actions_on_hold(runtime))
+
+
+@dataclasses.dataclass(frozen=True)
+class _KeptByTheCycles:
+    merge_commands: set[str] = dataclasses.field(default_factory=set)
+    stalls: list[SignalStall] = dataclasses.field(default_factory=list)
+    held_tasks: list[HeldTask] = dataclasses.field(default_factory=list)
+    planned: set[TickAction] = dataclasses.field(default_factory=set)
+
+
+def _decide_the_cycle(runtime: Runtime, kept: _KeptByTheCycles, snapshot: Snapshot) -> tuple:
+    decided = _keep_the_held_tasks(kept.held_tasks, snapshot, decide(snapshot))
+    to_apply = _leave_out_the_actions_on_hold(runtime, kept.planned, decided)
+    return _hold_the_stall_signals(kept.stalls, _name_the_merge_commands(kept.merge_commands, to_apply))
 
 
 def _apply_the_actions_of_the_tick(answering: _AnsweringForge, configuration: Configuration) -> CyclesOutcome:
     runtime = answering.runtime
     forge = _read_the_forge(answering, configuration)
-    merge_commands: set[str] = set()
-    stalls: list[SignalStall] = []
-    held_tasks: list[HeldTask] = []
+    kept = _KeptByTheCycles()
     apply = _bind_the_executors(runtime, configuration)
     outcome = run_cycles(
         Cycles(
             build_snapshot=lambda: _name_the_blocked_milestone_rebases(
-                build_snapshot(runtime, configuration, forge, _find_order_recipe_refusal)
+                _read_the_snapshot(runtime, configuration, forge)
             ),
-            decide=lambda snapshot: _hold_the_stall_signals(
-                stalls,
-                _name_the_merge_commands(merge_commands, _keep_the_held_tasks(held_tasks, snapshot, decide(snapshot))),
-            ),
+            decide=functools.partial(_decide_the_cycle, runtime, kept),
             apply=apply,
             cap=CYCLE_CAP,
         )
     )
-    records = apply((*stalls, *_plan_kept_profiles(runtime)))
-    connectors = apply(_plan_registered_connectors(answering))
+    kept_profiles = _leave_out_the_actions_on_hold(runtime, kept.planned, _plan_kept_profiles(runtime))
+    records = apply((*kept.stalls, *kept_profiles))
+    planned_connectors = _plan_registered_connectors(answering)
+    connectors = apply(_leave_out_the_actions_on_hold(runtime, kept.planned, planned_connectors))
     return CyclesOutcome(
         actions_applied=outcome.actions_applied + records.applied + connectors.applied,
         actions_failed=outcome.actions_failed + len(records.failed) + len(connectors.failed),
-        merge_commands=tuple(sorted(merge_commands)),
-        held_tasks=tuple(held_tasks),
-        last_cycle=outcome.last_cycle,
+        merge_commands=tuple(sorted(kept.merge_commands)),
+        held_tasks=tuple(kept.held_tasks),
+        last_cycle=_end_the_actions_planned_no_more(runtime, kept.planned, outcome.last_cycle),
     )
 
 
@@ -1271,23 +1311,37 @@ def _list_waves_not_started(snapshot: Snapshot) -> list[dict]:
     ]
 
 
+def _describe_the_actions_on_hold(runtime: Runtime, plan: TickPlan) -> list[dict]:
+    unplanned = list_unplanned_actions(runtime, plan)
+    counted = read_action_series(runtime.read_ledger(runtime.paths.state_root).entries).values()
+    return [
+        {
+            "acted": describe_tick_action(series.acted),
+            "failures": series.failures,
+            "error": series.error,
+            "next_retry": format_instant(series.next_retry),
+            "retry_requested": series.retry_requested,
+        }
+        for series in counted
+        if series.is_on_hold and series not in unplanned
+    ]
+
+
 def _plan_dry(runtime: Runtime) -> dict:
     configuration = read_configuration(runtime, CONFIGURATION_OPTIONAL)
     answering = _leave_out_the_unanswered_logins(runtime, configuration, _list_logins_left_unanswered(runtime))
     runtime = answering.runtime
-    snapshot = build_snapshot(
-        runtime, configuration, _read_the_forge(answering, configuration), _find_order_recipe_refusal
-    )
+    snapshot = _read_the_snapshot(runtime, configuration, _read_the_forge(answering, configuration))
     list_check_runs_of = functools.cache(lambda forge_name: list_branch_check_runs(runtime, configuration, forge_name))
     actions = decide(snapshot)
+    planned: set[TickAction] = set()
+    of_the_machine = (*_plan_registered_connectors(answering), *_plan_kept_profiles(runtime))
+    decided = _leave_out_the_actions_on_hold(runtime, planned, (*actions, *of_the_machine))
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "mode": "dry-run",
         "snapshot": snapshot.to_document(),
-        "decisions": [
-            _describe_decided_action(runtime, list_check_runs_of, action)
-            for action in (*actions, *_plan_registered_connectors(answering), *_plan_kept_profiles(runtime))
-        ],
+        "decisions": [_describe_decided_action(runtime, list_check_runs_of, action) for action in decided],
         "tasks_not_launched": [held.to_document() for held in list_held_tasks(snapshot, actions)],
         "halted_waves": [
             {"wave": wave.wave, "halt": describe_wave_halt(wave.wave, wave.pause)}
@@ -1295,6 +1349,9 @@ def _plan_dry(runtime: Runtime) -> dict:
             if wave.pause is not None
         ],
         "waves_not_started": _list_waves_not_started(snapshot),
+        "actions_on_hold": _describe_the_actions_on_hold(
+            runtime, TickPlan(planned=frozenset(planned), projects_read=snapshot.projects_read_whole)
+        ),
     }
 
 
@@ -1344,6 +1401,11 @@ def _render_section(title: str, lines: list[str]) -> list[str]:
     return [title, *(f"  {line}" for line in lines)]
 
 
+def _render_action_on_hold(held: dict) -> str:
+    retried = "the next tick, as asked" if held["retry_requested"] else held["next_retry"]
+    return f"{held['acted']}  failed {held['failures']} times in a row, tried again at {retried}: {held['error']}"
+
+
 def _render_dry_run(document: dict) -> list[str]:
     snapshot_lines = [f"  {key}  {value}" for key, value in document["snapshot"].items() if key != "schema_version"]
     decision_lines = [f"  {action}" for action in document["decisions"]] or ["  no action"]
@@ -1360,6 +1422,7 @@ def _render_dry_run(document: dict) -> list[str]:
                 for wave in document["waves_not_started"]
             ],
         ),
+        *_render_section("actions on hold", [_render_action_on_hold(held) for held in document["actions_on_hold"]]),
     ]
     return ["snapshot", *snapshot_lines, "decisions", *decision_lines, *waiting_lines]
 

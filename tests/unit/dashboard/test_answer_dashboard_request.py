@@ -501,6 +501,7 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
             ("/api/inbox/dismiss/FlakyTests", ("inbox", "dismiss", "--json", "FlakyTests")),
             ("/api/inbox/dismiss/a4a5f464", ("inbox", "dismiss", "--json", "a4a5f464")),
             ("/api/inbox/dismiss-all/FlakyTests", ("inbox", "dismiss", "--with-repeats", "--json", "FlakyTests")),
+            ("/api/inbox/retry/a4a5f464", ("inbox", "retry", "--json", "a4a5f464")),
             ("/api/scheduler/wake", ("scheduler", "wake", "--json")),
             ("/api/projects/oak/pause", ("project", "pause", "--json", "oak")),
             ("/api/projects/oak/resume", ("project", "resume", "--json", "oak")),
@@ -524,6 +525,7 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
             ("/api/inbox/ratify/LongNames", ("inbox", "ratify")),
             ("/api/inbox/dismiss/LongNames", ("inbox", "dismiss")),
             ("/api/inbox/dismiss-all/LongNames", ("inbox", "dismiss")),
+            ("/api/inbox/retry/LongNames", ("inbox", "retry")),
         ]
         for target, arguments in rows:
             with self.subTest(target=target):
@@ -561,6 +563,7 @@ class AnswerDashboardRequestOfAnActionTest(unittest.TestCase):
             ("/api/inbox/ratify/FlakyTests", ("inbox", "ratify")),
             ("/api/inbox/dismiss/FlakyTests", ("inbox", "dismiss")),
             ("/api/inbox/dismiss/a4a5f464", ("inbox", "dismiss")),
+            ("/api/inbox/retry/a4a5f464", ("inbox", "retry")),
         ]
         for target, arguments in rows:
             with self.subTest(target=target):

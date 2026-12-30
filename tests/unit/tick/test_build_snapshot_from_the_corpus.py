@@ -1527,6 +1527,72 @@ class BuildSnapshotOfTheOpenWavesTest(BuildSnapshotTestCase):
         )
 
 
+def _refuse_the_pull_requests(repository: str, branch: str) -> PullRequestFacts:
+    raise CommandFailed(("gh", "pr", "list", "--head", branch), 1, "HTTP 502: Bad Gateway")
+
+
+def _refuse_the_local_branches_of_shop(project: Entity) -> LocalBranches:
+    if project.name == "shop":
+        raise CommandFailed(("gh", "api", "graphql"), 1, "HTTP 502: Bad Gateway")
+    return LocalBranches()
+
+
+class BuildSnapshotOfAProjectItReadsInPartTest(BuildSnapshotTestCase):
+    def setUp(self):
+        super().setUp()
+        self.shop_forge = "github"
+        self.write_operational_corpus()
+
+    def test_should_read_whole_every_project_it_skips_nothing_of(self):
+        # Act
+        snapshot, _ = self.build()
+
+        # Assert
+        self.assertEqual(snapshot.projects_read_whole, frozenset({"depot", "shop"}))
+
+    def test_should_not_read_whole_the_project_of_a_wave_a_milestone_or_a_branch_it_skips(self):
+        # Arrange
+        cut = MilestoneBranchCut(project="shop", milestone="M4", branch="integration/delivery", login=None)
+        started = WaveStarted(wave="w0", project="shop", tasks=("B1",))
+        for case, events, head_of_the_branch in [
+            ("the wave w0 skipped", (started, TaskState(wave="w0", task="B1", state="running")), ProcessAnswer()),
+            (
+                "the milestone M4 of shop skipped",
+                (cut, MilestonePrOpened(project="shop", milestone="M4", pr=90, login=None)),
+                ProcessAnswer(exit_code=1),
+            ),
+            (
+                "the branch integration/delivery of shop skipped",
+                (cut, MilestoneClosed(project="shop", milestone="M4", pr=90)),
+                ProcessAnswer(stdout="9c1e2d3\n"),
+            ),
+        ]:
+            with self.subTest(case=case):
+                # Arrange
+                self.setUp()
+                self.reader = _refuse_the_pull_requests
+                self.remote_answers = {
+                    ("git", "rev-parse", "--verify", "--quiet", "refs/heads/integration/delivery"): head_of_the_branch
+                }
+                for event in events:
+                    self.record(60, event)
+
+                # Act
+                snapshot, stderr = self.build()
+
+                # Assert
+                self.assertEqual(snapshot.projects_read_whole, frozenset({"depot"}))
+                self.assertEqual(stderr.count(" skipped: "), 2)
+                self.assertIn(f"brigade tick: {case}: ", stderr)
+
+    def test_should_not_read_whole_the_project_whose_leftovers_it_skips(self):
+        # Act
+        snapshot, _ = self.build(read_local_branches=_refuse_the_local_branches_of_shop)
+
+        # Assert
+        self.assertEqual(snapshot.projects_read_whole, frozenset({"depot"}))
+
+
 class BuildSnapshotOfAProjectItSkipsTest(BuildSnapshotTestCase):
     def setUp(self):
         super().setUp()

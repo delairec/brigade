@@ -1,9 +1,14 @@
 import argparse
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 
 from brigade.commands.inbox_list import COMMAND, inbox_list
+from brigade.ledger.append_event import append_event
+from brigade.ledger.tick_action_retry_requested import TickActionRetryRequested
+from brigade.tick.record_action_failure import record_action_failure
+from brigade.tick.record_action_pass import record_action_pass
 from tests.unit.commands.command_runtime import create_corpus_double, write_ledger, write_operational_corpus
 from tests.unit.commands.create_plugin_resolver import create_plugin_resolver
 from tests.unit.commands.inbox_lines import NOTE_ON_OAK_RECORDED, THREAD_DISMISSED, THREAD_RECORDED
@@ -11,6 +16,9 @@ from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
 from tests.unit.reports.document_plugin_double import DocumentPluginDouble
 from tests.unit.scripted_processes import ScriptedProcesses
+from tests.unit.tick.fail_launch import LAUNCH_OF_S3, create_failure, fail_launch
+
+NINE = datetime(2026, 10, 19, 9, 0, tzinfo=UTC)
 
 
 class InboxListTest(unittest.TestCase):
@@ -45,6 +53,7 @@ class InboxListTest(unittest.TestCase):
                         "status": "new",
                         "stale": False,
                         "last_action": None,
+                        "on_hold": None,
                     }
                 ],
                 "families": [
@@ -82,6 +91,7 @@ class InboxListTest(unittest.TestCase):
                         "status": "new",
                         "stale": False,
                         "last_action": None,
+                        "on_hold": None,
                     },
                     {
                         "id": "19757dd92a2f6de337f3946640b43670c28549c4efa10b5438feb15d3106d66f",
@@ -93,6 +103,7 @@ class InboxListTest(unittest.TestCase):
                         "status": "dismissed",
                         "stale": False,
                         "last_action": None,
+                        "on_hold": None,
                     },
                 ],
                 "families": [
@@ -111,6 +122,59 @@ class InboxListTest(unittest.TestCase):
                 "answers": [],
             },
         )
+
+
+class InboxListOfAnActionOnHoldTest(unittest.TestCase):
+    def test_should_carry_what_the_signal_tells_and_whether_its_retry_was_asked_for(self):
+        # Arrange
+        paths = create_test_paths(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        runtime = create_test_runtime(paths, now=NINE)
+        fail_launch(paths, NINE, NINE)
+        record_action_failure(runtime, create_failure())
+        told = {
+            "action": "LaunchTask",
+            "project": "shop",
+            "wave": "shop_w1",
+            "task": "S3",
+            "milestone": None,
+            "branch": "main",
+            "order": None,
+            "study": None,
+            "worktree": None,
+            "run": None,
+            "segment": None,
+            "error": "fatal: already exists",
+            "failures": 3,
+            "first_failure": "2026-10-19T09:00:00Z",
+            "next_retry": "2026-10-19T10:00:00Z",
+            "retry": "brigade inbox retry 682b0f2",
+        }
+        new_alone = argparse.Namespace(all=False)
+        before = inbox_list(new_alone, runtime)["signals"][0]
+        append_event(paths, NINE, TickActionRetryRequested(**LAUNCH_OF_S3.to_document()))
+
+        # Act
+        after = inbox_list(new_alone, runtime)["signals"][0]
+
+        # Assert
+        self.assertEqual(before["on_hold"], {**told, "retry_requested": False})
+        self.assertEqual(after["on_hold"], {**told, "retry_requested": True})
+
+    def test_should_carry_no_request_on_the_signal_of_a_hold_that_ended(self):
+        # Arrange
+        paths = create_test_paths(Path(self.enterContext(tempfile.TemporaryDirectory())))
+        runtime = create_test_runtime(paths, now=NINE)
+        fail_launch(paths, NINE, NINE)
+        record_action_failure(runtime, create_failure())
+        record_action_pass(runtime, LAUNCH_OF_S3)
+
+        # Act
+        document = inbox_list(argparse.Namespace(all=True), runtime)
+
+        # Assert
+        (signal,) = document["signals"]
+        self.assertEqual(signal["status"], "dismissed")
+        self.assertEqual(signal["on_hold"]["retry_requested"], False)
 
 
 class InboxListOfProposedPatternsTest(unittest.TestCase):

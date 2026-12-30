@@ -103,6 +103,7 @@ class ReadLeftoversTestCase(unittest.TestCase):
         self.repository = self.root / "shop"
         self.sprout = self.repository / ".brigade" / "worktrees" / "S7"
         self.state_root = self.root / "state"
+        self.unread: list[str] = []
         self.shop = Entity(
             name="shop",
             fields=(
@@ -121,6 +122,7 @@ class ReadLeftoversTestCase(unittest.TestCase):
             read_local_branches=LocalBranchesReaderDouble(stale),
             read_environment=lambda project, key: {},
             now=NOW,
+            note_unread=self.unread.append,
         )
 
     def list_worktrees(self, *records: str) -> ProcessAnswer:
@@ -433,6 +435,7 @@ class ReadAStaleWorktreeTest(ReadLeftoversTestCase):
             read_local_branches=LocalBranchesReaderDouble([]),
             read_environment=lambda project, key: {},
             now=NOW,
+            note_unread=self.unread.append,
         )
 
         # Act
@@ -504,6 +507,7 @@ class ReadTheLeftoversOfAProjectItCannotReadTest(ReadLeftoversTestCase):
             read_local_branches=FailingLocalBranchesReaderDouble(),
             read_environment=lambda project, key: {},
             now=NOW,
+            note_unread=self.unread.append,
         )
         errors = io.StringIO()
 
@@ -514,6 +518,7 @@ class ReadTheLeftoversOfAProjectItCannotReadTest(ReadLeftoversTestCase):
         # Assert
         self.assertEqual(leftovers, ())
         self.assertRegex(errors.getvalue(), "^brigade tick: the leftovers of shop skipped: ")
+        self.assertEqual(self.unread, ["shop"])
 
 
 class LeftoverFactsTest(unittest.TestCase):

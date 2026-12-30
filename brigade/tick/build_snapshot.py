@@ -231,6 +231,7 @@ class TaskFacts:
     merge_worktree_to_open: str | None = None
     last_action: datetime | None = None
     parked_reason: str | None = None
+    launch_hold: str | None = None
 
     def to_document(self) -> dict:
         return {
@@ -418,6 +419,11 @@ class Snapshot:
     kept_branches: frozenset[BranchKept] = frozenset()
     signalled_undated_branches: frozenset[str] = frozenset()
     fallback: FallbackFacts | None = None
+    projects_read_in_part: frozenset[str] = frozenset()
+
+    @property
+    def projects_read_whole(self) -> frozenset[str]:
+        return frozenset(project.name for project in self.projects) - self.projects_read_in_part
 
     def to_document(self) -> dict:
         return {
@@ -512,6 +518,7 @@ class WaveReading:
     runs: tuple[dict, ...]
     projects: tuple[Entity, ...]
     forge: ForgeReaders
+    projects_read_in_part: set[str]
 
 
 def _is_verification_fact(event, wave: str, task: str) -> bool:
@@ -533,6 +540,7 @@ def _read_wave_facts(runtime: Runtime, reading: WaveReading, started: WaveStarte
         return _collect_wave_facts(runtime, reading, started)
     except (CommandFailed, TaskTypeMissing) as failure:
         sys.stderr.write(f"brigade tick: the wave {started.wave} skipped: {failure}\n")
+        reading.projects_read_in_part.add(started.project)
         return None
 
 
@@ -1035,6 +1043,7 @@ def _assemble_reading(runtime: Runtime, configuration: Configuration, forge: For
         runs=tuple(runs),
         projects=read_projects(runtime),
         forge=forge,
+        projects_read_in_part=set(),
     )
 
 
@@ -1240,6 +1249,7 @@ def _read_readable_milestone_facts(
         return _read_milestone_facts(runtime, reading, cut)
     except BrigadeError as failure:
         sys.stderr.write(f"brigade tick: the milestone {cut.milestone} of {cut.project} skipped: {failure}\n")
+        reading.projects_read_in_part.add(cut.project)
         return None
 
 
@@ -1280,6 +1290,7 @@ def _read_integration_branches(
                 started,
             ),
             is_alive=is_recorded_process_alive,
+            note_unread=reading.projects_read_in_part.add,
         ),
     )
 
@@ -1301,6 +1312,7 @@ def _read_leftovers(
             read_local_branches=reading.forge.read_local_branches,
             read_environment=reading.forge.read_environment,
             now=runtime.now,
+            note_unread=reading.projects_read_in_part.add,
         ),
     )
 
@@ -1357,6 +1369,30 @@ def _read_studies(runtime: Runtime, reading: WaveReading) -> tuple[StudyFacts, .
     )
 
 
+def _read_snapshot(
+    runtime: Runtime, reading: WaveReading, find_recipe_refusal: Callable[[Runtime, Order], str | None]
+) -> Snapshot:
+    projects = _read_registered_projects(runtime, reading)
+    projects_read = frozenset(project.name for project in projects)
+    return Snapshot(
+        now=runtime.now.astimezone(),
+        waves=_read_open_waves(runtime, reading, projects_read),
+        projects=projects,
+        studies=_read_studies(runtime, reading),
+        live_study_runs=read_live_study_runs(runtime.paths.state_root, is_recorded_process_alive),
+        orders=_read_orders(runtime, reading, find_recipe_refusal),
+        live_order_runs=read_live_order_runs(runtime.paths.state_root, is_recorded_process_alive),
+        study_runs=reading.configuration.study_runs,
+        stall_after=reading.configuration.stall_after,
+        rate_limits=_read_rate_limits(reading, runtime.now),
+        milestones=_read_milestones(runtime, reading, projects_read),
+        integration_branches=_read_integration_branches(runtime, reading.configuration, reading, projects_read),
+        leftovers=_read_leftovers(runtime, reading, projects_read),
+        **_read_named_branches(reading),
+        fallback=_read_fallback_facts(reading.configuration),
+    )
+
+
 def build_snapshot(
     runtime: Runtime,
     configuration: Configuration,
@@ -1368,22 +1404,5 @@ def build_snapshot(
     require_operational_corpus(runtime.paths)
     runtime = dataclasses.replace(runtime, run_process=remember_process_records(runtime.run_process))
     reading = _assemble_reading(runtime, configuration, forge)
-    projects = _read_registered_projects(runtime, reading)
-    projects_read = frozenset(project.name for project in projects)
-    return Snapshot(
-        now=runtime.now.astimezone(),
-        waves=_read_open_waves(runtime, reading, projects_read),
-        projects=projects,
-        studies=_read_studies(runtime, reading),
-        live_study_runs=read_live_study_runs(runtime.paths.state_root, is_recorded_process_alive),
-        orders=_read_orders(runtime, reading, find_recipe_refusal),
-        live_order_runs=read_live_order_runs(runtime.paths.state_root, is_recorded_process_alive),
-        study_runs=configuration.study_runs,
-        stall_after=configuration.stall_after,
-        rate_limits=_read_rate_limits(reading, runtime.now),
-        milestones=_read_milestones(runtime, reading, projects_read),
-        integration_branches=_read_integration_branches(runtime, configuration, reading, projects_read),
-        leftovers=_read_leftovers(runtime, reading, projects_read),
-        **_read_named_branches(reading),
-        fallback=_read_fallback_facts(configuration),
-    )
+    snapshot = _read_snapshot(runtime, reading, find_recipe_refusal)
+    return dataclasses.replace(snapshot, projects_read_in_part=frozenset(reading.projects_read_in_part))

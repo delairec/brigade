@@ -543,7 +543,12 @@ class RenderWaveCourseTest(unittest.TestCase):
 
     def test_should_say_when_the_ledger_tells_nothing_cleared_a_failed_action(self):
         # Arrange
-        ledger = {**LEDGER, "events": [STARTED, MERGE_FAILED]}
+        retry_requested = {
+            "at": "2026-10-19T08:20:00Z",
+            "event": "tick.action_retry_requested",
+            "fields": {"action": "merge", "task": "B27"},
+        }
+        ledger = {**LEDGER, "events": [STARTED, MERGE_FAILED, retry_requested]}
 
         # Act
         fragment = render_wave(WavePage(shown={**SHOWN, "ledger": ledger}, project=ON_GITHUB))
