@@ -26665,6 +26665,7 @@ TASK B349
 	TYPE fix
 	COMPONENT "registry"
 	ROLE ada
+	CORRECTS 17
 	DESC "delivers"
 		+ "@DECISION.EachFieldOfARegisteredProjectHasOneWriterProjectAddForItsDiscoveredFieldsSetAndUnsetForItsSettingsPauseAndResumeForStatus"
 		+ "and, for its question,"
