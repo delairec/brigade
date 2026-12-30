@@ -9,7 +9,8 @@ from pathlib import Path
 from brigade.commands.project_add import COMMAND, project_add
 from brigade.errors import BrigadeError, UsageError
 from brigade.registry.render_project_schema import render_area_schema
-from tests.unit.commands.command_runtime import ProcessAnswer, ScriptedProcessRunner
+from brigade.system.run_process import ProcessRecord, ProcessRequest
+from tests.unit.commands.command_runtime import ProcessAnswer, ScriptedProcessRunner, answer, refuse_process
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
 from tests.unit.terminal_double import TerminalDouble
@@ -142,7 +143,11 @@ class ProjectAddTest(unittest.TestCase):
             project_add(request, self.runtime)
 
         # Assert
-        self.assertEqual(str(refusal.exception), "@PROJECT.app is already registered; --force replaces it")
+        self.assertEqual(
+            str(refusal.exception),
+            "@PROJECT.app is already registered; --force rewrites what is discovered of it and keeps its settings and"
+            " its status",
+        )
 
     def test_should_refuse_a_path_already_registered_unless_forced(self):
         # Arrange
@@ -160,7 +165,9 @@ class ProjectAddTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(
-            str(refusal.exception), f"{self.repository} is already registered as @PROJECT.old; --force replaces it"
+            str(refusal.exception),
+            f"{self.repository} is already registered as @PROJECT.old; --force rewrites what is discovered of it and"
+            " keeps its settings and its status",
         )
 
     def test_should_refuse_a_name_that_is_not_an_identifier(self):
@@ -402,7 +409,11 @@ class ProjectAddInitCorpusTest(unittest.TestCase):
             project_add(request, self.runtime)
 
         # Assert
-        self.assertEqual(str(refusal.exception), "@PROJECT.app is already registered; --force replaces it")
+        self.assertEqual(
+            str(refusal.exception),
+            "@PROJECT.app is already registered; --force rewrites what is discovered of it and keeps its settings and"
+            " its status",
+        )
 
     def test_should_refuse_a_corpus_folder_outside_the_repository(self):
         for folder in ["/srv/specs", "../specs", ".."]:
@@ -719,9 +730,9 @@ class ProjectAddForcedOnARegisteredProjectTest(unittest.TestCase):
             "\tSLOTS 2\n\tMERGE squash\n\tSTATUS paused\n"
         )
 
-    def add(self, terminal: TerminalDouble, **options) -> dict:
+    def add(self, terminal: TerminalDouble, fallback=refuse_process, **options) -> dict:
         runtime = create_test_runtime(
-            self.paths, run_process=ScriptedProcessRunner(self.answers).run, ask_on_terminal=terminal.ask
+            self.paths, run_process=ScriptedProcessRunner(self.answers, fallback).run, ask_on_terminal=terminal.ask
         )
         return project_add(_create_request(self.repository, force=True, **options), runtime)
 
@@ -736,6 +747,28 @@ class ProjectAddForcedOnARegisteredProjectTest(unittest.TestCase):
         self.assertEqual(
             self.registry.read_text(),
             f'PROJECT tidepool\n\tPATH "{self.repository}"\n\tREMOTE "acme/app"\n\tMAIN "main"\n\tFORGE "github"\n'
+            "\tSLOTS 2\n\tMERGE squash\n\tSTATUS paused\n",
+        )
+
+    def test_should_keep_the_whole_value_of_a_setting_written_by_hand_in_another_layout(self):
+        # Arrange
+        canonical_text = self.registry.read_text()
+        self.registry.write_text(canonical_text.replace("\t", "  "))
+        del self.answers["awawa", "fmt"]
+        no_terminal = TerminalDouble(None)
+
+        def write_canonical_text(request: ProcessRequest) -> ProcessRecord:
+            file = Path(request.argv[2])
+            file.write_text(file.read_text().replace("  ", "\t"))
+            return answer(request, "")
+
+        # Act
+        self.add(no_terminal, fallback=write_canonical_text)
+
+        # Assert
+        self.assertEqual(
+            self.registry.read_text(),
+            f'PROJECT app\n\tPATH "{self.repository}"\n\tREMOTE "acme/app"\n\tMAIN "main"\n\tFORGE "github"\n'
             "\tSLOTS 2\n\tMERGE squash\n\tSTATUS paused\n",
         )
 

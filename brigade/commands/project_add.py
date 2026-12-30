@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.commands._resolve_project_forge import resolve_project_forge
+from brigade.corpus.format_text import format_text
 from brigade.corpus.read_entities import Entity, EntityField
 from brigade.errors import BrigadeError, UsageError
 from brigade.git.detect_repository import detect_repository
@@ -41,6 +42,7 @@ CONTROL_MODE = "control"
 AREA_MODE = "area"
 CORPUS_MODES = (CONTROL_MODE, AREA_MODE)
 DEFAULT_AREA_FOLDER = "brigade"
+FORCE_EFFECT = "--force rewrites what is discovered of it and keeps its settings and its status"
 MODE_QUESTION = "Corpus mode, control or area: "
 AREA_ANCHORS_WARNING = (
     "brigade project add: in area the lint does not check the IMPL anchors;"
@@ -61,12 +63,10 @@ class _Registration:
         path = next(field for field in self.entity.fields if field.name == "PATH")
         same_path = [project for project in projects if path in project.fields]
         if same_path and not self.force:
-            raise BrigadeError(
-                f"{path.value} is already registered as @PROJECT.{same_path[0].name}; --force replaces it"
-            )
+            raise BrigadeError(f"{path.value} is already registered as @PROJECT.{same_path[0].name}; {FORCE_EFFECT}")
         same_name = [project for project in projects if project.name == self.entity.name]
         if same_name and not self.force:
-            raise BrigadeError(f"@PROJECT.{self.entity.name} is already registered; --force replaces it")
+            raise BrigadeError(f"@PROJECT.{self.entity.name} is already registered; {FORCE_EFFECT}")
         return next(iter(same_path + same_name), None)
 
     def choose_removed(self) -> None:
@@ -77,7 +77,8 @@ class _Registration:
     def rewrite(self, text: str) -> str:
         registered = self.find_registered()
         if registered is not None:
-            rewritten = rewrite_project_entity(text, ProjectRewrite(registered, self.entity, self.removed))
+            formatted = format_text(self.runtime.run_process, text)
+            rewritten = rewrite_project_entity(formatted, ProjectRewrite(registered, self.entity, self.removed))
             self.entity = rewritten.project
             self.replaced = True
             return rewritten.text

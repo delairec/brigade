@@ -118,6 +118,29 @@ class BrigadeProjectAddForcedOnAPausedProjectTest(ProjectTestCase):
             "brigade project add: shop\nbrigade project add: shop\n",
         )
 
+    def test_should_keep_the_whole_value_of_a_setting_whatever_layout_it_was_written_in(self):
+        for layout, private in [
+            ("continued by one tab", '\tPRIVATE "stn_[0-9a-f]"\n\t+ "{12}"\n'),
+            ("indented by two spaces", '  PRIVATE "stn_[0-9a-f]"\n    + "{12}"\n'),
+        ]:
+            with self.subTest(layout=layout):
+                # Arrange
+                self.registry.write_text(
+                    f'PROJECT shop\n\tPATH "{self.project.path}"\n\tMAIN "master"\n\tFORGE "none"\n'
+                    f"{private}\tSTATUS paused\n"
+                )
+
+                # Act
+                completed = self.run_project("add", str(self.project.path), "--name", "shop", "--force")
+
+                # Assert
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(
+                    self.registry.read_text(),
+                    f'PROJECT shop\n\tPATH "{self.project.path}"\n\tMAIN "main"\n\tFORGE "none"\n'
+                    '\tPRIVATE "stn_[0-9a-f] {12}"\n\tSTATUS paused\n',
+                )
+
 
 class BrigadeProjectListTest(ProjectTestCase):
     def setUp(self):
