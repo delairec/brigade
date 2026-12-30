@@ -500,7 +500,8 @@ OPEN_PULL_REQUEST = (
     ' "completedAt": "2026-10-30T14:03:10Z"},'
     '{"__typename": "CheckRun", "name": "lint", "status": "IN_PROGRESS", "conclusion": "",'
     ' "completedAt": "0001-01-01T00:00:00Z"},'
-    '{"__typename": "StatusContext", "context": "deploy", "state": "SUCCESS"}]}]'
+    '{"__typename": "StatusContext", "context": "ci/deploy", "state": "SUCCESS",'
+    ' "startedAt": "2026-10-30T14:02:00Z", "targetUrl": "https://ci.example.com/deploy/3"}]}]'
 )
 UNREVIEWED_PULL_REQUEST = (
     '[{"number": 42, "state": "MERGED", "headRefOid": "0123abc", "baseRefName": "integration/M1-empty-cart",'
@@ -513,7 +514,7 @@ def create_gh_answering(*stdouts: str) -> GhDouble:
 
 
 class FindPullRequestTest(unittest.TestCase):
-    def test_should_describe_the_pull_request_of_the_branch_with_its_check_runs_its_review_and_its_base(self):
+    def test_should_describe_the_pull_request_of_the_branch_with_its_checks_its_review_and_its_base(self):
         # Arrange
         gh = create_gh_answering(OPEN_PULL_REQUEST, "3\n")
         runtime = create_test_runtime(run_process=gh)
@@ -532,6 +533,7 @@ class FindPullRequestTest(unittest.TestCase):
                     "checks": [
                         {"name": "tests", "conclusion": "failure", "completed_at": "2026-10-30T14:03:10Z"},
                         {"name": "lint", "conclusion": "pending", "completed_at": "0001-01-01T00:00:00Z"},
+                        {"name": "ci/deploy", "conclusion": "success", "completed_at": "2026-10-30T14:02:00Z"},
                     ],
                     "review": "changes_requested",
                     "behind": True,
@@ -721,7 +723,11 @@ LISTED_PAGE = {
                                             "contexts": {
                                                 "nodes": [
                                                     {"__typename": "CheckRun", "name": "unit", "conclusion": None},
-                                                    {"__typename": "StatusContext"},
+                                                    {
+                                                        "__typename": "StatusContext",
+                                                        "context": "ci/deploy",
+                                                        "state": "PENDING",
+                                                    },
                                                 ]
                                             }
                                         }
@@ -790,6 +796,17 @@ class ListPullRequestsOfEveryStateTest(unittest.TestCase):
             ),
         )
 
+    def test_should_ask_the_commit_statuses_beside_the_check_runs(self):
+        # Arrange
+        no_page = "[]"
+        gh = create_gh(no_page)
+
+        # Act
+        list_pull_requests({**MILESTONES_REQUEST, "state": "all"}, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertIn("... on StatusContext { context state }", gh.requests[0].argv[-1])
+
     def test_should_present_the_pull_requests_of_every_page_the_forge_answers(self):
         # Arrange
         gh = create_gh(json.dumps([LISTED_PAGE, MERGED_PAGE]))
@@ -828,7 +845,10 @@ class ListPullRequestsOfEveryStateTest(unittest.TestCase):
                         "draft": True,
                         "review": "approved",
                         "reviews": 2,
-                        "checks": [{"name": "unit", "conclusion": "pending"}],
+                        "checks": [
+                            {"name": "unit", "conclusion": "pending"},
+                            {"name": "ci/deploy", "conclusion": "pending"},
+                        ],
                     },
                     {
                         "number": 5,
@@ -887,7 +907,10 @@ class ListOpenPullRequestsTest(unittest.TestCase):
                         "draft": True,
                         "review": "approved",
                         "reviews": 2,
-                        "checks": [{"name": "unit", "conclusion": "pending"}],
+                        "checks": [
+                            {"name": "unit", "conclusion": "pending"},
+                            {"name": "ci/deploy", "conclusion": "pending"},
+                        ],
                     },
                 ],
             },
@@ -919,7 +942,41 @@ class ListOpenPullRequestsTest(unittest.TestCase):
         )
 
 
+STATES_AND_CHECKS = [
+    ("SUCCESS", [{"name": "ci/deploy", "conclusion": "success"}]),
+    ("FAILURE", [{"name": "ci/deploy", "conclusion": "failure"}]),
+    ("ERROR", [{"name": "ci/deploy", "conclusion": "failure"}]),
+    ("PENDING", [{"name": "ci/deploy", "conclusion": "pending"}]),
+    ("EXPECTED", []),
+]
+
+
+def create_pull_request_with_status(state: str) -> str:
+    return json.dumps(
+        {
+            "number": 160,
+            "title": "test: cover the rest",
+            "body": "Coverage\n",
+            "headRefName": "test/unit-coverage-rest",
+            "headRefOid": "4f2a9c1",
+            "statusCheckRollup": [{"__typename": "StatusContext", "context": "ci/deploy", "state": state}],
+        }
+    )
+
+
 class ReadPullRequestTest(unittest.TestCase):
+    def test_should_read_a_commit_status_as_a_check_once_it_is_reported(self):
+        for state, expected_checks in STATES_AND_CHECKS:
+            with self.subTest(state=state):
+                # Arrange
+                runtime = create_test_runtime(run_process=create_gh(create_pull_request_with_status(state)))
+
+                # Act
+                details = read_pull_request({**MILESTONES_REQUEST, "number": 160}, runtime)
+
+                # Assert
+                self.assertEqual(details["pull_request"]["checks"], expected_checks)
+
     def test_should_describe_the_pull_request_its_head_and_its_checks(self):
         # Arrange
         gh = create_gh(
@@ -1373,7 +1430,13 @@ OPEN_PULL_REQUESTS_PAGES = json.dumps(
                                                                 "completedAt": None,
                                                                 "detailsUrl": None,
                                                             },
-                                                            {"__typename": "StatusContext"},
+                                                            {
+                                                                "__typename": "StatusContext",
+                                                                "context": "ci/deploy",
+                                                                "state": "ERROR",
+                                                                "completedAt": "2026-10-30T14:02:00Z",
+                                                                "detailsUrl": "https://ci.example.com/deploy/3",
+                                                            },
                                                         ]
                                                     }
                                                 },
@@ -1488,6 +1551,16 @@ class ListCheckRunsTest(unittest.TestCase):
                         "link": None,
                     },
                     {
+                        "pull_request": 12,
+                        "branch": "task/shop_w1/S3",
+                        "base": "integration/carts",
+                        "head": "0123abc",
+                        "name": "ci/deploy",
+                        "conclusion": "failure",
+                        "completed_at": "2026-10-30T14:02:00Z",
+                        "link": "https://ci.example.com/deploy/3",
+                    },
+                    {
                         "pull_request": None,
                         "branch": "main",
                         "base": None,
@@ -1500,6 +1573,18 @@ class ListCheckRunsTest(unittest.TestCase):
                 ],
             },
         )
+
+    def test_should_ask_the_commit_statuses_beside_the_check_runs(self):
+        # Arrange
+        gh = create_gh_answering_in_turn([NO_OPEN_PULL_REQUEST, MISSING_BRANCH])
+
+        # Act
+        list_check_runs(CHECK_RUNS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        status_fields = "... on StatusContext { context state completedAt: createdAt detailsUrl: targetUrl }"
+        self.assertIn(status_fields, gh.requests[0].argv[-1])
+        self.assertIn(status_fields, gh.requests[1].argv[-1])
 
     def test_should_answer_no_check_run_of_a_branch_the_forge_does_not_hold(self):
         # Arrange
@@ -1605,7 +1690,39 @@ def create_gh_failing_on_the_branch(error: str) -> GhDouble:
     return GhDouble(answer)
 
 
+def create_gh_refusing_the_rules(error: str) -> GhDouble:
+    def answer(request: ProcessRequest, rank: int) -> tuple[int, str]:
+        if rank == 1:
+            raise CommandFailed(request.argv, 1, error)
+        return 0, PROTECTION_REQUIRING_LINT_AND_BUILD
+
+    return GhDouble(answer)
+
+
 class ListRequiredChecksTest(unittest.TestCase):
+    def test_should_answer_the_older_protection_alone_where_the_plan_of_the_repository_holds_no_rules(self):
+        # Arrange
+        gh = create_gh_refusing_the_rules(
+            "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)"
+        )
+
+        # Act
+        answer = list_required_checks(REQUIRED_CHECKS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertEqual(answer, {"schema_version": 1, "checks": ["lint", "build"]})
+
+    def test_should_not_read_as_without_rules_a_branch_the_account_may_not_read(self):
+        # Arrange
+        gh = create_gh_refusing_the_rules("gh: Resource not accessible by personal access token (HTTP 403)")
+
+        # Act
+        with self.assertRaises(CommandFailed) as raised:
+            list_required_checks(REQUIRED_CHECKS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertIn("Resource not accessible", str(raised.exception))
+
     def test_should_answer_the_checks_a_branch_requires_each_once(self):
         for source, rules, protection, expected_checks in RULES_PROTECTIONS_AND_REQUIRED_CHECKS:
             with self.subTest(source=source):

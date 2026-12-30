@@ -67,7 +67,11 @@ no rebase and no verification, and launches no repair.
 
 The checks a branch requires are read on GitHub from the rules of the branch and from its older branch protection,
 added together. A branch neither of them requires a check on, a milestone branch or a task branch, is read with the
-list of the `MAIN` of the project.
+list of the `MAIN` of the project. A private repository of a free plan, on which GitHub holds no rules, is read as
+requiring what its older protection says, none as a rule.
+
+A commit status, which an external service posts on a commit without a check run, is read as a check run of its name:
+`success` passes, `failure` and `error` fail, `pending` is waited for, and one GitHub still expects has not run.
 
 Where the forge requires no check on `MAIN` either, `COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED` of the `PROJECT` decides:
 

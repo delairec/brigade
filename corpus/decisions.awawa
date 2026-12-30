@@ -10662,3 +10662,32 @@ DECISION ARequiredCheckMissingFromAPullRequestIsCountedAsACheckAwaitedOrNeverSta
 		+ "of whose other checks passed was green"
 	SOURCE "the reading of the session that delivered @TASK.B347, 2026-12-30"
 		REF @TASK.B347
+
+DECISION ACommitStatusIsReadAsACheckRunAndAPlanWithoutRulesAsABranchTheRulesRequireNoCheckOn
+	TITLE "a commit status of GitHub is read as a check run of its name, required or optional"
+		+ "alike, and a repository whose plan holds no rules is read as a branch its rules require"
+		+ "no check on"
+	STATUS active
+	DESC "binds @TASK.B347"
+		REF @TASK.B347
+	DESC "the checks a branch requires name commit statuses as well as check runs, so the forge"
+		+ "adapter describes both the same way: success passes, failure and error are a failure,"
+		+ "pending is pending"
+	DESC "a commit status GitHub answers as expected is not reported yet: it is left out, and a"
+		+ "required one is then a required check that did not run"
+	DESC "a commit status the forge does not require is an optional check run, and counts where"
+		+ "every check run of the project counts"
+	DESC "GitHub refuses the rules of a branch with HTTP 403 on a private repository of a free"
+		+ "plan, asking to upgrade or to make it public: that refusal alone is read as no rule, and"
+		+ "any other one still fails the reading"
+	REJECTED "a commit status read only where the forge requires it: a project whose external CI"
+		+ "reports by commit statuses, and whose list was forgotten on the forge, would have a pull"
+		+ "request whose tests fail merged"
+	REJECTED "every HTTP 403 read as no rule: an account that may not read the rules, or a rate"
+		+ "limit, would leave out the checks the forge requires"
+	RATIONALE "a required commit status of success was counted missing, which blocked for good a"
+		+ "pull request GitHub shows mergeable; the 403 stopped the tick on every private project"
+		+ "of a free plan"
+	SOURCE "the review of #515, whose two findings this answers, and the reading of the session"
+		+ "that answered it, 2026-12-30: gh api repos/<repository>/rules/branches/<branch> and"
+		+ "repos/<repository>/branches/<branch> on three private repositories"
