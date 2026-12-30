@@ -26661,7 +26661,8 @@ TASK B349
 	TITLE "brigade project add --force rewrites the fields it discovers and keeps the settings of"
 		+ "the project already registered: on a terminal it asks which to keep, and it leaves"
 		+ "STATUS as written"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 516
 	TYPE fix
 	COMPONENT "registry"
 	ROLE ada
