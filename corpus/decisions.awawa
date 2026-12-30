@@ -10571,7 +10571,8 @@ DECISION ABrigadeProjectCommandAsksBeforeAValueWrittenIsLostSayingWhatItWillDoAn
 
 DECISION AnActionARedHeadHoldsIsNoPassALaunchOnHoldTakesNoBuildSlotAndWhatTheTickSkipsKeepsItsCount
 	TITLE "an action a red head holds is neither a pass nor a failure, a launch on hold takes no"
-		+ "build slot, and a leftover naming no task nor branch is told apart by its worktree"
+		+ "build slot, a leftover naming no task nor branch is told apart by its worktree, and the"
+		+ "profile of a kept segment by its run and its segment"
 	STATUS active
 	DESC "an action the red or pending head of a branch holds back leaves its failures in a row as"
 		+ "they are: it was planned, and nothing was applied that could pass or fail"
@@ -10585,6 +10586,8 @@ DECISION AnActionARedHeadHoldsIsNoPassALaunchOnHoldTakesNoBuildSlotAndWhatTheTic
 		+ "from one again"
 	DESC "an action that names neither a task nor a branch, a leftover among them, is told apart by"
 		+ "the worktree it names"
+	DESC "the profile of a kept segment is told apart by the run and the segment it names: two"
+		+ "segments are two actions, and one on hold keeps no other from its profile"
 	DESC "an action naming its wave alone belongs to the project that started the wave"
 	DESC "an action planned no more is left out of the first and last instants a wave is read from:"
 		+ "it can be recorded after the wave closed"

@@ -62,6 +62,8 @@ class TickActionFailedTest(unittest.TestCase):
             "order": None,
             "study": None,
             "worktree": None,
+            "run": None,
+            "segment": None,
             "error": "no remote",
         }
 

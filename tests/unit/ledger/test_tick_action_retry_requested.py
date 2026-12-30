@@ -12,6 +12,8 @@ DOCUMENT = {
     "order": None,
     "study": None,
     "worktree": None,
+    "run": None,
+    "segment": None,
 }
 
 

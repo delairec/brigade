@@ -12,6 +12,8 @@ class TickAction:
     order: str | None = None
     study: str | None = None
     worktree: str | None = None
+    run: str | None = None
+    segment: int | None = None
 
     @classmethod
     def from_document(cls, document: dict) -> "TickAction":

@@ -1161,7 +1161,8 @@ def _apply_the_actions_of_the_tick(answering: _AnsweringForge, configuration: Co
             cap=CYCLE_CAP,
         )
     )
-    records = apply((*kept.stalls, *_plan_kept_profiles(runtime)))
+    kept_profiles = _leave_out_the_actions_on_hold(runtime, kept.planned, _plan_kept_profiles(runtime))
+    records = apply((*kept.stalls, *kept_profiles))
     planned_connectors = _plan_registered_connectors(answering)
     connectors = apply(_leave_out_the_actions_on_hold(runtime, kept.planned, planned_connectors))
     return CyclesOutcome(
@@ -1334,15 +1335,13 @@ def _plan_dry(runtime: Runtime) -> dict:
     list_check_runs_of = functools.cache(lambda forge_name: list_branch_check_runs(runtime, configuration, forge_name))
     actions = decide(snapshot)
     planned: set[TickAction] = set()
-    decided = _leave_out_the_actions_on_hold(runtime, planned, (*actions, *_plan_registered_connectors(answering)))
+    of_the_machine = (*_plan_registered_connectors(answering), *_plan_kept_profiles(runtime))
+    decided = _leave_out_the_actions_on_hold(runtime, planned, (*actions, *of_the_machine))
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "mode": "dry-run",
         "snapshot": snapshot.to_document(),
-        "decisions": [
-            _describe_decided_action(runtime, list_check_runs_of, action)
-            for action in (*decided, *_plan_kept_profiles(runtime))
-        ],
+        "decisions": [_describe_decided_action(runtime, list_check_runs_of, action) for action in decided],
         "tasks_not_launched": [held.to_document() for held in list_held_tasks(snapshot, actions)],
         "halted_waves": [
             {"wave": wave.wave, "halt": describe_wave_halt(wave.wave, wave.pause)}

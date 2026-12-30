@@ -208,6 +208,25 @@ class TickWithALogFileTest(unittest.TestCase):
         self.assertEqual(log_file.read_text(encoding="utf-8"), "")
 
 
+PROFILE_OF_THE_FIRST_RUN_FAILED = {
+    "schema_version": 1,
+    "ts": "2026-10-07T08:50:00Z",
+    "event": "tick.action_failed",
+    "action": "ProfileKeptSegment",
+    "project": None,
+    "wave": None,
+    "task": None,
+    "milestone": None,
+    "branch": None,
+    "order": None,
+    "study": None,
+    "worktree": None,
+    "run": FIRST_RUN,
+    "segment": 1,
+    "error": "the ledger is not writable",
+}
+
+
 class TickOnAnEmptyMachineTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -333,6 +352,51 @@ class TickOnAnEmptyMachineTest(unittest.TestCase):
         # Assert
         self.assertEqual(
             document["decisions"], [{"action": "ProfileKeptSegment", "run": "20261007T090000Z-b70a01", "segment": 1}]
+        )
+
+    def _keep_two_segments_the_first_on_hold(self) -> None:
+        for run in (FIRST_RUN, SECOND_RUN):
+            write_run(
+                self.root / "state",
+                create_run_record(run, None, None),
+                create_run_result(run, "done", "2026-10-06T10:00:00Z"),
+            )
+        write_ledger(self.root, [PROFILE_OF_THE_FIRST_RUN_FAILED] * 3)
+
+    def test_should_profile_the_other_kept_segments_while_one_is_on_hold(self):
+        # Arrange
+        self._keep_two_segments_the_first_on_hold()
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), _create_quiet_runtime(self.root))
+
+        # Assert
+        [ledger_file] = (self.root / "state" / "ledger").glob("*.jsonl")
+        self.assertEqual(
+            list(map(json.loads, ledger_file.read_text(encoding="utf-8").splitlines()))[3:],
+            [create_unread_profile(SECOND_RUN, "2026-10-07T09:00:00Z", finished_at="2026-10-06T10:00:00Z")],
+        )
+
+    def test_should_name_on_a_dry_run_the_kept_segment_whose_profile_is_on_hold(self):
+        # Arrange
+        self._keep_two_segments_the_first_on_hold()
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), _create_quiet_runtime(self.root))
+
+        # Assert
+        self.assertEqual(document["decisions"], [{"action": "ProfileKeptSegment", "run": SECOND_RUN, "segment": 1}])
+        self.assertEqual(
+            document["actions_on_hold"],
+            [
+                {
+                    "acted": f"profile kept segment on run {FIRST_RUN}, segment 1",
+                    "failures": 3,
+                    "error": "the ledger is not writable",
+                    "next_retry": "2026-10-07T09:50:00Z",
+                    "retry_requested": False,
+                }
+            ],
         )
 
     def test_should_write_no_tick_trail_on_a_dry_run(self):
@@ -1414,6 +1478,8 @@ class TickApplyingTheActionsOfAWaveTest(unittest.TestCase):
                     "order": None,
                     "study": None,
                     "worktree": None,
+                    "run": None,
+                    "segment": None,
                     "error": "the setup of @TASK.T7 failed: make deps exited 2: No rule to make target 'deps'.",
                 },
                 {
@@ -3385,6 +3451,8 @@ class TickMergingAVerifiedTaskTest(unittest.TestCase):
                     "order": None,
                     "study": None,
                     "worktree": None,
+                    "run": None,
+                    "segment": None,
                     "error": "gh pr merge failed: Head branch was modified. Review and try the merge again.",
                 },
             ],
@@ -6570,6 +6638,8 @@ class TickRecordingTheFailingCheckRunsTest(unittest.TestCase):
                     "order": None,
                     "study": None,
                     "worktree": None,
+                    "run": None,
+                    "segment": None,
                     "error": "collector check-runs exited 1\ngh api graphql exited 1: HTTP 502",
                 },
                 {
@@ -6708,7 +6778,7 @@ class TickRunningTheConnectorsTest(ConnectorTickTestCase):
             self._read_state_file("ledger", "2026-10.jsonl"),
             '{"schema_version": 1, "ts": "2026-10-19T09:00:00Z", "event": "tick.action_failed",'
             ' "action": "CollectReviewThreads", "project": "elm", "wave": null, "task": null,'
-            ' "milestone": null, "branch": null, "order": null, "study": null, "worktree": null,'
+            ' "milestone": null, "branch": null, "order": null, "study": null, "worktree": null, "run": null, "segment": null,'
             ' "error": "collector pr-threads exited 1\\ngh: HTTP 502"}\n',
         )
         self.assertEqual(document["actions_failed"], 1)
@@ -6771,6 +6841,8 @@ COLLECTION_OF_ELM = {
     "order": None,
     "study": None,
     "worktree": None,
+    "run": None,
+    "segment": None,
 }
 COLLECTION_FAILED = {
     "schema_version": 1,

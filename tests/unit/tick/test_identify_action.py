@@ -10,6 +10,7 @@ from brigade.tick.actions import (
     LaunchStudy,
     LaunchVerification,
     PauseWave,
+    ProfileKeptSegment,
     RebaseMilestone,
     RemoveIntegrationBranch,
     RemoveLeftover,
@@ -52,6 +53,10 @@ class IdentifyActionTest(unittest.TestCase):
             (
                 RemoveLeftover(project="shop", branch=None, worktree="/shop/S3"),
                 TickAction(action="RemoveLeftover", project="shop", worktree="/shop/S3"),
+            ),
+            (
+                ProfileKeptSegment(run="20261007T090000Z-b70a01", segment=2),
+                TickAction(action="ProfileKeptSegment", run="20261007T090000Z-b70a01", segment=2),
             ),
         ]:
             with self.subTest(type(action).__name__):

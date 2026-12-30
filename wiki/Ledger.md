@@ -77,9 +77,9 @@ A firing that runs the watch and finds nothing records no event.
 | `tick.action_unplanned` | a tick that read the facts of its project plans an action that failed no more | the action, what it acts on, `failures` |
 | `tick.action_retry_requested` | `brigade inbox retry` asks for the retry of an [action on hold](Tick-and-scheduler.md#an-action-on-hold) | the action, what it acts on |
 
-The action is `action`; what it acts on is `project`, `wave`, `task`, `milestone`, `branch`, `order`, `study` and
-`worktree`, null for each it does not name. A `tick.action_failed` recorded without `milestone` and the fields after
-it predates them, and counts for no action.
+The action is `action`; what it acts on is `project`, `wave`, `task`, `milestone`, `branch`, `order`, `study`,
+`worktree`, `run` and `segment`, null for each it does not name. A `tick.action_failed` recorded without `milestone`
+and the fields after it predates them, and counts for no action.
 
 </details>
 

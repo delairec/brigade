@@ -141,6 +141,8 @@ class InboxListOfAnActionOnHoldTest(unittest.TestCase):
             "order": None,
             "study": None,
             "worktree": None,
+            "run": None,
+            "segment": None,
             "error": "fatal: already exists",
             "failures": 3,
             "first_failure": "2026-10-19T09:00:00Z",

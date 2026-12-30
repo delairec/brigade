@@ -59,6 +59,8 @@ class RecordActionFailureTest(unittest.TestCase):
                 "order": None,
                 "study": None,
                 "worktree": None,
+                "run": None,
+                "segment": None,
                 "error": "fatal: already exists",
                 "failures": 3,
                 "first_failure": "2026-10-19T08:50:00Z",
