@@ -1,3 +1,4 @@
+import os
 import shlex
 import shutil
 
@@ -18,11 +19,24 @@ exec {program} "$@"
 """
 
 
+def _compose_login_shells(paths: Paths) -> dict[str, str]:
+    search_path = f"{paths.tool_directory}{os.pathsep}{paths.machine_search_path}"
+    tools = shlex.quote(str(paths.tool_directory))
+    programs = {name: shutil.which(name, path=search_path) for name in LOGIN_SHELLS}
+    return {
+        name: LOGIN_SHELL.format(tools=tools, program=shlex.quote(program))
+        for name, program in programs.items()
+        if program is not None
+    }
+
+
 def write_login_shells(paths: Paths) -> None:
-    for name in LOGIN_SHELLS:
-        program = shutil.which(name, path=paths.machine_search_path)
-        if program is not None:
-            written = paths.shell_directory / name
-            content = LOGIN_SHELL.format(tools=shlex.quote(str(paths.tool_directory)), program=shlex.quote(program))
-            write_text_atomically(written, content)
-            written.chmod(EXECUTABLE)
+    directory = paths.shell_directory
+    directory.mkdir(parents=True, exist_ok=True)
+    standing = {entry.name: entry.read_bytes() for entry in directory.iterdir()}
+    shells = _compose_login_shells(paths)
+    for name in standing.keys() - shells.keys():
+        (directory / name).unlink()
+    for name, content in shells.items():
+        if standing.get(name) != content.encode():
+            write_text_atomically(directory / name, content, mode=EXECUTABLE)

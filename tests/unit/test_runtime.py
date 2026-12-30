@@ -119,6 +119,19 @@ class BuildRuntimeWithARegisteredToolTest(unittest.TestCase):
         # Assert
         self.assertEqual(printed, "registered\nnamed\n")
 
+    def test_should_run_the_registered_shell_in_place_of_the_one_of_the_path(self):
+        # Arrange
+        create_executable(self.root / "opt" / "sh", '#!/bin/sh\necho "registered $1"\n')
+        self.configuration.write_text(f'[tools]\nsh = "{self.root}/opt/sh"\n', encoding="utf-8")
+        login_shell = str(self.root / "state" / "brigade" / "shells" / "sh")
+        request = ProcessRequest(argv=(login_shell, "-lc", "echo from the PATH"), cwd="/", timeout_s=10)
+
+        # Act
+        printed = self.build().run_process(request).stdout
+
+        # Assert
+        self.assertEqual(printed, "registered -lc\n")
+
     def test_should_leave_any_other_call_of_a_shell_as_it_is(self):
         # Arrange
         shell = str(self.root / "state" / "brigade" / "shells" / "sh")

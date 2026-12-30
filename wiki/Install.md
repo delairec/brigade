@@ -103,7 +103,8 @@ is missing there, or is another version, and the checks of a project fail on it.
   `PATH`.
 - A login shell reads its start files, which may put a directory ahead of it. Vibe runs each command in one: brigade
   hands it `$XDG_STATE_HOME/brigade/shells/`, which holds `zsh`, `bash` and `sh`, each running the shell of the same
-  name with the registered tools first again.
+  name, the registered one before that of the `PATH`, with the registered tools first again. Each command of brigade
+  removes from it a shell found nowhere any more.
 - A command that sets its own `PATH`, or an interactive shell an agent opens, follows what it sets.
 
 </details>

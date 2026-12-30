@@ -1,11 +1,26 @@
+import contextlib
+import fcntl
 import tempfile
 import unittest
 from pathlib import Path
+from typing import TextIO
 
 from brigade.errors import CannotWrite
 from brigade.system.link_registered_tools import link_registered_tools
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.read_links import read_links
+
+
+class StderrReleasingTheHolderDouble:
+    def __init__(self, holder: TextIO, directory: Path):
+        self.holder = holder
+        self.directory = directory
+        self.links_while_waiting = []
+
+    def write(self, text: str) -> int:
+        self.links_while_waiting.append(read_links(self.directory))
+        fcntl.flock(self.holder, fcntl.LOCK_UN)
+        return len(text)
 
 
 class LinkRegisteredToolsTest(unittest.TestCase):
@@ -73,3 +88,17 @@ class LinkRegisteredToolsTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(standing.lstat().st_ino, inode)
+
+    def test_should_change_no_link_while_another_command_changes_them(self):
+        # Arrange
+        link_registered_tools(self.paths, {"node": "/opt/node-22/bin/node"})
+        holder = self.enterContext((self.paths.lock_directory / "tools.lock").open("a", encoding="utf-8"))
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        stderr = StderrReleasingTheHolderDouble(holder, self.paths.tool_directory)
+        self.enterContext(contextlib.redirect_stderr(stderr))
+
+        # Act
+        link_registered_tools(self.paths, {"node": "/opt/node-24/bin/node"})
+
+        # Assert
+        self.assertEqual(stderr.links_while_waiting, [{"node": "/opt/node-22/bin/node"}])
