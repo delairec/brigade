@@ -10,10 +10,13 @@ NO_WAVE = None
 SCAN_KIND = "scan"
 STALL_KIND = "stall"
 CHECK_RUN_KIND = "check_run"
+FOLLOWED_CHECK_KINDS = ("optional_check", "missing_check")
 GROUPS = {
     STALL_KIND: "Stalls",
     CHECK_RUN_KIND: "Check runs",
     ACTION_ON_HOLD_KIND: "Actions on hold",
+    "optional_check": "Optional checks",
+    "missing_check": "Checks never started",
     "note": "Notes",
     "review_thread": "Review threads",
 }
@@ -47,4 +50,6 @@ def read_signal_origin(signal: dict) -> SignalOrigin:
     if kind == ACTION_ON_HOLD_KIND:
         acted = describe_tick_action(TickAction.from_document(signal["on_hold"]))
         return SignalOrigin(group=GROUPS[kind], subject=acted, wave=NO_WAVE)
+    if kind in FOLLOWED_CHECK_KINDS:
+        return SignalOrigin(group=GROUPS[kind], subject=fingerprint.split(SEPARATOR, 2)[2], wave=NO_WAVE)
     return SignalOrigin(group=GROUPS.get(kind, kind), subject=signal["project"] or NO_PROJECT, wave=NO_WAVE)

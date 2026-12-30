@@ -1,5 +1,5 @@
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -17,14 +17,15 @@ from brigade.system.validate_document import DocumentInvalid, Field, validate_do
 
 NEW_STATUS = "new"
 DISMISSED_STATUS = "dismissed"
-DISMISSAL_SHAPE = {
+LINE_SHAPE = {
     "schema_version": Field((int,), values=(SIGNALS_SCHEMA_VERSION,)),
     "ts": Field((str,)),
     "event": Field((str,), values=(RECORDED_EVENT, DISMISSED_EVENT)),
     "fingerprint": Field((str,)),
 }
+DISMISSAL_SHAPE = {**LINE_SHAPE, "settled": Field((bool,), optional=True)}
 RECORDING_SHAPE = {
-    **DISMISSAL_SHAPE,
+    **LINE_SHAPE,
     "kind": Field((str,)),
     "project": Field((str,), nullable=True),
     "evidence": Field((dict,)),
@@ -42,6 +43,7 @@ class Signal:
     age_s: int
     status: str
     evidence: dict
+    settled_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,13 @@ class _Recordings:
     first: datetime
     count: int
     last: dict
+
+
+@dataclass(frozen=True)
+class _FoldedInbox:
+    recordings: dict[str, _Recordings] = field(default_factory=dict)
+    dismissed: set[str] = field(default_factory=set)
+    settled: dict[str, str] = field(default_factory=dict)
 
 
 def _read_instant(timestamp: str) -> datetime:
@@ -61,7 +70,7 @@ def _read_instant(timestamp: str) -> datetime:
 def _read_line(path: Path, number: int, text: str) -> tuple[dict, datetime]:
     try:
         line = json.loads(text)
-        validate_document(line, DISMISSAL_SHAPE)
+        validate_document(line, LINE_SHAPE)
         validate_document(line, SHAPES_BY_EVENT[line["event"]])
         instant = _read_instant(line["ts"])
     except json.JSONDecodeError:
@@ -71,13 +80,23 @@ def _read_line(path: Path, number: int, text: str) -> tuple[dict, datetime]:
     return line, instant
 
 
-def _fold(recordings: _Recordings | None, line: dict, instant: datetime) -> _Recordings:
-    if recordings is None:
-        return _Recordings(first=instant, count=1, last=line)
-    return _Recordings(first=recordings.first, count=recordings.count + 1, last=line)
+def _fold_recording(folded: _FoldedInbox, line: dict, instant: datetime) -> None:
+    fingerprint = line["fingerprint"]
+    if folded.settled.pop(fingerprint, None) is not None:
+        folded.dismissed.discard(fingerprint)
+        folded.recordings.pop(fingerprint, None)
+    earlier = folded.recordings.get(fingerprint, _Recordings(first=instant, count=0, last=line))
+    folded.recordings[fingerprint] = _Recordings(first=earlier.first, count=earlier.count + 1, last=line)
 
 
-def _describe(fingerprint: str, recordings: _Recordings, dismissed: set[str], now: datetime) -> Signal:
+def _fold_dismissal(folded: _FoldedInbox, line: dict) -> None:
+    folded.dismissed.add(line["fingerprint"])
+    if line.get("settled", False):
+        folded.settled[line["fingerprint"]] = line["ts"]
+
+
+def _describe(folded: _FoldedInbox, fingerprint: str, now: datetime) -> Signal:
+    recordings = folded.recordings[fingerprint]
     last = recordings.last
     return Signal(
         id=name_signal(fingerprint),
@@ -86,8 +105,9 @@ def _describe(fingerprint: str, recordings: _Recordings, dismissed: set[str], no
         project=last["project"],
         count=recordings.count,
         age_s=int((now - recordings.first).total_seconds()),
-        status=DISMISSED_STATUS if fingerprint in dismissed else NEW_STATUS,
+        status=DISMISSED_STATUS if fingerprint in folded.dismissed else NEW_STATUS,
         evidence=last["evidence"],
+        settled_at=folded.settled.get(fingerprint),
     )
 
 
@@ -95,13 +115,11 @@ def read_inbox(state_root: Path, now: datetime) -> tuple[Signal, ...]:
     path = state_root / INBOX_DIRECTORY / SIGNALS_FILE
     if not path.is_file():
         return ()
-    folded: dict[str, _Recordings] = {}
-    dismissed: set[str] = set()
+    folded = _FoldedInbox()
     for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         line, instant = _read_line(path, number, text)
-        fingerprint = line["fingerprint"]
         if line["event"] == DISMISSED_EVENT:
-            dismissed.add(fingerprint)
+            _fold_dismissal(folded, line)
         else:
-            folded[fingerprint] = _fold(folded.get(fingerprint), line, instant)
-    return tuple(_describe(fingerprint, recordings, dismissed, now) for fingerprint, recordings in folded.items())
+            _fold_recording(folded, line, instant)
+    return tuple(_describe(folded, fingerprint, now) for fingerprint in folded.recordings)

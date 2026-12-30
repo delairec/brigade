@@ -35,11 +35,11 @@ class AskCheckRunsTest(unittest.TestCase):
         forge = ForgeDouble({"list_check_runs": lambda request: {"schema_version": 1, "check_runs": [FAILED_TESTS]}})
 
         # Act
-        check_runs = ask_check_runs(forge, "github", QUERY, NO_RUNTIME_NEEDED)
+        reading = ask_check_runs(forge, "github", QUERY, NO_RUNTIME_NEEDED)
 
         # Assert
         self.assertEqual(
-            check_runs,
+            reading.check_runs,
             [
                 {
                     "pull_request": 12,
@@ -51,6 +51,19 @@ class AskCheckRunsTest(unittest.TestCase):
                 }
             ],
         )
+
+    def test_should_answer_the_open_pull_requests_the_forge_lists_and_none_for_a_forge_that_tells_none(self):
+        for answer, expected_pull_requests in [({"pull_requests": [{"number": 12}]}, [{"number": 12}]), ({}, [])]:
+            with self.subTest(answer=answer):
+                # Arrange
+                document = {"schema_version": 1, "check_runs": [], **answer}
+                forge = ForgeDouble({"list_check_runs": lambda request, document=document: document})
+
+                # Act
+                reading = ask_check_runs(forge, "github", QUERY, NO_RUNTIME_NEEDED)
+
+                # Assert
+                self.assertEqual(reading.pull_requests, expected_pull_requests)
 
     def test_should_ask_the_forge_for_the_check_runs_of_the_repository_and_its_branch(self):
         # Arrange

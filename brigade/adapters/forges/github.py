@@ -2,7 +2,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from brigade.errors import CommandFailed, PullRequestCompareFailed
 from brigade.git.push_files_to_remote import FilesPush, push_files_to_remote
@@ -49,6 +49,13 @@ LISTING_TIMEOUT_S = 600.0
 COMPARE_PATH = "repos/{owner}/{repo}/compare"
 CHECK_RUN_TYPE = "CheckRun"
 PENDING_CONCLUSION = "pending"
+COMPLETED_STATUS = "completed"
+NOT_FOUND_ERROR = "HTTP 404"
+RULES_PATH = "repos/{owner}/{repo}/rules/branches"
+BRANCHES_PATH = "repos/{owner}/{repo}/branches"
+COMMITS_PATH = "repos/{owner}/{repo}/commits"
+WORKFLOW_RUNS_PATH = "repos/{owner}/{repo}/actions/runs"
+REQUIRED_CHECKS_RULE = "required_status_checks"
 ACTIONS_JOB_PATH = re.compile(r"/[^/]+/[^/]+/actions/runs/\d+/job/(?P<job>\d+)")
 JOBS_PATH = "repos/{owner}/{repo}/actions/jobs"
 REVIEW_EVENTS = {"approve": "APPROVE", "request_changes": "REQUEST_CHANGES"}
@@ -62,12 +69,15 @@ REVIEW_THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!) 
   }
 }"""
 CHECK_RUN_CONTEXTS = """statusCheckRollup { contexts(first: 100) {
-  nodes { __typename ... on CheckRun { name conclusion detailsUrl } }
+  nodes { __typename ... on CheckRun { name conclusion completedAt detailsUrl } }
 } }"""
 OPEN_CHECK_RUNS_QUERY = f"""query($owner: String!, $name: String!, $endCursor: String) {{
   repository(owner: $owner, name: $name) {{
     pullRequests(first: 100, after: $endCursor, states: [OPEN]) {{
-      nodes {{ number headRefName commits(last: 1) {{ nodes {{ commit {{ oid {CHECK_RUN_CONTEXTS} }} }} }} }}
+      nodes {{
+        number headRefName baseRefName updatedAt
+        commits(last: 1) {{ nodes {{ commit {{ oid {CHECK_RUN_CONTEXTS} }} }} }}
+      }}
       pageInfo {{ hasNextPage endCursor }}
     }}
   }}
@@ -282,6 +292,14 @@ def _describe_check_runs(status_check_rollup: list) -> list[dict]:
     return [_describe_check_run(check) for check in status_check_rollup if check["__typename"] == CHECK_RUN_TYPE]
 
 
+def _describe_dated_check_runs(status_check_rollup: list) -> list[dict]:
+    return [
+        {**_describe_check_run(check), "completed_at": check["completedAt"]}
+        for check in status_check_rollup
+        if check["__typename"] == CHECK_RUN_TYPE
+    ]
+
+
 def _describe_review(review_decision: str | None) -> str | None:
     if not review_decision:
         return None
@@ -368,7 +386,7 @@ def _describe_found_pull_request(pull_request: dict, behind_by: str) -> dict:
     return {
         "number": pull_request["number"],
         "state": pull_request["state"].lower(),
-        "checks": _describe_check_runs(pull_request["statusCheckRollup"]),
+        "checks": _describe_dated_check_runs(pull_request["statusCheckRollup"]),
         "review": _describe_review(pull_request["reviewDecision"]),
         "behind": int(behind_by) > 0,
         "head": pull_request["headRefOid"],
@@ -551,6 +569,8 @@ def rewrite_pull_request_body(request: dict, runtime: Runtime) -> dict:
 class _CheckedHead:
     pull_request: int | None
     branch: str
+    base: str | None
+    updated_at: str | None
     commit: dict
 
 
@@ -561,14 +581,26 @@ def _describe_head_check_runs(head: _CheckedHead) -> list[dict]:
         {
             "pull_request": head.pull_request,
             "branch": head.branch,
+            "base": head.base,
             "head": head.commit["oid"],
             "name": context["name"],
             "conclusion": (context["conclusion"] or PENDING_CONCLUSION).lower(),
+            "completed_at": context["completedAt"],
             "link": context["detailsUrl"],
         }
         for context in contexts
         if context["__typename"] == CHECK_RUN_TYPE
     ]
+
+
+def _read_open_head(pull_request: dict) -> _CheckedHead:
+    return _CheckedHead(
+        pull_request=pull_request["number"],
+        branch=pull_request["headRefName"],
+        base=pull_request["baseRefName"],
+        updated_at=pull_request["updatedAt"],
+        commit=pull_request["commits"]["nodes"][0]["commit"],
+    )
 
 
 def _list_open_heads(request: dict, runtime: Runtime) -> list[_CheckedHead]:
@@ -593,11 +625,7 @@ def _list_open_heads(request: dict, runtime: Runtime) -> list[_CheckedHead]:
         )
     )
     return [
-        _CheckedHead(
-            pull_request=pull_request["number"],
-            branch=pull_request["headRefName"],
-            commit=pull_request["commits"]["nodes"][0]["commit"],
-        )
+        _read_open_head(pull_request)
         for page in json.loads(record.stdout)
         for pull_request in page["data"]["repository"]["pullRequests"]["nodes"]
     ]
@@ -625,15 +653,72 @@ def _list_branch_head(request: dict, runtime: Runtime) -> list[_CheckedHead]:
     ref = page["data"]["repository"]["ref"]
     if ref is None:
         return []
-    return [_CheckedHead(pull_request=None, branch=request["branch"], commit=ref["target"])]
+    return [_CheckedHead(pull_request=None, branch=request["branch"], base=None, updated_at=None, commit=ref["target"])]
+
+
+def _describe_open_head(head: _CheckedHead) -> dict:
+    return {
+        "number": head.pull_request,
+        "branch": head.branch,
+        "base": head.base,
+        "head": head.commit["oid"],
+        "updated_at": head.updated_at,
+    }
 
 
 def list_check_runs(request: dict, runtime: Runtime) -> dict:
-    heads = [*_list_open_heads(request, runtime), *_list_branch_head(request, runtime)]
+    open_heads = _list_open_heads(request, runtime)
+    heads = [*open_heads, *_list_branch_head(request, runtime)]
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
+        "pull_requests": [_describe_open_head(head) for head in open_heads],
         "check_runs": [check_run for head in heads for check_run in _describe_head_check_runs(head)],
     }
+
+
+def _list_checks_of_the_rules(request: dict, runtime: Runtime, branch: str) -> list[str]:
+    pages = json.loads(_ask_gh(request, runtime, ("api", "--paginate", "--slurp", f"{RULES_PATH}/{branch}")))
+    return [
+        check["context"]
+        for page in pages
+        for rule in page
+        if rule["type"] == REQUIRED_CHECKS_RULE
+        for check in rule["parameters"][REQUIRED_CHECKS_RULE]
+    ]
+
+
+def _list_checks_of_the_older_protection(request: dict, runtime: Runtime, branch: str) -> list[str]:
+    try:
+        summary = json.loads(_ask_gh(request, runtime, ("api", f"{BRANCHES_PATH}/{branch}")))
+    except CommandFailed as failure:
+        if NOT_FOUND_ERROR in str(failure):
+            return []
+        raise
+    return summary["protection"][REQUIRED_CHECKS_RULE]["contexts"]
+
+
+def list_required_checks(request: dict, runtime: Runtime) -> dict:
+    branch = quote(request["branch"], safe="")
+    checks = [
+        *_list_checks_of_the_rules(request, runtime, branch),
+        *_list_checks_of_the_older_protection(request, runtime, branch),
+    ]
+    return {"schema_version": DOCUMENT_SCHEMA_VERSION, "checks": list(dict.fromkeys(checks))}
+
+
+def _is_any_run_uncompleted(request: dict, runtime: Runtime, path: str, statuses: str) -> bool:
+    listed = _ask_gh(request, runtime, ("api", "--paginate", path, "--jq", statuses))
+    return any(status != COMPLETED_STATUS for status in listed.splitlines())
+
+
+def read_running_jobs(request: dict, runtime: Runtime) -> dict:
+    commit = request["commit"]
+    running = _is_any_run_uncompleted(
+        request, runtime, f"{COMMITS_PATH}/{commit}/check-runs?per_page=100", ".check_runs[].status"
+    ) or _is_any_run_uncompleted(
+        request, runtime, f"{WORKFLOW_RUNS_PATH}?head_sha={commit}&per_page=100", ".workflow_runs[].status"
+    )
+    return {"schema_version": DOCUMENT_SCHEMA_VERSION, "running": running}
 
 
 def read_job_steps(request: dict, runtime: Runtime) -> dict:

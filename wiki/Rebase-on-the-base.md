@@ -43,4 +43,9 @@ commit, with no `base`:
 it, read from the check runs of the forge on that commit, on the main branch with `--into`, or from the record the
 tick kept for it.
 
+The check runs of the forge that prove a head, and those the command prints, are the ones of the required checks
+alone: the list of the branch, from its rules and its older branch protection, or else the one of the main branch of
+the project. An optional check run that failed holds no rebase and is named to no repair:
+[The check runs that count](Projects.md#the-check-runs-that-count).
+
 </details>

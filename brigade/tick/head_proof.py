@@ -5,6 +5,7 @@ from brigade.tick.commit_checks import CommitChecks
 GREEN = "green"
 RED = "red"
 PENDING = "pending"
+BLOCKED = "blocked"
 UNPROVEN = "unproven"
 
 

@@ -43,6 +43,16 @@ PROJECT_ON_GITHUB = json.dumps(
         ]
     }
 )
+PROJECT_ON_GITHUB_COUNTING_NO_OPTIONAL_CHECK = json.dumps(
+    {
+        "fields": [
+            {"name": "PATH", "atoms": ["/"]},
+            {"name": "MAIN", "atoms": ["main"]},
+            {"name": "FORGE", "atoms": ["github"]},
+            {"name": "COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED", "atoms": ["false"]},
+        ]
+    }
+)
 PROJECT_OF_NO_FORGE = json.dumps(
     {
         "fields": [
@@ -55,6 +65,7 @@ PROJECT_OF_NO_FORGE = json.dumps(
 COMMENT_POLICY = json.dumps(
     {"fields": [{"name": "PROJECT", "atoms": ["@PROJECT.lib"]}, {"name": "REVIEW", "atoms": ["comment"]}]}
 )
+from tests.unit.commands.select_items_named import select_items_named
 from tests.unit.create_recipe_answers import create_recipe_answers
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
@@ -69,6 +80,7 @@ class ScriptedForgeDouble:
         self.environments = environments
         self.account = account
         self.questions = []
+        self.required_checks: list[str] | Exception = ["tests"]
 
     def read_login_environment(self, request: dict, runtime) -> dict:
         self.questions.append(("read_login_environment", request["login"]))
@@ -82,6 +94,11 @@ class ScriptedForgeDouble:
         if isinstance(self.account, Exception):
             raise self.account
         return {"schema_version": 1, "login": self.account}
+
+    def list_required_checks(self, request: dict, runtime) -> dict:
+        if isinstance(self.required_checks, Exception):
+            raise self.required_checks
+        return {"schema_version": 1, "checks": self.required_checks}
 
 
 def _create_doctor_answers() -> dict:
@@ -541,6 +558,80 @@ class DoctorForgeTest(DoctorTestCase):
                 "fallback": "local mode without a forge",
             },
             document["items"],
+        )
+
+    def test_should_warn_of_a_project_whose_main_branch_requires_no_check_while_every_check_run_counts(self):
+        # Arrange
+        self.configure(CONFIGURATION)
+        self.forge.required_checks = []
+
+        # Act
+        items = select_items_named(doctor(self.no_option, self.runtime), "checks")
+
+        # Assert
+        self.assertEqual(
+            items,
+            [
+                {
+                    "name": "checks",
+                    "kind": "optional",
+                    "state": "warning",
+                    "detail": "app: main requires no check on the forge, so every check run counts; set the required"
+                    " checks of main on the forge, or COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED false on @PROJECT.app",
+                    "fallback": "a check run the forge does not require holds the merges",
+                }
+            ],
+        )
+
+    def test_should_not_warn_of_the_checks_of_a_project_that_requires_one_or_counts_none(self):
+        for case, required, project in [
+            ("a check required", ["tests"], PROJECT_ON_GITHUB),
+            ("every check run optional", [], PROJECT_ON_GITHUB_COUNTING_NO_OPTIONAL_CHECK),
+        ]:
+            with self.subTest(case=case):
+                # Arrange
+                self.configure(CONFIGURATION)
+                self.forge.required_checks = required
+                self.answers["awawa", "show", "@PROJECT.app"] = ProcessAnswer(stdout=project)
+
+                # Act
+                items = select_items_named(doctor(self.no_option, self.runtime), "checks")
+
+                # Assert
+                self.assertEqual(items, [])
+
+    def test_should_not_ask_the_required_checks_of_a_forge_that_does_not_answer(self):
+        # Arrange
+        self.configure(CONFIGURATION)
+        self.forge.account = ToolNotFound("gh")
+        self.forge.required_checks = []
+
+        # Act
+        items = select_items_named(doctor(self.no_option, self.runtime), "checks")
+
+        # Assert
+        self.assertEqual(items, [])
+
+    def test_should_warn_that_the_required_checks_of_a_project_are_unreadable(self):
+        # Arrange
+        self.configure(CONFIGURATION)
+        self.forge.required_checks = BrigadeError("gh api exited 1: HTTP 502")
+
+        # Act
+        items = select_items_named(doctor(self.no_option, self.runtime), "checks")
+
+        # Assert
+        self.assertEqual(
+            items,
+            [
+                {
+                    "name": "checks",
+                    "kind": "optional",
+                    "state": "warning",
+                    "detail": "app: required checks unreadable: gh api exited 1: HTTP 502",
+                    "fallback": "a check run the forge does not require holds the merges",
+                }
+            ],
         )
 
     def test_should_check_each_login_with_the_keys_bound_to_it(self):

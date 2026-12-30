@@ -317,7 +317,13 @@ class BrigadeWaveRequeueOfATaskRuledOnItsMilestoneBranchAloneTest(LaunchingTickT
         self.assertEqual(requeued.stdout, "task S3 of shop_w1 queued\n", requeued.stderr)
 
 
-SUCCESSFUL_CHECK_RUN = {"__typename": "CheckRun", "name": "tests", "status": "COMPLETED", "conclusion": "SUCCESS"}
+SUCCESSFUL_CHECK_RUN = {
+    "__typename": "CheckRun",
+    "name": "tests",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS",
+    "completedAt": "2026-10-18T10:55:00Z",
+}
 S3_PARKED_AFTER_ITS_FIRST_VERDICT = (
     '{{"schema_version": 2, "ts": "2026-10-13T09:00:00Z", "event": "wave.started", "wave": "shop_w1",'
     ' "project": "shop", "branch": "{wave_branch}", "tasks": ["S3"]}}\n'

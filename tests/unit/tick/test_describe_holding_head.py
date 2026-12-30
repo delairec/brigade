@@ -29,3 +29,18 @@ class DescribeHoldingHeadTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(description, "feature/B1-task is pending at 5c1d2e0")
+
+    def test_should_name_each_required_check_that_never_started_on_a_blocked_branch(self):
+        # Arrange
+        held_by = HoldingHead(
+            branch="feature/B1-task",
+            proof=HeadProof(commit="5c1d2e0", state="blocked", failed_commands=("lint", "wiki")),
+        )
+
+        # Act
+        description = describe_holding_head(held_by)
+
+        # Assert
+        self.assertEqual(
+            description, "feature/B1-task is blocked at 5c1d2e0, required and never started: `lint`, `wiki`"
+        )

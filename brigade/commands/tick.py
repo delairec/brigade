@@ -13,8 +13,10 @@ from brigade.collecting.read_local_branches import LocalBranches, read_local_bra
 from brigade.command import Argument, Command, ExclusiveArguments
 from brigade.commands._equip_collector import equip_collector
 from brigade.commands._equip_preflight import equip_preflight
+from brigade.commands._equip_project_forge import equip_project_forge
 from brigade.commands._equip_recipe_resolvers import equip_recipe_resolvers
 from brigade.commands._equip_registered_collector import equip_registered_collector
+from brigade.commands._keep_check_readings import keep_check_readings
 from brigade.commands._launch_branch_rebase import launch_branch_rebase
 from brigade.commands._list_branch_check_runs import list_branch_check_runs
 from brigade.commands._read_cli_login import read_cli_login
@@ -28,6 +30,9 @@ from brigade.corpus.prepare_project_tree import prepare_project_tree
 from brigade.corpus.read_entities import Entity
 from brigade.corpus.read_entity import read_entity
 from brigade.errors import StandingDown, UsageError
+from brigade.forge_checks.count_followed_checks import count_followed_checks
+from brigade.forge_checks.never_started_check import NeverStartedCheck
+from brigade.forge_checks.observed_check_run import ObservedCheckRun
 from brigade.git.add_branch_worktree import BranchWorktree
 from brigade.git.add_worktree_on_branch import add_worktree_on_branch
 from brigade.git.list_local_branches import list_local_branches
@@ -106,6 +111,7 @@ from brigade.tick.actions import (
     CollectReviewThreads,
     CutMilestoneBranch,
     DescribeMilestonePullRequest,
+    FollowCheckRuns,
     KeepBranch,
     LaunchCheckRepair,
     LaunchOrder,
@@ -147,6 +153,7 @@ from brigade.tick.drop_unplanned_actions import drop_unplanned_actions
 from brigade.tick.end_full_tick import TickEnding, end_full_tick
 from brigade.tick.find_holding_head import find_holding_head
 from brigade.tick.find_wave_start_hold import find_wave_start_hold
+from brigade.tick.follow_check_runs import follow_check_runs
 from brigade.tick.head_proof import HoldingHead
 from brigade.tick.heartbeat import Heartbeat
 from brigade.tick.hold_launches import hold_launches
@@ -155,9 +162,11 @@ from brigade.tick.last_cycle import LastCycle
 from brigade.tick.ledger_reading_keeper import LedgerReadingKeeper
 from brigade.tick.list_actions_on_hold import list_actions_on_hold
 from brigade.tick.list_held_tasks import list_held_tasks
+from brigade.tick.list_never_started_checks import list_never_started_checks
 from brigade.tick.list_unplanned_actions import TickPlan, list_unplanned_actions
 from brigade.tick.open_full_tick import open_full_tick
 from brigade.tick.pause_wave import pause_wave
+from brigade.tick.plan_check_runs_following import plan_check_runs_following
 from brigade.tick.plan_connectors import plan_connectors
 from brigade.tick.plan_kept_profiles import plan_kept_profiles
 from brigade.tick.plan_launches import HeldTask
@@ -224,6 +233,8 @@ WAVE_PREFLIGHT = "wave"
 NO_PREFLIGHT_PARAMETERS = {}
 NO_LOGIN = None
 NO_PULL_REQUEST_OFF_A_FORGE = None
+NO_PULL_REQUEST_FOUND = None
+NO_NEVER_STARTED_CHECK = ()
 FAILED_RESULT = "fail"
 TICK_INTERVAL_S = 300
 CYCLE_CAP = 10
@@ -273,10 +284,10 @@ def _launch_rebase_of_the_branch(runtime: Runtime, configuration: Configuration,
 
 
 def _equip_tick_forge(runtime: Runtime, configuration: Configuration, project_name: str) -> TickForge:
-    forge_name = _read_forge_of(runtime, project_name)
+    project = find_project(read_projects(runtime), project_name)
     return TickForge(
-        read_environment=_cache_forge_environment(runtime, configuration, forge_name),
-        list_check_runs=list_branch_check_runs(runtime, configuration, forge_name),
+        read_environment=_cache_forge_environment(runtime, configuration, read_project_forge(project)),
+        list_check_runs=list_branch_check_runs(runtime, configuration, project),
     )
 
 
@@ -438,10 +449,11 @@ def _launch_rebase(runtime: Runtime, configuration: Configuration, action: Rebas
 
 
 def _rebase_task(runtime: Runtime, configuration: Configuration, action: RebaseTask) -> HoldingHead | None:
-    forge_name = _read_forge_of(runtime, action.project)
+    project = find_project(read_projects(runtime), action.project)
+    forge_name = read_project_forge(project)
     environment = read_forge_environment(configuration, ForgeSlot(forge_name, CLI_KEY), runtime)
     login = ask_forge_account(runtime.resolve_plugin("forge", forge_name), forge_name, environment, runtime).login
-    rebase = rebase_task(runtime, action, environment, list_branch_check_runs(runtime, configuration, forge_name))
+    rebase = rebase_task(runtime, action, environment, list_branch_check_runs(runtime, configuration, project))
     if rebase.held_by is not None:
         sys.stderr.write(
             f"brigade tick: the catch-up of @TASK.{action.task} waits: {describe_holding_head(rebase.held_by)}\n"
@@ -805,7 +817,7 @@ def _rebase_milestone(runtime: Runtime, configuration: Configuration, action: Re
         launch_rebase_run=lambda run: launch_branch_rebase(runtime, configuration, run),
         read_login=lambda: read_cli_login(configuration, forge_name, runtime),
         name_holding_head=lambda held_by: held.append(_hold_milestone_rebase(runtime, configuration, action, held_by)),
-        list_check_runs=list_branch_check_runs(runtime, configuration, forge_name),
+        list_check_runs=list_branch_check_runs(runtime, configuration, project),
     )
     outcome = rebase_milestone_branches(runtime, rebase)
     if outcome is not None:
@@ -914,11 +926,18 @@ def _list_recipe_executors(runtime: Runtime) -> dict:
     }
 
 
+def _follow_check_runs(runtime: Runtime, configuration: Configuration, action: FollowCheckRuns) -> None:
+    access = equip_project_forge(runtime, configuration)(find_project(read_projects(runtime), action.project))
+    for line in follow_check_runs(runtime, access, action):
+        sys.stderr.write(f"brigade tick: {line}\n")
+
+
 def _list_record_executors(runtime: Runtime, configuration: Configuration) -> dict:
     return {
         SignalUndatedBranch: lambda action: record_undated_branch(runtime, action),
         SignalStall: lambda action: record_stall(runtime, action),
         ProfileKeptSegment: lambda action: _profile_kept_segment(runtime, configuration, action),
+        FollowCheckRuns: lambda action: _follow_check_runs(runtime, configuration, action),
     }
 
 
@@ -954,23 +973,19 @@ def _list_executors(runtime: Runtime, configuration: Configuration) -> dict:
 
 
 def _follow_pull_requests(runtime: Runtime, configuration: Configuration) -> Callable:
-    read_forge_name = functools.cache(
-        lambda repository: read_project_forge(find_project_at(read_projects(runtime), Path(repository)))
+    find_followed_project = functools.cache(
+        lambda repository: find_project_at(read_projects(runtime), Path(repository))
     )
-    read_environment = functools.cache(
-        lambda forge_name: read_forge_environment(configuration, ForgeSlot(forge_name, CLI_KEY), runtime)
-    )
+    equip = equip_project_forge(runtime, configuration)
 
     def follow_pull_request(repository: str, branch: str) -> PullRequestFacts | None:
-        forge_name = read_forge_name(repository)
-        if forge_name == NO_FORGE:
+        project = find_followed_project(repository)
+        if not is_on_a_forge(project):
             return NO_PULL_REQUEST_OFF_A_FORGE
-        return ask_pull_request(
-            runtime.resolve_plugin(FORGE_KIND, forge_name),
-            forge_name,
-            PullRequestQuery(repository=repository, branch=branch, environment=read_environment(forge_name)),
-            runtime,
-        )
+        access = equip(project)
+        query = PullRequestQuery(repository=repository, branch=branch, environment=access.environment)
+        found = ask_pull_request(access.forge, access.forge_name, query, runtime)
+        return NO_PULL_REQUEST_FOUND if found is None else count_followed_checks(access, found, runtime)
 
     return follow_pull_request
 
@@ -1057,6 +1072,22 @@ def _list_logins_left_unanswered(runtime: Runtime) -> tuple[UnansweredLogin, ...
     )
 
 
+def _plan_check_runs_following(
+    answering: _AnsweringForge, observed: dict[ObservedCheckRun, None], never_started: tuple[NeverStartedCheck, ...]
+) -> tuple[FollowCheckRuns, ...]:
+    runtime = answering.runtime
+    if not runtime.paths.schema_file.exists():
+        return ()
+    answered = tuple(project for project in read_projects(runtime) if project.name not in answering.silenced_projects)
+    return plan_check_runs_following(answered, tuple(observed), never_started)
+
+
+def _keep_the_check_readings(answering: _AnsweringForge, observed: dict[ObservedCheckRun, None]) -> _AnsweringForge:
+    runtime = answering.runtime
+    keeping = dataclasses.replace(runtime, resolve_plugin=keep_check_readings(runtime.resolve_plugin, observed))
+    return dataclasses.replace(answering, runtime=keeping)
+
+
 def _find_order_recipe_refusal(runtime: Runtime, order: Order) -> str | None:
     resolved = resolve_order(runtime, order)
     return find_recipe_refusal(resolved.recipe, equip_recipe_resolvers(resolved.project, runtime))
@@ -1088,6 +1119,10 @@ def _name_the_blocked_milestone_rebases(snapshot: Snapshot) -> Snapshot:
                 f"brigade tick: the rebase of {milestone.branch} is blocked: {milestone.blocked_rebase.question}\n"
             )
     return snapshot
+
+
+def _build_named_snapshot(runtime: Runtime, configuration: Configuration, forge: ForgeReaders) -> Snapshot:
+    return _name_the_blocked_milestone_rebases(_read_the_snapshot(runtime, configuration, forge))
 
 
 def _hold_the_stall_signals(held: list[SignalStall], actions: tuple) -> tuple:
@@ -1146,16 +1181,16 @@ def _decide_the_cycle(runtime: Runtime, kept: _KeptByTheCycles, snapshot: Snapsh
     return _hold_the_stall_signals(kept.stalls, _name_the_merge_commands(kept.merge_commands, to_apply))
 
 
-def _apply_the_actions_of_the_tick(answering: _AnsweringForge, configuration: Configuration) -> CyclesOutcome:
+def _apply_the_actions_of_the_tick(answered: _AnsweringForge, configuration: Configuration) -> CyclesOutcome:
+    observed: dict[ObservedCheckRun, None] = {}
+    answering = _keep_the_check_readings(answered, observed)
     runtime = answering.runtime
     forge = _read_the_forge(answering, configuration)
     kept = _KeptByTheCycles()
     apply = _bind_the_executors(runtime, configuration)
     outcome = run_cycles(
         Cycles(
-            build_snapshot=lambda: _name_the_blocked_milestone_rebases(
-                _read_the_snapshot(runtime, configuration, forge)
-            ),
+            build_snapshot=lambda: _build_named_snapshot(runtime, configuration, forge),
             decide=functools.partial(_decide_the_cycle, runtime, kept),
             apply=apply,
             cap=CYCLE_CAP,
@@ -1165,9 +1200,11 @@ def _apply_the_actions_of_the_tick(answering: _AnsweringForge, configuration: Co
     records = apply((*kept.stalls, *kept_profiles))
     planned_connectors = _plan_registered_connectors(answering)
     connectors = apply(_leave_out_the_actions_on_hold(runtime, kept.planned, planned_connectors))
+    planned_following = _plan_check_runs_following(answering, observed, list_never_started_checks(outcome.last_cycle))
+    following = apply(_leave_out_the_actions_on_hold(runtime, kept.planned, planned_following))
     return CyclesOutcome(
         actions_applied=outcome.actions_applied + records.applied + connectors.applied,
-        actions_failed=outcome.actions_failed + len(records.failed) + len(connectors.failed),
+        actions_failed=outcome.actions_failed + len(records.failed) + len(connectors.failed) + len(following.failed),
         merge_commands=tuple(sorted(kept.merge_commands)),
         held_tasks=tuple(kept.held_tasks),
         last_cycle=_end_the_actions_planned_no_more(runtime, kept.planned, outcome.last_cycle),
@@ -1286,13 +1323,13 @@ DEFERRED_REBASES = (LaunchTask, RebaseTask, RebaseMilestone)
 
 
 def _describe_decided_action(
-    runtime: Runtime, list_check_runs_of: Callable[[str], Callable[[str, str], list[dict]]], action
+    runtime: Runtime, list_check_runs_of: Callable[[Entity], Callable[[str, str], list[dict]]], action
 ) -> dict:
     decided = {"action": type(action).__name__, **dataclasses.asdict(action)}
     if not isinstance(action, DEFERRED_REBASES):
         return decided
     project = find_project(read_projects(runtime), action.project)
-    held_by = find_holding_head(runtime, project, action, list_check_runs_of(read_project_forge(project)))
+    held_by = find_holding_head(runtime, project, action, list_check_runs_of(project))
     if held_by is None:
         return decided
     return {**decided, "waits": describe_holding_head(held_by)}
@@ -1329,14 +1366,17 @@ def _describe_the_actions_on_hold(runtime: Runtime, plan: TickPlan) -> list[dict
 
 def _plan_dry(runtime: Runtime) -> dict:
     configuration = read_configuration(runtime, CONFIGURATION_OPTIONAL)
-    answering = _leave_out_the_unanswered_logins(runtime, configuration, _list_logins_left_unanswered(runtime))
+    answered = _leave_out_the_unanswered_logins(runtime, configuration, _list_logins_left_unanswered(runtime))
+    unfollowed: dict[ObservedCheckRun, None] = {}
+    answering = _keep_the_check_readings(answered, unfollowed)
     runtime = answering.runtime
     snapshot = _read_the_snapshot(runtime, configuration, _read_the_forge(answering, configuration))
-    list_check_runs_of = functools.cache(lambda forge_name: list_branch_check_runs(runtime, configuration, forge_name))
+    list_check_runs_of = functools.cache(lambda project: list_branch_check_runs(runtime, configuration, project))
     actions = decide(snapshot)
     planned: set[TickAction] = set()
     of_the_machine = (*_plan_registered_connectors(answering), *_plan_kept_profiles(runtime))
     decided = _leave_out_the_actions_on_hold(runtime, planned, (*actions, *of_the_machine))
+    planned.update(map(identify_action, _plan_check_runs_following(answering, unfollowed, NO_NEVER_STARTED_CHECK)))
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "mode": "dry-run",

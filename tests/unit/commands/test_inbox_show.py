@@ -44,6 +44,7 @@ class InboxShowTest(unittest.TestCase):
                     "age_s": 3600,
                     "status": "new",
                     "evidence": {"pr": 12, "comment": "rename it"},
+                    "settled_at": None,
                 },
             },
         )

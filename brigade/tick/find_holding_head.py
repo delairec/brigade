@@ -10,7 +10,7 @@ from brigade.registry.is_on_a_forge import is_on_a_forge
 from brigade.registry.read_project_field import read_project_field
 from brigade.runtime import Runtime
 from brigade.tick.actions import LaunchTask, RebaseMilestone, RebaseTask
-from brigade.tick.head_proof import PENDING, RED, HeadEvidence, HeadProof, HoldingHead
+from brigade.tick.head_proof import BLOCKED, PENDING, RED, HeadEvidence, HeadProof, HoldingHead
 from brigade.tick.judge_branch_head import judge_branch_head
 from brigade.tick.judge_head import judge_head
 from brigade.tick.prove_branch_head import BranchHead
@@ -18,7 +18,8 @@ from brigade.tick.read_commit_checks import read_commit_checks
 from brigade.tick.read_pull_request_checks import read_pull_request_checks
 from brigade.tick.read_task_check import read_task_check
 
-HOLDING_STATES = (RED, PENDING)
+UNSETTLED_STATES = (PENDING, BLOCKED)
+HOLDING_STATES = (RED, *UNSETTLED_STATES)
 DESCENDING = 0
 BUILT_AS_IT_STANDS = None
 
@@ -81,7 +82,7 @@ def _find_holding_launch(runtime: Runtime, held: _HeldAction, action: LaunchTask
     task_head = _judge_task_head(runtime, held, action, commit)
     if task_head.state == RED:
         return BUILT_AS_IT_STANDS
-    if task_head.state == PENDING:
+    if task_head.state in UNSETTLED_STATES:
         return HoldingHead(branch=action.task_branch, proof=task_head)
     return _find_holding_branch(runtime, held, (action.branch,))
 

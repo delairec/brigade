@@ -10606,3 +10606,59 @@ DECISION AnActionARedHeadHoldsIsNoPassALaunchOnHoldTakesNoBuildSlotAndWhatTheTic
 		+ "on it"
 	SOURCE "the delivery of @TASK.B307"
 		REF @TASK.B307
+
+DECISION ASignalTheTickClosesItselfIsNewAgainAtItsNextRecordingAndOneTheUserDismissedStaysDismissedMeanwhile
+	TITLE "a signal the tick closes because its fact is over is new again at its next recording;"
+		+ "one the user dismissed stays dismissed while its fact lasts"
+	STATUS active
+	DESC "holds for the two signals of @TASK.B347, an optional check that fails and a required"
+		+ "check that never started: their fingerprint is the project and the check, so a second"
+		+ "failure bears the fingerprint of the first"
+		REF @TASK.B347
+	DESC "the line of a dismissal the tick writes carries settled; a recording after it opens the"
+		+ "signal again, its count starting over"
+	DESC "a signal the user dismissed is settled as well once its fact is over, so its return is"
+		+ "told"
+	DESC "while the fact lasts, a failure on another commit records nothing, so a signal the user"
+		+ "dismissed is not brought back"
+	DESC "a failure completed before the last success the tick read opens nothing: the last"
+		+ "completed run of the check decides"
+	DESC "applies @DECISION.ASignalIsClosedOnceItsDefectIsCorrectedAndReopensWhenItComesBack to"
+		+ "these two signals; the others wait for @TASK.B258"
+		REF @DECISION.ASignalIsClosedOnceItsDefectIsCorrectedAndReopensWhenItComesBack
+		REF @TASK.B258
+	REJECTED "every dismissed signal new again at its next recording, delivered here: TASK B258"
+		+ "delivers it, its count and its line being left to its refinement"
+	REJECTED "the head or the pull request in the fingerprint, which makes each return a new"
+		+ "signal: the user ruled one signal per project and check"
+	RATIONALE "with no mark on the dismissal, the inbox keeps a dismissed fingerprint dismissed,"
+		+ "and the second failure of a check that had succeeded again would be shown to no one"
+	SOURCE "the reading of the session that delivered @TASK.B347, 2026-12-30"
+		REF @TASK.B347
+
+DECISION ARequiredCheckMissingFromAPullRequestIsCountedAsACheckAwaitedOrNeverStarted
+	TITLE "a required check that did not run on the head of a pull request is counted among its"
+		+ "checks, awaited while jobs run and never started after, so that every reader of the"
+		+ "checks meets it"
+	STATUS active
+	DESC "binds @TASK.B347"
+		REF @TASK.B347
+	DESC "the missing check is added where the check runs are sorted, with a conclusion of brigade,"
+		+ "awaited or not_started, and neither passes; no reader of the checks asks the forge again"
+	DESC "a task whose preflight failed on a check that passes since, or that the forge no more"
+		+ "requires, goes back to the preflight, and no run repairs it"
+	DESC "a remediation of what a review requested is launched while a required check is missing:"
+		+ "the missing check holds the merge, the rebase and the check repair alone"
+	DESC "the check runs and the workflow runs of a commit are asked only when a required check is"
+		+ "missing from it"
+	DESC "the check runs the tick read for its decisions are the ones it follows for the log and"
+		+ "the inbox; a paused project is followed by neither"
+	REJECTED "a list of the missing checks beside the checks of the pull request: each reader, the"
+		+ "merge, the rebase, the preflight and the repair, would have to look at both, and the one"
+		+ "that forgets reads green"
+	REJECTED "a check repair on a check that never started: there is no log to repair from, and the"
+		+ "correction is a setting of the forge"
+	RATIONALE "a check absent from the list was read as nothing to wait for, so a pull request all"
+		+ "of whose other checks passed was green"
+	SOURCE "the reading of the session that delivered @TASK.B347, 2026-12-30"
+		REF @TASK.B347

@@ -18,6 +18,7 @@ from brigade.adapters.forges.github import (
     list_check_runs,
     list_milestones,
     list_pull_requests,
+    list_required_checks,
     list_review_threads,
     merge_pull_request,
     open_issue,
@@ -28,6 +29,7 @@ from brigade.adapters.forges.github import (
     read_login_environment,
     read_pull_request,
     read_repository_visibility,
+    read_running_jobs,
     reply_review_thread,
     rewrite_pull_request_body,
 )
@@ -494,8 +496,10 @@ FIND_REQUEST = {
 OPEN_PULL_REQUEST = (
     '[{"number": 42, "state": "OPEN", "headRefOid": "0123abc", "baseRefName": "integration/M1-empty-cart",'
     ' "reviewDecision": "CHANGES_REQUESTED", "updatedAt": "2026-10-30T14:04:22Z", "statusCheckRollup": ['
-    '{"__typename": "CheckRun", "name": "tests", "status": "COMPLETED", "conclusion": "FAILURE"},'
-    '{"__typename": "CheckRun", "name": "lint", "status": "IN_PROGRESS", "conclusion": ""},'
+    '{"__typename": "CheckRun", "name": "tests", "status": "COMPLETED", "conclusion": "FAILURE",'
+    ' "completedAt": "2026-10-30T14:03:10Z"},'
+    '{"__typename": "CheckRun", "name": "lint", "status": "IN_PROGRESS", "conclusion": "",'
+    ' "completedAt": "0001-01-01T00:00:00Z"},'
     '{"__typename": "StatusContext", "context": "deploy", "state": "SUCCESS"}]}]'
 )
 UNREVIEWED_PULL_REQUEST = (
@@ -525,7 +529,10 @@ class FindPullRequestTest(unittest.TestCase):
                 "pull_request": {
                     "number": 42,
                     "state": "open",
-                    "checks": [{"name": "tests", "conclusion": "failure"}, {"name": "lint", "conclusion": "pending"}],
+                    "checks": [
+                        {"name": "tests", "conclusion": "failure", "completed_at": "2026-10-30T14:03:10Z"},
+                        {"name": "lint", "conclusion": "pending", "completed_at": "0001-01-01T00:00:00Z"},
+                    ],
                     "review": "changes_requested",
                     "behind": True,
                     "head": "0123abc",
@@ -1342,6 +1349,8 @@ OPEN_PULL_REQUESTS_PAGES = json.dumps(
                             {
                                 "number": 12,
                                 "headRefName": "task/shop_w1/S3",
+                                "baseRefName": "integration/carts",
+                                "updatedAt": "2026-10-30T14:04:22Z",
                                 "commits": {
                                     "nodes": [
                                         {
@@ -1354,12 +1363,14 @@ OPEN_PULL_REQUESTS_PAGES = json.dumps(
                                                                 "__typename": "CheckRun",
                                                                 "name": "tests",
                                                                 "conclusion": "FAILURE",
+                                                                "completedAt": "2026-10-30T14:03:10Z",
                                                                 "detailsUrl": "https://github.com/octo/shop/actions/runs/7/job/70",
                                                             },
                                                             {
                                                                 "__typename": "CheckRun",
                                                                 "name": "lint",
                                                                 "conclusion": None,
+                                                                "completedAt": None,
                                                                 "detailsUrl": None,
                                                             },
                                                             {"__typename": "StatusContext"},
@@ -1375,6 +1386,8 @@ OPEN_PULL_REQUESTS_PAGES = json.dumps(
                                 "number": 13,
                                 "headRefName": "docs/readme",
                                 "headRefOid": "5c5c5c5",
+                                "baseRefName": "main",
+                                "updatedAt": "2026-10-30T15:00:00Z",
                                 "commits": {"nodes": [{"commit": {"oid": "89abcde", "statusCheckRollup": None}}]},
                             },
                         ]
@@ -1398,6 +1411,7 @@ MAIN_HEAD = json.dumps(
                                         "__typename": "CheckRun",
                                         "name": "build",
                                         "conclusion": "TIMED_OUT",
+                                        "completedAt": "2026-10-30T13:00:00Z",
                                         "detailsUrl": "https://ci.example.com/build/9",
                                     }
                                 ]
@@ -1436,29 +1450,51 @@ class ListCheckRunsTest(unittest.TestCase):
             answer,
             {
                 "schema_version": 1,
+                "pull_requests": [
+                    {
+                        "number": 12,
+                        "branch": "task/shop_w1/S3",
+                        "base": "integration/carts",
+                        "head": "0123abc",
+                        "updated_at": "2026-10-30T14:04:22Z",
+                    },
+                    {
+                        "number": 13,
+                        "branch": "docs/readme",
+                        "base": "main",
+                        "head": "89abcde",
+                        "updated_at": "2026-10-30T15:00:00Z",
+                    },
+                ],
                 "check_runs": [
                     {
                         "pull_request": 12,
                         "branch": "task/shop_w1/S3",
+                        "base": "integration/carts",
                         "head": "0123abc",
                         "name": "tests",
                         "conclusion": "failure",
+                        "completed_at": "2026-10-30T14:03:10Z",
                         "link": "https://github.com/octo/shop/actions/runs/7/job/70",
                     },
                     {
                         "pull_request": 12,
                         "branch": "task/shop_w1/S3",
+                        "base": "integration/carts",
                         "head": "0123abc",
                         "name": "lint",
                         "conclusion": "pending",
+                        "completed_at": None,
                         "link": None,
                     },
                     {
                         "pull_request": None,
                         "branch": "main",
+                        "base": None,
                         "head": "4567def",
                         "name": "build",
                         "conclusion": "timed_out",
+                        "completed_at": "2026-10-30T13:00:00Z",
                         "link": "https://ci.example.com/build/9",
                     },
                 ],
@@ -1473,7 +1509,7 @@ class ListCheckRunsTest(unittest.TestCase):
         answer = list_check_runs(CHECK_RUNS_REQUEST, runtime)
 
         # Assert
-        self.assertEqual(answer, {"schema_version": 1, "check_runs": []})
+        self.assertEqual(answer, {"schema_version": 1, "pull_requests": [], "check_runs": []})
 
     def test_should_read_every_page_of_the_open_pull_requests_then_the_branch_as_the_login_of_the_request(self):
         # Arrange
@@ -1518,6 +1554,184 @@ class ListCheckRunsTest(unittest.TestCase):
                         "branch=refs/heads/main",
                         "-f",
                         f"query={BRANCH_CHECK_RUNS_QUERY}",
+                    ),
+                    cwd="/projects/shop",
+                    timeout_s=60.0,
+                    environment={"GH_TOKEN": "token-of-octo-cli"},
+                ),
+            ],
+        )
+
+
+REQUIRED_CHECKS_REQUEST = {
+    "schema_version": 1,
+    "repository": "/projects/shop",
+    "branch": "integration/carts",
+    "environment": CLI_ENVIRONMENT,
+}
+NO_RULES = json.dumps([[]])
+RULES_REQUIRING_TESTS_AND_LINT = json.dumps(
+    [
+        [
+            {"type": "deletion"},
+            {
+                "type": "required_status_checks",
+                "parameters": {"required_status_checks": [{"context": "tests", "integration_id": 15368}]},
+            },
+        ],
+        [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "lint"}]}}],
+    ]
+)
+UNPROTECTED_BRANCH = json.dumps(
+    {"protection": {"enabled": False, "required_status_checks": {"contexts": [], "checks": []}}}
+)
+PROTECTION_REQUIRING_LINT_AND_BUILD = json.dumps(
+    {"protection": {"enabled": True, "required_status_checks": {"contexts": ["lint", "build"]}}}
+)
+RULES_PROTECTIONS_AND_REQUIRED_CHECKS = [
+    ("its rules", RULES_REQUIRING_TESTS_AND_LINT, UNPROTECTED_BRANCH, ["tests", "lint"]),
+    ("its older protection", NO_RULES, PROTECTION_REQUIRING_LINT_AND_BUILD, ["lint", "build"]),
+    ("both", RULES_REQUIRING_TESTS_AND_LINT, PROTECTION_REQUIRING_LINT_AND_BUILD, ["tests", "lint", "build"]),
+    ("neither", NO_RULES, UNPROTECTED_BRANCH, []),
+]
+
+
+def create_gh_failing_on_the_branch(error: str) -> GhDouble:
+    def answer(request: ProcessRequest, rank: int) -> tuple[int, str]:
+        if rank == 1:
+            return 0, RULES_REQUIRING_TESTS_AND_LINT
+        raise CommandFailed(request.argv, 1, error)
+
+    return GhDouble(answer)
+
+
+class ListRequiredChecksTest(unittest.TestCase):
+    def test_should_answer_the_checks_a_branch_requires_each_once(self):
+        for source, rules, protection, expected_checks in RULES_PROTECTIONS_AND_REQUIRED_CHECKS:
+            with self.subTest(source=source):
+                # Arrange
+                runtime = create_test_runtime(run_process=create_gh_answering_in_turn([rules, protection]))
+
+                # Act
+                answer = list_required_checks(REQUIRED_CHECKS_REQUEST, runtime)
+
+                # Assert
+                self.assertEqual(answer, {"schema_version": 1, "checks": expected_checks})
+
+    def test_should_read_the_rules_and_the_protection_summary_of_the_branch_as_the_login_of_the_request(self):
+        # Arrange
+        gh = create_gh_answering_in_turn([NO_RULES, UNPROTECTED_BRANCH])
+
+        # Act
+        list_required_checks(REQUIRED_CHECKS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertEqual(
+            gh.requests,
+            [
+                ProcessRequest(
+                    argv=(
+                        "gh",
+                        "api",
+                        "--paginate",
+                        "--slurp",
+                        "repos/{owner}/{repo}/rules/branches/integration%2Fcarts",
+                    ),
+                    cwd="/projects/shop",
+                    timeout_s=60.0,
+                    environment={"GH_TOKEN": "token-of-octo-cli"},
+                ),
+                ProcessRequest(
+                    argv=("gh", "api", "repos/{owner}/{repo}/branches/integration%2Fcarts"),
+                    cwd="/projects/shop",
+                    timeout_s=60.0,
+                    environment={"GH_TOKEN": "token-of-octo-cli"},
+                ),
+            ],
+        )
+
+    def test_should_answer_the_checks_of_the_rules_alone_for_a_branch_the_forge_does_not_hold(self):
+        # Arrange
+        gh = create_gh_failing_on_the_branch("gh: Branch not found (HTTP 404)")
+
+        # Act
+        answer = list_required_checks(REQUIRED_CHECKS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertEqual(answer, {"schema_version": 1, "checks": ["tests", "lint"]})
+
+    def test_should_not_read_as_unprotected_a_branch_the_forge_failed_to_answer_on(self):
+        # Arrange
+        gh = create_gh_failing_on_the_branch("gh: Server Error (HTTP 502)")
+
+        # Act
+        with self.assertRaises(CommandFailed) as raised:
+            list_required_checks(REQUIRED_CHECKS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertIn("HTTP 502", str(raised.exception))
+
+
+RUNNING_JOBS_REQUEST = {
+    "schema_version": 1,
+    "repository": "/projects/shop",
+    "commit": "0123abc",
+    "environment": CLI_ENVIRONMENT,
+}
+STATUSES_AND_RUNNING_JOBS = [
+    ("a check run in progress", "completed\nin_progress\n", "completed\n", True),
+    ("a workflow run queued", "completed\n", "completed\nqueued\n", True),
+    ("a workflow run in progress", "", "in_progress\n", True),
+    ("every run completed", "completed\n", "completed\n", False),
+    ("a queued suite holding no run", "", "", False),
+]
+
+
+class ReadRunningJobsTest(unittest.TestCase):
+    def test_should_answer_whether_a_check_run_or_a_workflow_run_of_the_commit_is_not_completed(self):
+        for state, check_runs, workflow_runs, expected_running in STATUSES_AND_RUNNING_JOBS:
+            with self.subTest(state=state):
+                # Arrange
+                runtime = create_test_runtime(run_process=create_gh_answering_in_turn([check_runs, workflow_runs]))
+
+                # Act
+                answer = read_running_jobs(RUNNING_JOBS_REQUEST, runtime)
+
+                # Assert
+                self.assertEqual(answer, {"schema_version": 1, "running": expected_running})
+
+    def test_should_read_every_page_of_both_as_the_login_of_the_request(self):
+        # Arrange
+        gh = create_gh_answering_in_turn(["", ""])
+
+        # Act
+        read_running_jobs(RUNNING_JOBS_REQUEST, create_test_runtime(run_process=gh))
+
+        # Assert
+        self.assertEqual(
+            gh.requests,
+            [
+                ProcessRequest(
+                    argv=(
+                        "gh",
+                        "api",
+                        "--paginate",
+                        "repos/{owner}/{repo}/commits/0123abc/check-runs?per_page=100",
+                        "--jq",
+                        ".check_runs[].status",
+                    ),
+                    cwd="/projects/shop",
+                    timeout_s=60.0,
+                    environment={"GH_TOKEN": "token-of-octo-cli"},
+                ),
+                ProcessRequest(
+                    argv=(
+                        "gh",
+                        "api",
+                        "--paginate",
+                        "repos/{owner}/{repo}/actions/runs?head_sha=0123abc&per_page=100",
+                        "--jq",
+                        ".workflow_runs[].status",
                     ),
                     cwd="/projects/shop",
                     timeout_s=60.0,

@@ -22,6 +22,10 @@ NOTE_RECORDED_AGAIN_A_MINUTE_AGO = (
 NOTE_DISMISSED_A_DAY_AGO = (
     '{"schema_version": 1, "ts": "2026-10-23T09:00:00Z", "event": "dismissed", "fingerprint": "note:474fa40ae4db"}\n'
 )
+NOTE_SETTLED_A_DAY_AGO = (
+    '{"schema_version": 1, "ts": "2026-10-23T09:00:00Z", "event": "dismissed", "fingerprint": "note:474fa40ae4db",'
+    ' "settled": true}\n'
+)
 
 
 class ReadInboxTestCase(unittest.TestCase):
@@ -211,4 +215,46 @@ class ReadInboxOfALineItCannotReadTest(ReadInboxTestCase):
         # Assert
         self.assertEqual(
             str(refusal.exception), f"{self.signals}:1: ts '2026-10-24T08:00:00' is not an ISO 8601 UTC instant"
+        )
+
+
+class ReadInboxOfSettledSignalsTest(ReadInboxTestCase):
+    def test_should_read_a_settled_signal_as_dismissed_with_the_instant_it_was_settled(self):
+        # Arrange
+        self.write_signals(NOTE_RECORDED_TWO_DAYS_AGO + NOTE_SETTLED_A_DAY_AGO)
+
+        # Act
+        [signal] = read_inbox(self.state_root, NOW)
+
+        # Assert
+        self.assertEqual(signal.status, "dismissed")
+        self.assertEqual(signal.settled_at, "2026-10-23T09:00:00Z")
+
+    def test_should_read_a_signal_recorded_after_it_was_settled_as_a_new_one(self):
+        # Arrange
+        self.write_signals(
+            NOTE_RECORDED_TWO_DAYS_AGO
+            + NOTE_DISMISSED_A_DAY_AGO
+            + NOTE_SETTLED_A_DAY_AGO
+            + NOTE_RECORDED_AGAIN_A_MINUTE_AGO
+        )
+
+        # Act
+        signals = read_inbox(self.state_root, NOW)
+
+        # Assert
+        self.assertEqual(
+            signals,
+            (
+                Signal(
+                    id="a4a5f464d8bb319accf7b46a8bf8e366b35f89e2598d104fce5192ffc52659bc",
+                    fingerprint="note:474fa40ae4db",
+                    kind="note",
+                    project="oak",
+                    count=1,
+                    age_s=60,
+                    status="new",
+                    evidence={"text": "fix the flaky test, again"},
+                ),
+            ),
         )
