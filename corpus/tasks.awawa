@@ -26113,7 +26113,8 @@ TASK B347
 	TITLE "Only the check runs the forge requires on a branch count for a green head, a merge, a"
 		+ "rebase and a verification; an optional one that fails is told in the log and once in the"
 		+ "Inbox"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 515
 	TYPE feat
 	COMPONENT "tick"
 	ROLE ada
