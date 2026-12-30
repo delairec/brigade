@@ -38,6 +38,7 @@ class GithubOverABareRemoteMergeTest(unittest.TestCase):
         project.track("delivered-S1.txt")
         project.run_git("commit", "--quiet", "-m", "feat: deliver S1")
         project.run_git("push", "--quiet", "origin", "task/S1")
+        self.head = project.run_git("rev-parse", "task/S1").strip()
         (self.store / "pulls").mkdir()
         (self.store / "pulls" / "1.json").write_text(json.dumps(PULL_REQUEST_OF_S1))
 
@@ -67,6 +68,33 @@ class GithubOverABareRemoteMergeTest(unittest.TestCase):
         # Assert
         self.assertEqual(completed.returncode, 1)
         self.assertEqual(json.loads((self.store / "pulls" / "1.json").read_text()), PULL_REQUEST_OF_S1)
+
+    def test_should_merge_while_the_maintenance_git_detached_after_a_push_drops_its_lock_on_the_remote(self):
+        # Arrange
+        lock_listed_but_gone = self.store / "remote.git" / "objects" / "maintenance.lock"
+        lock_listed_but_gone.symlink_to("gone")
+
+        # Act
+        ProcessLauncher.run(
+            [
+                sys.executable,
+                str(FORGE),
+                str(self.store),
+                "pr",
+                "merge",
+                "1",
+                "--rebase",
+                "--match-head-commit",
+                self.head,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            env=self.machine.describe_environment(),
+        )
+
+        # Assert
+        self.assertEqual(json.loads((self.store / "pulls" / "1.json").read_text())["state"], "MERGED")
 
 
 class GithubOverABareRemoteEditTest(unittest.TestCase):
