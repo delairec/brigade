@@ -684,7 +684,7 @@ class ProjectAddForcedOnARegisteredProjectTest(unittest.TestCase):
         self.answers = {
             ("git", "rev-parse", "--git-dir"): ProcessAnswer(stdout=".git\n"),
             ("git", "symbolic-ref"): ProcessAnswer(stdout="origin/main\n"),
-            ("git", "remote", "get-url"): ProcessAnswer(stdout="git@github.com:acme/app.git\n"),
+            ("git", "remote", "get-url"): ProcessAnswer(stdout="https://github.com/acme/app.git\n"),
             ("git", "ls-files"): ProcessAnswer(),
             ("awawa", "status", "PROJECT"): ProcessAnswer(
                 stdout=json.dumps({"entities": [{"type": "PROJECT", "name": "old"}]})
