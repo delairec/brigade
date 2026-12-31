@@ -18,7 +18,13 @@ NO_EDIT_TOOL_NAMED = {
     "tokens_to_first_edit": "the client names no edit tool",
 }
 
-SUCCESSFUL_CHECK_RUN = {"__typename": "CheckRun", "name": "tests", "status": "COMPLETED", "conclusion": "SUCCESS"}
+SUCCESSFUL_CHECK_RUN = {
+    "__typename": "CheckRun",
+    "name": "tests",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS",
+    "completedAt": "2026-10-18T10:55:00Z",
+}
 FIVE_HOUR_LIMIT_RESULT = {
     **DONE_RESULT,
     "outcome": "failed",

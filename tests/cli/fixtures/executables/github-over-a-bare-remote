@@ -46,7 +46,7 @@ class Forge:
             "author": {"login": pull["author"]},
             "isDraft": False,
             "reviews": {"totalCount": pull.get("reviews", 0)},
-            "commits": {"nodes": [{"commit": {"statusCheckRollup": None}}]},
+            "commits": {"nodes": [{"commit": {"oid": self.read_head(pull), "statusCheckRollup": None}}]},
         }
 
     def create(self, arguments: list[str]) -> str:
@@ -113,6 +113,10 @@ class Forge:
         if path.startswith("repos/{owner}/{repo}/compare/"):
             base, _, head = path.partition("/compare/")[2].partition("...")
             return run_git("-C", str(self.remote), "rev-list", "--count", f"{head}..{base}")
+        if path.startswith("repos/{owner}/{repo}/rules/branches/"):
+            return "[[]]"
+        if path.startswith("repos/{owner}/{repo}/branches/"):
+            return json.dumps({"protection": {"required_status_checks": {"contexts": []}}})
         if path.startswith("repos/{owner}/{repo}/milestones"):
             return "" if "--method" not in arguments else "{}"
         if path.startswith("repos/{owner}/{repo}/pulls/"):

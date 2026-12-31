@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 
+from tests.cli.gh_answers import GH_REQUIRING_NO_CHECK
 from tests.cli.temporary_machine import CLONE_ENTRY_POINT
 from tests.cli.test_build_pr import TYPED_SCHEMA
 from tests.cli.test_collector_run import install_executable
@@ -38,8 +39,7 @@ FAKE_GH = (
     'printf \'%s\\n\' "$*" >> "{calls}"\n'
     'case "$1 $2" in\n'
     '  "auth token") echo token-of-octo-cli ;;\n'
-    '  "pr view") cat "{pull_request}" ;;\n'
-    "esac\n"
+    '  "pr view") cat "{pull_request}" ;;\n' + GH_REQUIRING_NO_CHECK + "esac\n"
 )
 CLI_KEYS = '[forge_accounts]\ncli = "octo-cli"\n'
 LEDGER_LINES = (

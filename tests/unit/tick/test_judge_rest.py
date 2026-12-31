@@ -45,6 +45,8 @@ PASSED = PullRequestFacts(
     updated_at=AN_HOUR_AGO,
 )
 PENDING = dataclasses.replace(PASSED, checks=(CheckConclusion(name="tests", conclusion="pending"),))
+AWAITED = dataclasses.replace(PASSED, checks=(CheckConclusion(name="tests", conclusion="awaited"),))
+NEVER_STARTED = dataclasses.replace(PASSED, checks=(CheckConclusion(name="tests", conclusion="not_started"),))
 FAILED = dataclasses.replace(PASSED, checks=(CheckConclusion(name="tests", conclusion="failure"),))
 READY_TASK = TaskFacts(
     name="S3",
@@ -78,6 +80,7 @@ REBASE_S3 = RebaseTask(
 )
 REBASE_M4 = RebaseMilestone(project="shop", milestone="M4", branch="integration/tides")
 RED_MAIN = HoldingHead(branch="main", proof=HeadProof(commit="fedcba9", state="red", failed_commands=("make",)))
+BLOCKED_MAIN = HoldingHead(branch="main", proof=HeadProof(commit="fedcba9", state="blocked", failed_commands=("lint",)))
 PENDING_MAIN = HoldingHead(branch="main", proof=HeadProof(commit="fedcba9", state="pending", failed_commands=()))
 HOLD_OF_S3 = "main is red at fedcba9, `make` failed, which holds @TASK.S3 of shop"
 HOLD_OF_M4 = "main is red at fedcba9, `make` failed, which holds integration/tides of shop"
@@ -358,6 +361,16 @@ class JudgeRestKeptAwakeTest(unittest.TestCase):
                 ),
             ),
             (
+                "a required check awaited on a task",
+                create_reading(
+                    waves=(create_wave((dataclasses.replace(READY_TASK, pull_request=AWAITED),), {"S3": "pr_open"}),)
+                ),
+            ),
+            (
+                "a required check that never started on a milestone",
+                create_reading(milestones=(dataclasses.replace(MILESTONE, pull_request=NEVER_STARTED),)),
+            ),
+            (
                 "a pending check on a task of a parked wave",
                 create_reading(
                     waves=(
@@ -427,7 +440,12 @@ class JudgeRestKeptAwakeTest(unittest.TestCase):
         # Arrange
         queued = create_wave((TaskFacts(name="S3", branch="feature/S3-task"),), {})
         pending_hold = "main is pending at fedcba9, which holds @TASK.S3 of shop"
-        rows = [(RED_MAIN, frozenset(), HOLD_OF_S3), (PENDING_MAIN, frozenset({pending_hold}), pending_hold)]
+        blocked_hold = "main is blocked at fedcba9, required and never started: `lint`, which holds @TASK.S3 of shop"
+        rows = [
+            (RED_MAIN, frozenset(), HOLD_OF_S3),
+            (PENDING_MAIN, frozenset({pending_hold}), pending_hold),
+            (BLOCKED_MAIN, frozenset({blocked_hold}), blocked_hold),
+        ]
         for held_by, previous_holds, hold in rows:
             with self.subTest(hold=hold):
                 # Arrange

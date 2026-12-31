@@ -16,7 +16,13 @@ class CheckRunsQuery:
     environment: dict
 
 
-def ask_check_runs(forge: object, forge_name: str, query: CheckRunsQuery, runtime: Runtime) -> list[dict]:
+@dataclass(frozen=True)
+class CheckRunsReading:
+    check_runs: list[dict]
+    pull_requests: list[dict]
+
+
+def ask_check_runs(forge: object, forge_name: str, query: CheckRunsQuery, runtime: Runtime) -> CheckRunsReading:
     answer = forge.list_check_runs(
         {
             "schema_version": DOCUMENT_SCHEMA_VERSION,
@@ -30,4 +36,4 @@ def ask_check_runs(forge: object, forge_name: str, query: CheckRunsQuery, runtim
         validate_document(answer, FORGE_ANSWER_SHAPES[OPERATION])
     except DocumentInvalid as problem:
         raise BrigadeError(f"forge plugin {forge_name} answered {OPERATION}: {problem}") from None
-    return answer["check_runs"]
+    return CheckRunsReading(check_runs=answer["check_runs"], pull_requests=answer.get("pull_requests", []))

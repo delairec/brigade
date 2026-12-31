@@ -1,5 +1,6 @@
 import dataclasses
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from brigade.collecting.collector_equipment import CollectorEquipment
@@ -8,6 +9,8 @@ from brigade.collecting.read_collector_environment import read_collector_environ
 from brigade.corpus.prepare_project_checkout import prepare_project_checkout
 from brigade.corpus.prepare_project_tree import prepare_project_tree
 from brigade.corpus.read_entities import Entity
+from brigade.forge_checks.count_pull_request_checks import PullRequestHead, count_pull_request_checks
+from brigade.forge_checks.project_forge import ProjectForge
 from brigade.git.count_changed_lines import count_changed_lines
 from brigade.git.fetch_branches import BranchesFetch, fetch_branches
 from brigade.git.find_merge_base import find_merge_base
@@ -27,6 +30,7 @@ from brigade.system.read_account_environment import UNBOUND_ENVIRONMENT, ForgeAc
 from brigade.verify.read_privacy_patterns import read_privacy_patterns
 
 NAME = "pull-request"
+UPDATED_LONG_AGO = datetime.min.replace(tzinfo=UTC)
 REMOTE_BRANCH_PREFIX = "refs/remotes/origin/"
 FRESH_AT_EACH_CALL = False
 NO_ITEMS = []
@@ -96,6 +100,18 @@ def _describe_revisions(project: Entity, query: _PullRequestQuery, head: str, ru
     }
 
 
+def _count_check_runs(project: Entity, query: _PullRequestQuery, pull_request: dict, runtime: Runtime) -> list[dict]:
+    equipment = query.equipment
+    access = ProjectForge(
+        project=project,
+        forge=equipment.forge,
+        forge_name=equipment.forge_name,
+        environment=_read_environment(equipment, runtime),
+    )
+    head = PullRequestHead(base=query.base_branch, commit=pull_request["head_sha"], updated_at=UPDATED_LONG_AGO)
+    return count_pull_request_checks(access, head, pull_request["checks"], runtime)
+
+
 def _describe_project_rules(project: Entity, checkout: Path, runtime: Runtime) -> dict:
     privacy = read_privacy_patterns(project)
     places = locate_recipes(checkout, project, runtime.paths)
@@ -124,7 +140,7 @@ def collect(environment: dict, runtime: Runtime, equipment: CollectorEquipment) 
         "base_branch": query.base_branch,
         "repository": str(repository),
         **revisions,
-        "check_runs": pull_request["checks"],
+        "check_runs": _count_check_runs(project, query, pull_request, runtime),
         "body": pull_request["body"],
         **_describe_project_rules(project, Path(revisions["checkout"]), runtime),
     }

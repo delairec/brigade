@@ -32,6 +32,16 @@ class ReadSignalOriginTest(unittest.TestCase):
                 SignalOrigin(group="Check runs", subject="main · Lint: ruff", wave=None),
             ),
             (
+                "an optional check",
+                create_signal("optional_check", "optional_check:oak:Preview: pages", "oak"),
+                SignalOrigin(group="Optional checks", subject="Preview: pages", wave=None),
+            ),
+            (
+                "a required check that never started",
+                create_signal("missing_check", "missing_check:oak:Lint", "oak"),
+                SignalOrigin(group="Checks never started", subject="Lint", wave=None),
+            ),
+            (
                 "a note",
                 create_signal("note", "note:474fa40ae4db", "oak"),
                 SignalOrigin(group="Notes", subject="oak", wave=None),

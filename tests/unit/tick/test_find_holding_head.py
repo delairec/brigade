@@ -64,6 +64,10 @@ def list_no_check_run(repository: str, branch: str) -> list[dict]:
     return NO_CHECK_RUN
 
 
+def list_a_check_run_never_started(repository: str, branch: str) -> list[dict]:
+    return [{"head": BASE_HEAD, "name": "unit", "conclusion": "not_started"}]
+
+
 def list_a_pending_check_run(repository: str, branch: str) -> list[dict]:
     return [{"head": BASE_HEAD, "name": "unit", "conclusion": "pending"}]
 
@@ -155,25 +159,26 @@ class FindHoldingHeadTest(unittest.TestCase):
         # Assert
         self.assertIsNone(held_by)
 
-    def test_should_name_the_task_branch_whose_pull_request_has_a_pending_check_run(self):
-        # Arrange
-        self._record_checks(1)
-        pending_launch = dataclasses.replace(
-            LAUNCH,
-            pull_request_checks=HeadChecks(head=TASK_HEAD, checks=(ForgeCheck(name="unit", conclusion="pending"),)),
-        )
+    def test_should_name_the_task_branch_whose_pull_request_has_a_check_pending_or_never_started(self):
+        for conclusion, expected in [
+            ("pending", HeadProof(commit=TASK_HEAD, state="pending", failed_commands=())),
+            ("not_started", HeadProof(commit=TASK_HEAD, state="blocked", failed_commands=("unit",))),
+        ]:
+            with self.subTest(conclusion=conclusion):
+                # Arrange
+                self._record_checks(1)
+                launch = dataclasses.replace(
+                    LAUNCH,
+                    pull_request_checks=HeadChecks(
+                        head=TASK_HEAD, checks=(ForgeCheck(name="unit", conclusion=conclusion),)
+                    ),
+                )
 
-        # Act
-        held_by = self._find(LOCAL_PROJECT, pending_launch, TASK_BRANCH_OFF_THE_BASE)
+                # Act
+                held_by = self._find(LOCAL_PROJECT, launch, TASK_BRANCH_OFF_THE_BASE)
 
-        # Assert
-        self.assertEqual(
-            held_by,
-            HoldingHead(
-                branch="feature/T7-tide-table",
-                proof=HeadProof(commit=TASK_HEAD, state="pending", failed_commands=()),
-            ),
-        )
+                # Assert
+                self.assertEqual(held_by, HoldingHead(branch="feature/T7-tide-table", proof=expected))
 
     def test_should_name_the_red_base_of_a_catch_up(self):
         # Arrange
@@ -230,5 +235,20 @@ class FindHoldingHeadTest(unittest.TestCase):
             held_by,
             HoldingHead(
                 branch="integration/M4", proof=HeadProof(commit=BASE_HEAD, state="pending", failed_commands=())
+            ),
+        )
+
+    def test_should_name_the_base_of_the_forge_a_required_check_never_started_on(self):
+        # Arrange
+        base_of_the_forge = {resolve("origin/integration/M4"): ProcessAnswer(stdout=f"{BASE_HEAD}\n")}
+
+        # Act
+        held_by = self._find(GITHUB_PROJECT, CATCH_UP, base_of_the_forge, list_a_check_run_never_started)
+
+        # Assert
+        self.assertEqual(
+            held_by,
+            HoldingHead(
+                branch="integration/M4", proof=HeadProof(commit=BASE_HEAD, state="blocked", failed_commands=("unit",))
             ),
         )

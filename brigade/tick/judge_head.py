@@ -1,6 +1,7 @@
-from brigade.tick.head_proof import GREEN, PENDING, RED, UNPROVEN, HeadEvidence, HeadProof
+from brigade.system.is_conclusion_passing import is_conclusion_passing
+from brigade.system.missing_check import AWAITED, NOT_STARTED
+from brigade.tick.head_proof import BLOCKED, GREEN, PENDING, RED, UNPROVEN, HeadEvidence, HeadProof
 
-SUCCESSFUL_CHECK = "success"
 PENDING_CHECK = "pending"
 PASSED_EXIT_CODE = 0
 
@@ -8,7 +9,7 @@ PASSED_EXIT_CODE = 0
 def _list_forge_failures(evidence: HeadEvidence) -> tuple[str, ...] | None:
     if not evidence.forge_checks:
         return None
-    return tuple(check.name for check in evidence.forge_checks if check.conclusion != SUCCESSFUL_CHECK)
+    return tuple(check.name for check in evidence.forge_checks if not is_conclusion_passing(check.conclusion))
 
 
 def _list_task_check_failures(evidence: HeadEvidence) -> tuple[str, ...] | None:
@@ -27,7 +28,7 @@ def _is_forge_pending(evidence: HeadEvidence) -> bool:
     return any(check.conclusion == PENDING_CHECK for check in evidence.forge_checks)
 
 
-def judge_head(evidence: HeadEvidence) -> HeadProof:
+def _judge_readings(evidence: HeadEvidence) -> HeadProof:
     readings = tuple(
         failures
         for failures in (
@@ -44,3 +45,19 @@ def judge_head(evidence: HeadEvidence) -> HeadProof:
     if readings:
         return HeadProof(commit=evidence.commit, state=RED, failed_commands=readings[0])
     return HeadProof(commit=evidence.commit, state=UNPROVEN, failed_commands=())
+
+
+def _list_checks_concluded(evidence: HeadEvidence, conclusion: str) -> tuple[str, ...]:
+    return tuple(check.name for check in evidence.forge_checks if check.conclusion == conclusion)
+
+
+def _judge_missing_checks(evidence: HeadEvidence) -> HeadProof | None:
+    for conclusion, state in ((NOT_STARTED, BLOCKED), (AWAITED, PENDING)):
+        missing = _list_checks_concluded(evidence, conclusion)
+        if missing:
+            return HeadProof(commit=evidence.commit, state=state, failed_commands=missing)
+    return None
+
+
+def judge_head(evidence: HeadEvidence) -> HeadProof:
+    return _judge_missing_checks(evidence) or _judge_readings(evidence)

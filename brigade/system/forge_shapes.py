@@ -33,6 +33,15 @@ FORGE_ANSWER_SHAPES = {
     "list_check_runs": {
         "schema_version": Field(kinds=(int,), values=(1,)),
         "check_runs": Field(kinds=(list,), items=Field(kinds=(dict,))),
+        "pull_requests": Field(kinds=(list,), items=Field(kinds=(dict,)), optional=True),
+    },
+    "list_required_checks": {
+        "schema_version": Field(kinds=(int,), values=(1,)),
+        "checks": Field(kinds=(list,), items=Field(kinds=(str,))),
+    },
+    "read_running_jobs": {
+        "schema_version": Field(kinds=(int,), values=(1,)),
+        "running": Field(kinds=(bool,)),
     },
     "read_job_steps": {
         "schema_version": Field(kinds=(int,), values=(1,)),

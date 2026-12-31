@@ -61,6 +61,8 @@ with the output of lint: correct the entities lint names, then run `brigade init
 - A `POLICY` that sets `REVIEW approval` (`verdict` by default) is a warning naming its project while the `build` and
   `review` slots of `[forge_accounts]` are not bound to two distinct logins: GitHub refuses an approval by the author
   of a pull request.
+- A project of `FORGE github` whose main branch requires no check on the forge is a warning while every check run
+  counts: [The check runs that count](Projects.md#the-check-runs-that-count) gives the two ways out.
 - A `config.toml` that is not TOML is reported with the error of its one read on every line that needs it: the client,
   gh, its logins, the review mode and the instructions corpus. gh is not run.
 

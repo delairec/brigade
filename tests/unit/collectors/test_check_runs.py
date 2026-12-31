@@ -9,6 +9,7 @@ from brigade.system.parse_configuration import Configuration
 from tests.unit.commands.command_runtime import write_operational_corpus
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
+from tests.unit.forge_checks.create_required_checks_forge import create_required_checks_forge
 from tests.unit.forge_double import ForgeDouble
 from tests.unit.scripted_processes import ScriptedProcesses
 
@@ -117,6 +118,7 @@ class CheckRunsCollectorTest(unittest.TestCase):
                         "conclusion": "failure",
                         "link": "https://github.com/octo/oak/actions/runs/7/job/70",
                         "first_failing_step": "Run tests",
+                        "required": True,
                     },
                     {
                         "pull_request": None,
@@ -126,10 +128,41 @@ class CheckRunsCollectorTest(unittest.TestCase):
                         "conclusion": "timed_out",
                         "link": "https://ci.example.com/build/9",
                         "first_failing_step": None,
+                        "required": True,
                     },
                 ],
             },
         )
+
+    def test_should_tell_a_required_check_run_from_an_optional_one_by_the_base_of_its_pull_request_or_its_branch(self):
+        for case, check_run, expected in [
+            ("required on the base", {**FAILED_TESTS, "base": "integration/carts"}, True),
+            (
+                "required on the main branch alone",
+                {**FAILED_TESTS, "name": "build", "base": "integration/carts"},
+                False,
+            ),
+            ("required on its branch", TIMED_OUT_BUILD_ON_MAIN, True),
+            (
+                "optional on its branch with no pull request, required on the main branch",
+                {**TIMED_OUT_BUILD_ON_MAIN, "branch": "integration/carts"},
+                False,
+            ),
+        ]:
+            with self.subTest(case=case):
+                # Arrange
+                self.register_project("github")
+                forge = create_required_checks_forge(
+                    {"main": ["build"], "integration/carts": ["tests"]},
+                    list_check_runs={"schema_version": 1, "check_runs": [check_run]},
+                    read_job_steps={"schema_version": 1, "steps": NO_JOB},
+                )
+
+                # Act
+                document = collect(create_environment(), self.runtime, self.create_equipment(forge))
+
+                # Assert
+                self.assertEqual(document["items"][0]["required"], expected)
 
     def test_should_take_as_failing_a_check_run_that_failed_timed_out_or_failed_to_start(self):
         for conclusion, expected_count in CONCLUSIONS_AND_FAILING_COUNTS:
