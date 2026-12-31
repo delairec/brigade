@@ -22944,7 +22944,8 @@ TASK B293
 TASK B294
 	TITLE "A project naming no PLAN_REVIEW has the plan of its requests merged by the user, with a"
 		+ "forge or without: ask is the default, where auto was"
-	STATUS todo
+	STATUS implemented
+	DELIVERED_BY 519
 	TYPE fix
 	COMPONENT "waves"
 	ROLE ada
