@@ -1,26 +1,20 @@
 import functools
 from collections.abc import Callable
 
-from brigade.commands._read_forge_environment import FORGE_KIND, ForgeSlot, read_forge_environment
-from brigade.registry.read_project_forge import NO_FORGE
+from brigade.commands._equip_project_forge import equip_project_forge
+from brigade.corpus.read_entities import Entity
+from brigade.forge_checks.count_branch_check_runs import count_branch_check_runs
+from brigade.registry.is_on_a_forge import is_on_a_forge
 from brigade.runtime import Runtime
-from brigade.system.ask_check_runs import CheckRunsQuery, ask_check_runs
-from brigade.system.parse_configuration import CLI_KEY, Configuration
+from brigade.system.parse_configuration import Configuration
 
 NO_CHECK_RUN = []
 
 
 def list_branch_check_runs(
-    runtime: Runtime, configuration: Configuration, forge_name: str
+    runtime: Runtime, configuration: Configuration, project: Entity
 ) -> Callable[[str, str], list[dict]]:
-    if forge_name == NO_FORGE:
+    if not is_on_a_forge(project):
         return lambda repository, branch: NO_CHECK_RUN
-    read_environment = functools.cache(
-        lambda key: read_forge_environment(configuration, ForgeSlot(forge_name, key), runtime)
-    )
-    return lambda repository, branch: ask_check_runs(
-        runtime.resolve_plugin(FORGE_KIND, forge_name),
-        forge_name,
-        CheckRunsQuery(repository=repository, branch=branch, environment=read_environment(CLI_KEY)),
-        runtime,
-    )
+    equip = functools.cache(equip_project_forge(runtime, configuration))
+    return lambda repository, branch: count_branch_check_runs(equip(project), branch, runtime)

@@ -294,6 +294,8 @@ class PlanFollowedPullRequestsTest(unittest.TestCase):
 
 PENDING = create_pull_request("open", "pending")
 FAILED_CHECK_RUN = create_pull_request("open", "failure")
+REQUIRED_CHECK_AWAITED = create_pull_request("open", "awaited")
+REQUIRED_CHECK_NEVER_STARTED = create_pull_request("open", "not_started")
 NO_CHECK_RUN = PullRequestFacts(
     number=42,
     state="open",
@@ -330,6 +332,24 @@ class PlanPreflightTest(unittest.TestCase):
                 (PREFLIGHT_S3,),
             ),
             ("a check run pending", "pr_open", PENDING, OPENED_BY_THE_TASK, NOT_PREFLIGHTED, SHOP, ()),
+            (
+                "a required check awaited",
+                "pr_open",
+                REQUIRED_CHECK_AWAITED,
+                OPENED_BY_THE_TASK,
+                NOT_PREFLIGHTED,
+                SHOP,
+                (),
+            ),
+            (
+                "a required check never started",
+                "pr_open",
+                REQUIRED_CHECK_NEVER_STARTED,
+                OPENED_BY_THE_TASK,
+                NOT_PREFLIGHTED,
+                SHOP,
+                (),
+            ),
             (
                 "no check run within a minute of the last update",
                 "pr_open",
@@ -639,6 +659,8 @@ class PlanMergeTest(unittest.TestCase):
             ("under approval, approved", SHOP_UNDER_APPROVAL, APPROVED, PASS_BEFORE_A_PUSH, (MERGE_S3,)),
             ("a check run failed", SHOP, FAILED_CHECK_RUN, PASS_AT_THE_HEAD, ()),
             ("a check run pending", SHOP, PENDING, PASS_AT_THE_HEAD, ()),
+            ("a required check skipped", SHOP, create_pull_request("open", "skipped"), PASS_AT_THE_HEAD, (MERGE_S3,)),
+            ("a required check never started", SHOP, REQUIRED_CHECK_NEVER_STARTED, PASS_AT_THE_HEAD, ()),
             ("no check run within a minute of the last update", SHOP, NO_CHECK_RUN, PASS_AT_THE_HEAD, ()),
             (
                 "no check run a minute after the last update",
@@ -1468,6 +1490,78 @@ class PlanRepairTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(actions, expected)
 
+    def test_should_repair_no_check_that_never_started_or_passes_since_the_preflight(self):
+        for case, state, pull_request, expected in [
+            ("never started", "pr_open", REQUIRED_CHECK_NEVER_STARTED, ()),
+            ("never started after a repair", "fixing", REQUIRED_CHECK_NEVER_STARTED, ()),
+            ("awaited", "pr_open", REQUIRED_CHECK_AWAITED, ()),
+            ("passed since the preflight", "pr_open", OPEN, (PREFLIGHT_S3,)),
+            ("passed since the repair ended without a push", "fixing", OPEN, (RECORD_PR_OPEN,)),
+        ]:
+            with self.subTest(case=case):
+                # Arrange
+                task = TaskFacts(
+                    name="S3",
+                    branch="feature/S3-task",
+                    pull_request=pull_request,
+                    worktree=WORKTREE_S3,
+                    opened_pull_request=OPENED_BY_THE_TASK,
+                    preflighted_head=PREFLIGHTED_AT_THE_HEAD,
+                    preflight_failures=(CHECKS_FAILURE,),
+                )
+                snapshot = Snapshot(now=NOW, waves=(create_wave((task,), {"S3": state}),), projects=(SHOP,))
+
+                # Act
+                actions = decide(snapshot)
+
+                # Assert
+                self.assertEqual(actions, expected)
+
+    def test_should_remediate_the_changes_a_review_requested_while_a_required_check_is_missing(self):
+        # Arrange
+        task = TaskFacts(
+            name="S3",
+            branch="feature/S3-task",
+            pull_request=REQUIRED_CHECK_AWAITED,
+            worktree=WORKTREE_S3,
+            opened_pull_request=OPENED_BY_THE_TASK,
+            preflighted_head=PREFLIGHTED_AT_THE_HEAD,
+            preflight_failures=NO_PREFLIGHT_FAILURE,
+        )
+        snapshot = Snapshot(now=NOW, waves=(create_wave((task,), {"S3": "changes_requested"}),), projects=(SHOP,))
+
+        # Act
+        actions = decide(snapshot)
+
+        # Assert
+        self.assertEqual(actions, (REMEDIATE_S3,))
+
+    def test_should_name_no_passing_check_in_the_brief_of_a_check_repair(self):
+        # Arrange
+        beside_a_skipped_check = dataclasses.replace(
+            FAILED_CHECK_RUN,
+            checks=(
+                CheckConclusion(name="wiki", conclusion="skipped"),
+                CheckConclusion(name="tests", conclusion="failure"),
+            ),
+        )
+        task = TaskFacts(
+            name="S3",
+            branch="feature/S3-task",
+            pull_request=beside_a_skipped_check,
+            worktree=WORKTREE_S3,
+            opened_pull_request=OPENED_BY_THE_TASK,
+            preflighted_head=PREFLIGHTED_AT_THE_HEAD,
+            preflight_failures=(CHECKS_FAILURE,),
+        )
+        snapshot = Snapshot(now=NOW, waves=(create_wave((task,), {"S3": "pr_open"}),), projects=(SHOP,))
+
+        # Act
+        actions = decide(snapshot)
+
+        # Assert
+        self.assertEqual(actions, (REPAIR_CHECKS_OF_S3,))
+
     def test_should_start_a_remediate_run_on_a_task_in_changes_requested(self):
         for case, worktree, live_runs, expected in [
             ("with its worktree free", WORKTREE_S3, (), (REMEDIATE_S3,)),
@@ -1674,6 +1768,12 @@ class PlanRebaseTest(unittest.TestCase):
     def test_should_rebase_no_task_behind_until_the_checks_of_its_pull_request_pass(self):
         for case, pull_request, failures, expected in [
             ("a check pending", dataclasses.replace(PENDING, behind=True), NO_PREFLIGHT_FAILURE, ()),
+            (
+                "a required check never started",
+                dataclasses.replace(REQUIRED_CHECK_NEVER_STARTED, behind=True),
+                NO_PREFLIGHT_FAILURE,
+                (),
+            ),
             ("a check failed", BEHIND_ON_A_FAILED_CHECK, (CHECKS_FAILURE,), (REPAIR_CHECKS_OF_S3,)),
         ]:
             with self.subTest(case=case):
@@ -1807,6 +1907,14 @@ class PlanRebaseTest(unittest.TestCase):
         for state, case, pull_request, failures, expected in [
             ("pr_open", "no failing check", BEHIND, NO_PREFLIGHT_FAILURE, REMEDIATE_S3),
             ("pr_open", "a failing check", BEHIND_ON_A_FAILED_CHECK, (CHECKS_FAILURE,), REPAIR_CHECKS_OF_S3),
+            (
+                "pr_open",
+                "a required check never started",
+                dataclasses.replace(REQUIRED_CHECK_NEVER_STARTED, behind=True),
+                (CHECKS_FAILURE,),
+                REMEDIATE_S3,
+            ),
+            ("pr_open", "a check passed since the preflight", BEHIND, (CHECKS_FAILURE,), REMEDIATE_S3),
             ("verifying", "no failing check", BEHIND, NO_PREFLIGHT_FAILURE, REMEDIATE_S3),
             ("verifying", "a failing check", BEHIND_ON_A_FAILED_CHECK, (CHECKS_FAILURE,), REPAIR_CHECKS_OF_S3),
             ("verified", "no failing check", BEHIND, NO_PREFLIGHT_FAILURE, REMEDIATE_S3),
@@ -3598,7 +3706,9 @@ PREFLIGHTED_DELIVERY_OF_S3 = TaskFacts(
     name="S3", branch="feature/S3-task", delivered_head=HEAD, preflighted_head=HEAD, worktree=WORKTREE_S3
 )
 REQUESTED_S3 = dataclasses.replace(VERIFYING_S3, preflight_failures=(BODY_FAILURE,))
-FAILING_ITS_CHECKS_S3 = dataclasses.replace(VERIFYING_S3, preflight_failures=(CHECKS_FAILURE,))
+FAILING_ITS_CHECKS_S3 = dataclasses.replace(
+    VERIFYING_S3, pull_request=FAILED_CHECK_RUN, preflight_failures=(CHECKS_FAILURE,)
+)
 BEHIND_S3 = dataclasses.replace(VERIFYING_S3, pull_request=BEHIND)
 AMENDED_S3 = dataclasses.replace(BEHIND_S3, amendment=AMENDED_ON_THE_TASK_BASE)
 PARKED_WITH_ITS_PULL_REQUEST_S3 = TaskFacts(name="S3", branch="feature/S3-task", pull_request=OPEN)

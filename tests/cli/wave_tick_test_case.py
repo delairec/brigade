@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.cli.gh_answers import GH_REQUIRING_NO_CHECK
 from tests.cli.read_ledger_events import read_ledger_events
 from tests.cli.recipe_schema import RECIPE_SCHEMA
 from tests.cli.run_test_case import COUNTING_CLIENT, DONE_RESULT, FileWaitingTestCase
@@ -78,7 +79,8 @@ FAKE_GH = (
     '  "pr checks") cat "{pull_requests}/$3.checks.json" ;;\n'
     '  "api repos/{{owner}}/{{repo}}/compare/"*) if [ -f "{pull_requests}/behind-by" ]; then\n'
     '    cat "{pull_requests}/behind-by"; else echo 0; fi ;;\n'
-    '  "api graphql") case " $* " in\n'
+    + GH_REQUIRING_NO_CHECK
+    + '  "api graphql") case " $* " in\n'
     '    *" --slurp "*) echo \'[{{"data": {{"repository": {{"pullRequests": {{"nodes": []}}}}}}}}]\' ;;\n'
     '    *) echo \'{{"data": {{"repository": {{"ref": null}}}}}}\' ;;\n'
     "  esac ;;\n"

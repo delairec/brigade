@@ -61,7 +61,9 @@ from tests.unit.create_preflight_plugins import resolve_preflight_kinds_or
 from tests.unit.create_recipe_outputs import create_recipe_outputs
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import FIXED_NOW, create_test_runtime
+from tests.unit.forge_checks.create_required_checks_forge import create_required_checks_forge
 from tests.unit.forge_double import ForgeDouble, ForgeRequest
+from tests.unit.inbox.map_statuses_by_fingerprint import map_statuses_by_fingerprint
 from tests.unit.ledger_reader_double import LedgerReaderDouble
 from tests.unit.list_recorded_actions import list_recorded_actions
 from tests.unit.list_signal_statuses import list_signal_statuses
@@ -5737,6 +5739,7 @@ class TickLaunchingAStudyTest(unittest.TestCase):
         )
 
 
+NO_REQUIRED_CHECK: list[str] = []
 BEHIND_PULL_REQUEST = {**GREEN_PULL_REQUEST, "behind": True}
 REBASED_HEAD = "9a9a9a9"
 REBASED_PULL_REQUEST = {**OPEN_PULL_REQUEST, "head": REBASED_HEAD, "checks": [{"name": "ci", "conclusion": "pending"}]}
@@ -5781,10 +5784,10 @@ LEDGER_OF_A_TASK_PAST_ITS_ROUNDS = [
 FORGE_OF_NO_GITHUB = "forgejo"
 
 
-def _red_check_run_at(head: str) -> dict:
+def _red_check_run_at(head: str, branch: str) -> dict:
     return {
         "pull_request": None,
-        "branch": "integration/M4",
+        "branch": branch,
         "head": head,
         "name": "ci / tests",
         "conclusion": "failure",
@@ -5802,7 +5805,7 @@ class RedBranchForgeDouble:
 
     def list_check_runs(self, request: dict, runtime) -> dict:
         if request["branch"] == self.branch:
-            return {"schema_version": 1, "check_runs": [_red_check_run_at(WAVE_HEAD)]}
+            return {"schema_version": 1, "check_runs": [_red_check_run_at(WAVE_HEAD, self.branch)]}
         return self.forge.list_check_runs(request, runtime)
 
     def read_job_steps(self, request: dict, runtime) -> dict:
@@ -5818,6 +5821,21 @@ def _serve_the_forge_double_as(forge_name: str, resolve_plugin):
         return resolve_plugin(kind, "github", **options)
 
     return resolve
+
+
+class RequiringForgeDouble:
+    def __init__(self, forge: object, required: list[str]):
+        self.forge = forge
+        self.required = required
+
+    def __getattr__(self, name: str):
+        return getattr(self.forge, name)
+
+    def list_required_checks(self, request: dict, runtime) -> dict:
+        return {"schema_version": 1, "checks": self.required}
+
+    def read_running_jobs(self, request: dict, runtime) -> dict:
+        return {"schema_version": 1, "running": False}
 
 
 class RebasingForgeDouble(ForgeWithNothingToCollectDouble):
@@ -5850,7 +5868,12 @@ class TickRebasingATaskBehindTheWaveBranchTest(unittest.TestCase):
         write_commit_checks(self.root, WAVE_HEAD, PASSED)
 
     def _create_runtime(
-        self, outputs: dict, found: list[dict], forge_name: str = "github", red_branch: str | None = None
+        self,
+        outputs: dict,
+        found: list[dict],
+        forge_name: str = "github",
+        red_branch: str | None = None,
+        required: list[str] = NO_REQUIRED_CHECK,
     ) -> Runtime:
         corpus = {
             "STUDY": PAUSED_BUILT_IN_STUDIES,
@@ -5858,7 +5881,7 @@ class TickRebasingATaskBehindTheWaveBranchTest(unittest.TestCase):
             "TASK": {"T7": TASK_DELIVERED, "T8": TASK_DELIVERED},
         }
         self.machine = ScriptedProcessRunner(outputs, fallback=create_corpus_double(corpus))
-        forge = RebasingForgeDouble(found)
+        forge = RequiringForgeDouble(RebasingForgeDouble(found), required)
         return create_test_runtime(
             create_test_paths(self.root),
             run_process=create_the_worktree_at_its_addition(self._observe_the_lock(self.machine.run)),
@@ -5939,6 +5962,33 @@ class TickRebasingATaskBehindTheWaveBranchTest(unittest.TestCase):
             read_sleep_record(self.root / "state" / "sleep.json").holds,
             ("integration/M4 is red at 8885daa, `make test` failed, which holds @TASK.T7 of tidepool",),
         )
+
+    def test_should_rebase_no_task_a_required_check_never_started_on_and_signal_the_check(self):
+        # Arrange
+        write_ledger(self.root, LEDGER_OF_A_TASK_IN_VERIFYING)
+        runtime = self._create_runtime(REBASE_OUTPUTS, [BEHIND_PULL_REQUEST], required=["ci", "lint"])
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), runtime)
+
+        # Assert
+        self.assertNotIn(REBASE_ONTO_THE_WAVE_BRANCH, self.machine.argvs)
+        [signal] = read_inbox(self.root / "state", FIXED_NOW)
+        self.assertEqual(signal.fingerprint, "missing_check:tidepool:lint")
+
+    def test_should_dismiss_the_signal_of_a_check_never_started_once_the_forge_requires_it_no_more(self):
+        # Arrange
+        write_ledger(self.root, LEDGER_OF_A_TASK_IN_VERIFYING)
+        blocked = self._create_runtime(REBASE_OUTPUTS, [BEHIND_PULL_REQUEST], required=["ci", "lint"])
+        COMMAND.run(Namespace(log_file=None, mode="once"), blocked)
+        corrected = self._create_runtime(REBASE_OUTPUTS, [BEHIND_PULL_REQUEST], required=["ci"])
+
+        # Act
+        COMMAND.run(Namespace(log_file=None, mode="once"), corrected)
+
+        # Assert
+        [signal] = read_inbox(self.root / "state", FIXED_NOW)
+        self.assertEqual(signal.status, "dismissed")
 
     def test_should_hold_the_catch_up_on_the_check_runs_the_forge_of_the_project_lists(self):
         # Arrange
@@ -6670,6 +6720,155 @@ class TickRecordingTheFailingCheckRunsTest(unittest.TestCase):
                 "heartbeat": str(self.root / "state" / "tick.json"),
                 "merge_commands": [],
             },
+        )
+
+
+FAILED_PREVIEW_OF_OAK = {**FAILED_BUILD_OF_OAK, "name": "preview", "completed_at": "2026-10-19T08:00:00Z"}
+PASSED_PREVIEW_OF_OAK = {
+    **FAILED_PREVIEW_OF_OAK,
+    "head": "89abcde",
+    "conclusion": "success",
+    "completed_at": "2026-10-19T08:30:00Z",
+}
+FOLLOWING_OF_OAK_FAILED = {
+    "schema_version": 1,
+    "ts": "2026-10-19T08:50:00Z",
+    "event": "tick.action_failed",
+    "action": "FollowCheckRuns",
+    "project": "oak",
+    "wave": None,
+    "task": None,
+    "milestone": None,
+    "branch": None,
+    "order": None,
+    "study": None,
+    "worktree": None,
+    "run": None,
+    "segment": None,
+    "error": "gh: HTTP 502",
+}
+
+
+class TickFollowingTheCheckRunsOfAProjectTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write_operational_corpus(self.root)
+        no_ledger_lines: list[dict] = []
+        write_ledger(self.root, no_ledger_lines)
+        (self.root / "cache" / "refs" / "oak" / WAVE_HEAD).mkdir(parents=True)
+
+    def _create_runtime(self, required: list[str], check_runs: list[dict], status: str = "active") -> Runtime:
+        corpus = {
+            "STUDY": PAUSED_BUILT_IN_STUDIES,
+            "PROJECT": {"oak": (("PATH", "/srv/oak"), ("MAIN", "main"), ("FORGE", "github"), ("STATUS", status))},
+        }
+        forge = create_required_checks_forge(
+            {"main": required},
+            list_check_runs={"schema_version": 1, "check_runs": check_runs},
+            read_job_steps={"schema_version": 1, "steps": None},
+            list_pull_requests={"schema_version": 1, "pull_requests": []},
+        )
+        paths = create_test_paths(self.root)
+        return create_test_runtime(
+            paths,
+            run_process=create_machine_double(corpus, {**MACHINE_OUTPUTS, ("git", "ls-remote"): ""}),
+            resolve_plugin=create_plugin_resolver(
+                {
+                    ("forge", "github"): forge,
+                    ("collector", "check-runs"): resolve_collector("check-runs", locate_collectors(self.root, paths)),
+                    ("collector", "pr-threads"): resolve_collector("pr-threads", locate_collectors(self.root, paths)),
+                }
+            ),
+        )
+
+    def _tick(self, required: list[str], check_runs: list[dict], status: str = "active") -> str:
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            COMMAND.run(Namespace(log_file=None, mode="once"), self._create_runtime(required, check_runs, status))
+        return errors.getvalue()
+
+    def _read_statuses(self) -> dict[str, str]:
+        return map_statuses_by_fingerprint(self.root / "state", FIXED_NOW)
+
+    def test_should_write_the_failure_of_an_optional_check_at_each_tick_and_signal_it_once(self):
+        # Arrange
+        self._tick(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Act
+        errors = self._tick(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Assert
+        self.assertEqual(errors, "brigade tick: oak: the optional check preview concluded failure on main\n")
+        self.assertEqual(self._read_statuses(), {"optional_check:oak:preview": "new"})
+
+    def test_should_dismiss_the_signal_of_an_optional_check_once_it_succeeds_on_another_commit(self):
+        # Arrange
+        self._tick(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Act
+        errors = self._tick(["build"], [PASSED_PREVIEW_OF_OAK])
+
+        # Assert
+        self.assertEqual(errors, "")
+        self.assertEqual(self._read_statuses(), {"optional_check:oak:preview": "dismissed"})
+
+    def test_should_warn_at_each_tick_that_every_check_run_counts_where_the_main_branch_requires_none(self):
+        # Arrange
+        no_required_check: list[str] = []
+        no_check_run: list[dict] = []
+        self._tick(no_required_check, no_check_run)
+
+        # Act
+        errors = self._tick(no_required_check, no_check_run)
+
+        # Assert
+        self.assertEqual(
+            errors,
+            "brigade tick: oak: main requires no check on the forge, so every check run counts; set the required"
+            " checks of main on the forge, or COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED false on @PROJECT.oak\n",
+        )
+
+    def test_should_say_nothing_of_the_checks_of_a_paused_project(self):
+        # Arrange
+        no_required_check: list[str] = []
+
+        # Act
+        errors = self._tick(no_required_check, [FAILED_PREVIEW_OF_OAK], status="paused")
+
+        # Assert
+        self.assertEqual(errors, "")
+
+    def test_should_neither_write_nor_signal_the_failure_of_an_optional_check_while_the_following_is_on_hold(self):
+        # Arrange
+        write_ledger(self.root, [FOLLOWING_OF_OAK_FAILED] * 3)
+
+        # Act
+        errors = self._tick(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Assert
+        self.assertEqual(errors, "")
+        self.assertEqual(self._read_statuses(), {})
+
+    def test_should_name_on_a_dry_run_the_following_of_the_check_runs_on_hold(self):
+        # Arrange
+        write_ledger(self.root, [FOLLOWING_OF_OAK_FAILED] * 3)
+        runtime = self._create_runtime(["build"], [FAILED_PREVIEW_OF_OAK])
+
+        # Act
+        document = COMMAND.run(Namespace(log_file=None, mode="dry-run"), runtime)
+
+        # Assert
+        self.assertEqual(
+            document["actions_on_hold"],
+            [
+                {
+                    "acted": "follow check runs on project oak",
+                    "failures": 3,
+                    "error": "gh: HTTP 502",
+                    "next_retry": "2026-10-19T09:50:00Z",
+                    "retry_requested": False,
+                }
+            ],
         )
 
 

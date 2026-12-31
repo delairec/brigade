@@ -8,6 +8,9 @@ from brigade.ledger.task_state import FALLBACK_RESUME_REASON, REBUILD_REASON
 from brigade.orders.is_order_due import is_order_due
 from brigade.studies.milestone_report_order import MilestoneReportOrder
 from brigade.studies.task_report_order import TaskReportOrder
+from brigade.system.is_conclusion_outstanding import is_conclusion_outstanding
+from brigade.system.is_conclusion_passing import is_conclusion_passing
+from brigade.system.missing_check import AWAITED, NOT_STARTED
 from brigade.tick.actions import (
     CarryOpenedPullRequest,
     CloseMilestone,
@@ -94,7 +97,7 @@ CHECKS_FINDING = "checks"
 UNREQUESTED_FINDINGS = ("ancestry", CHECKS_FINDING)
 STATES_BY_VERDICT = {"pass": VERIFIED_STATE, "changes": CHANGES_REQUESTED_STATE}
 OPEN_PULL_REQUEST = "open"
-PENDING_CONCLUSION = "pending"
+MISSING_CONCLUSIONS = (AWAITED, NOT_STARTED)
 MERGED_PULL_REQUEST = "merged"
 CLOSED_PULL_REQUEST = "closed"
 SETTLED_PULL_REQUESTS = (MERGED_PULL_REQUEST, CLOSED_PULL_REQUEST)
@@ -105,7 +108,6 @@ QUOTA_REASON = "quota"
 FORGE_ACCOUNT_REASON = "forge_account"
 BLOCKED_REASON = "blocked"
 NO_AUTO_MERGE = "none"
-SUCCESSFUL_CHECK = "success"
 OTHER_BASE_REASON = "pull request base is not the base of its task"
 RUN_DEAD_REASON = "run dead"
 HANDED_OVER_RUN_REASON = "run {run} handed over after {segments} segments"
@@ -591,8 +593,31 @@ def _describe_request(task: TaskFacts) -> str:
     )
 
 
+def _is_failed_on_its_checks(task: TaskFacts) -> bool:
+    return CHECKS_FINDING in {failure.name for failure in task.preflight_failures}
+
+
+def _is_any_check_missing(task: TaskFacts) -> bool:
+    return any(check.conclusion in MISSING_CONCLUSIONS for check in task.pull_request.checks)
+
+
+def _list_failing_checks(task: TaskFacts) -> tuple[str, ...]:
+    return tuple(
+        check.name
+        for check in task.pull_request.checks
+        if not is_conclusion_passing(check.conclusion) and check.conclusion not in MISSING_CONCLUSIONS
+    )
+
+
+def _is_checks_failure_cleared(task: TaskFacts) -> bool:
+    return _is_failed_on_its_checks(task) and all(
+        is_conclusion_passing(check.conclusion) for check in task.pull_request.checks
+    )
+
+
 def _launch_repair(wave: WaveFacts, task: TaskFacts) -> LaunchRemediation | LaunchCheckRepair:
-    if CHECKS_FINDING in {failure.name for failure in task.preflight_failures}:
+    failing_checks = _list_failing_checks(task)
+    if _is_failed_on_its_checks(task) and failing_checks:
         return LaunchCheckRepair(
             project=wave.project,
             wave=wave.wave,
@@ -601,12 +626,18 @@ def _launch_repair(wave: WaveFacts, task: TaskFacts) -> LaunchRemediation | Laun
             task_branch=task.branch,
             pr=task.pull_request.number,
             worktree=task.worktree,
-            checks=tuple(check.name for check in task.pull_request.checks if check.conclusion != SUCCESSFUL_CHECK),
+            checks=failing_checks,
             findings=tuple(failure for failure in task.preflight_failures if failure.name != CHECKS_FINDING),
         )
     return LaunchRemediation(
         project=wave.project, wave=wave.wave, task=task.name, pr=task.pull_request.number, worktree=task.worktree
     )
+
+
+def _reopen_to_the_preflight(wave: WaveFacts, task: TaskFacts) -> RecordTaskState | None:
+    if wave.states.get(task.name) == PR_OPEN_STATE:
+        return None
+    return RecordTaskState(wave=wave.wave, task=task.name, state=PR_OPEN_STATE, reason=None)
 
 
 def _decide_repair(
@@ -621,8 +652,11 @@ def _decide_repair(
         or (wave.wave, task.name) in occupancy.tasks
     ):
         return None
-    failed = {failure.name for failure in task.preflight_failures}
-    if state == PR_OPEN_STATE and CHECKS_FINDING not in failed:
+    if _is_failed_on_its_checks(task) and _is_any_check_missing(task):
+        return None
+    if _is_checks_failure_cleared(task):
+        return _reopen_to_the_preflight(wave, task)
+    if state == PR_OPEN_STATE and not _is_failed_on_its_checks(task):
         request = _describe_request(task)
         if not request:
             return None
@@ -660,8 +694,8 @@ def _is_ready_for_preflight(wave: WaveFacts, task: TaskFacts, project: ProjectFa
         and task.opened_pull_request == task.pull_request.number
         and task.pull_request.state == OPEN_PULL_REQUEST
         and not is_awaiting_check_runs(task.pull_request, project, now)
-        and all(check.conclusion != PENDING_CONCLUSION for check in task.pull_request.checks)
-        and task.preflighted_head != task.pull_request.head
+        and not any(is_conclusion_outstanding(check.conclusion) for check in task.pull_request.checks)
+        and (task.preflighted_head != task.pull_request.head or _is_checks_failure_cleared(task))
     )
 
 

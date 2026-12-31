@@ -140,10 +140,10 @@ named among the tasks not launched.
 |---|---|---|
 | launch | cuts a worktree for each startable task of an open wave and launches a detached build run of `build-task` | `running` |
 | pull request | follows the pull request of the task | `pr_open` when it opens |
-| preflight | once every check run completed, runs the preflight `review-pull-request` on the pull request; no failing check moves the task on | `verifying` |
+| preflight | once every required check run completed, runs the preflight `review-pull-request` on the pull request; no failing check moves the task on | `verifying` |
 | review | starts a detached run of the slot `review`, of `review-pr`; its `task.verdict` decides | `verified` on `pass`, `changes_requested` on `changes` |
 | repair | starts a detached run of the slot `remediate`, of `remediate-pr`, or of the slot `build` for a failing check | `fixing`, back to `pr_open` on a push |
-| rebase | rebases a pull request behind its base once its check runs all passed and the heads of its branch and of its base are green; a conflict starts a run of the slot `rebase`; a red head launches one run of that slot repairing it, a red main branch on `fix/repair-<main>-<commit>` with its pull request, a red milestone branch in place | back to `pr_open`, or `fixing` |
+| rebase | rebases a pull request behind its base once its required check runs all passed and the heads of its branch and of its base are green; a conflict starts a run of the slot `rebase`; a red head launches one run of that slot repairing it, a red main branch on `fix/repair-<main>-<commit>` with its pull request, a red milestone branch in place | back to `pr_open`, or `fixing` |
 | merge | merges a verified pull request into the branch of its milestone, never into the main branch, then removes the task's worktree once its pull request is merged or closed | `merged` |
 
 The procedure of each run is the one brigade ships, or the one the key of its slot (`build`, `review`, `remediate`,
@@ -228,9 +228,9 @@ runs a full tick. On a tick awake it changes nothing and says so.
   the tick starts a detached run of the slot `rebase` in the worktree of the task, with the arguments `task` and
   `base` and no `pr`, the task staying `running`. Once that run ends done, the next tick launches the build run; a run
   that ends blocked parks the task on its question.
-- A head is green once one of its proofs passed whole: the check runs of the forge on its commit, the record of
-  `brigade build check` of the task at that commit, or the record the tick kept for that commit. A check run of the
-  forge pending on the commit is waited for. A head with none of them is checked by the tick on a checkout of its
+- A head is green once one of its proofs passed whole: the required check runs of the forge on its commit, the record
+  of `brigade build check` of the task at that commit, or the record the tick kept for that commit. A required check
+  run pending on the commit is waited for. A head with none of them is checked by the tick on a checkout of its
   commit: the steps of the recipes `setup` and `acceptance` of the project and the checks of the corpus, as
   `brigade build check` runs them,
   written to `<state root>/commit-checks/<project>/<commit>.json`, each command with its exit code; a later tick reads
@@ -259,10 +259,32 @@ dies before it records a `run.finished` does.
 
 </details>
 
+<details><summary>The check runs the tick reads</summary>
+
+- The check runs of the required checks alone count, for a head, a merge, a catch-up, a rebase, a check repair and the
+  preflight. The list is read on the forge, from the rules of the branch and its older branch protection, or else from
+  those of the main branch of the project: [The check runs that count](Projects.md#the-check-runs-that-count).
+- A required check that did not run on the head of a pull request leaves that head pending while a job of its commit
+  runs: a check run or a workflow run not completed, a check suite queued with no check run counting for nothing. Once
+  a minute has passed since the head and no job runs, the head is blocked: neither the record of
+  `brigade build check` nor the checks the tick runs on a commit stand for the missing check, and no repair is
+  launched. It is read again at each tick, and leaves that state once the check ran or is no more required.
+- A required check that never started is a wrong setting of the forge or of its workflow: one signal of the
+  [inbox](Inbox.md) per project and check names it.
+- On a branch with no pull request, a required check that did not run leaves the head proven as a head with no check
+  run.
+- An optional check run that concluded `failure`, `timed_out` or `startup_failure` on a head the tick reads, a
+  milestone branch with no pull request included, is one line of its log (`brigade: the optional check docs concluded
+  failure on pull request 12`), and one signal of the [inbox](Inbox.md) per project and check at its first failure.
+- Each tick that reads a project whose main branch requires no check, every check run counting, writes one warning
+  naming the project and the two ways out.
+
+</details>
+
 <details><summary>Preflight and review</summary>
 
-- The preflight runs on the pull request a task in `pr_open` opened, once every check run completed (at least one,
-  unless the project declares `CHECK_RUNS none`), and for each head once. It records its findings in
+- The preflight runs on the pull request a task in `pr_open` opened, once every required check run completed (at least
+  one, unless the project declares `CHECK_RUNS none`), and for each head once. It records its findings in
   `task.preflighted`.
 - On a task in `verifying` whose pull request is open, the tick starts a fresh review run in the task's worktree, with
   `pr` and `task` as its arguments, unless a run holds the worktree.
@@ -286,8 +308,9 @@ dies before it records a `run.finished` does.
   worktree.
 - A task in `changes_requested` starts a run of the slot `remediate`, which answers through
   `brigade remediate context|reply`.
-- A task whose preflight found a failing check starts a run of the slot `build` whose brief carries the build brief of
-  the task and the last 200 lines of the log of each failing check.
+- A task whose preflight found a failing required check starts a run of the slot `build` whose brief carries the build
+  brief of the task and the last 200 lines of the log of each failing required check. An optional check run launches
+  no repair, and the brief names none.
 - Each launch records the task `fixing` and counts one round. A run that ends without a push leaves the task `fixing`,
   and the next tick launches it again. A push moves the task back to `pr_open`.
 - A run that ends on the `error_class` `rate_limit` or `authentication` never reached the model: its launch counts no
@@ -302,9 +325,9 @@ dies before it records a `run.finished` does.
 
 - A task whose open pull request is behind its base, from `pr_open` to `fixing`, is rebased by git when
   no run holds its worktree, and waits for the next tick otherwise.
-- The catch-up waits while a check run of the pull request is pending or failed, and while the head of the base is
-  red or pending: the tick names on stderr at each tick the red base, its commit and the command that failed (`the
-  catch-up of @TASK.T7 waits: …`), and the red head launches the one run that repairs it.
+- The catch-up waits while a required check run of the pull request is pending, failed or never started, and while the
+  head of the base is red or pending: the tick names on stderr at each tick the red base, its commit and the command
+  that failed (`the catch-up of @TASK.T7 waits: …`), and the red head launches the one run that repairs it.
 - Under the lock of the project's worktrees, the tick fetches the base, rebases the worktree onto it and pushes
   with `--force-with-lease` on the head it read, as the login of the key `cli` of `[forge_accounts]`. It then records
   `task.rebased`, the head before and after and that login, and moves the task back to `pr_open`.

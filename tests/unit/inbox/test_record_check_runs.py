@@ -167,3 +167,13 @@ class RecordCheckRunsTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(str(refusal.exception), "collector check-runs answered a check run that lacks the key head")
+
+    def test_should_record_no_signal_of_an_optional_check_run(self):
+        # Arrange
+        optional = {**FAILED_BUILD_ON_MAIN, "name": "preview", "required": False}
+
+        # Act
+        record_check_runs(self.runtime, self.create_recording([optional]))
+
+        # Assert
+        self.assertFalse(self.signals.exists())

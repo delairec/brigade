@@ -6,7 +6,13 @@ from tests.value_matchers import PatternMatcher
 
 SHA256_DIGEST = PatternMatcher("^[0-9a-f]{64}$")
 CHECK_LINK = "https://ci.example.com/shop/checks/1"
-FAILING_CHECK_RUN = {"__typename": "CheckRun", "name": "tests", "status": "COMPLETED", "conclusion": "FAILURE"}
+FAILING_CHECK_RUN = {
+    "__typename": "CheckRun",
+    "name": "tests",
+    "status": "COMPLETED",
+    "conclusion": "FAILURE",
+    "completedAt": "2026-10-18T10:55:00Z",
+}
 S3_REBUILT_TWICE_THEN_PREFLIGHTED_ON_A_FAILING_CHECK = (
     '{{"schema_version": 2, "ts": "2026-10-13T09:00:00Z", "event": "wave.started", "wave": "shop_w1",'
     ' "project": "shop", "branch": "{base}", "tasks": ["S3"]}}\n'

@@ -8,6 +8,8 @@ NO_FORGE_CHECK = ()
 NO_TASK_CHECK = None
 NO_COMMIT_CHECKS = None
 NOTHING_FAILED = ()
+PASSING_CONCLUSIONS = ("success", "neutral", "skipped")
+MISSING_CONCLUSIONS_AND_STATES = [("awaited", "pending"), ("not_started", "blocked")]
 
 
 class JudgeHeadTest(unittest.TestCase):
@@ -168,3 +170,57 @@ class JudgeHeadTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(proof, HeadProof(commit="c0ffee", state="green", failed_commands=()))
+
+    def test_should_prove_green_a_head_whose_required_check_run_passed_was_neutral_or_was_skipped(self):
+        for conclusion in PASSING_CONCLUSIONS:
+            with self.subTest(conclusion=conclusion):
+                # Arrange
+                evidence = HeadEvidence(
+                    commit="c0ffee",
+                    forge_checks=(ForgeCheck(name="unit", conclusion=conclusion),),
+                    build_check=NO_TASK_CHECK,
+                    commit_checks=NO_COMMIT_CHECKS,
+                )
+
+                # Act
+                proof = judge_head(evidence)
+
+                # Assert
+                self.assertEqual(proof, HeadProof(commit="c0ffee", state="green", failed_commands=()))
+
+    def test_should_name_red_a_head_whose_required_check_run_was_cancelled(self):
+        # Arrange
+        evidence = HeadEvidence(
+            commit="c0ffee",
+            forge_checks=(ForgeCheck(name="unit", conclusion="cancelled"),),
+            build_check=NO_TASK_CHECK,
+            commit_checks=NO_COMMIT_CHECKS,
+        )
+
+        # Act
+        proof = judge_head(evidence)
+
+        # Assert
+        self.assertEqual(proof, HeadProof(commit="c0ffee", state="red", failed_commands=("unit",)))
+
+    def test_should_never_prove_green_a_head_a_required_check_did_not_run_on(self):
+        for conclusion, expected_state in MISSING_CONCLUSIONS_AND_STATES:
+            with self.subTest(conclusion=conclusion):
+                # Arrange
+                evidence = HeadEvidence(
+                    commit="c0ffee",
+                    forge_checks=(
+                        ForgeCheck(name="unit", conclusion="success"),
+                        ForgeCheck(name="lint", conclusion=conclusion),
+                    ),
+                    build_check=TaskCheck(head="c0ffee", failed_commands=NOTHING_FAILED),
+                    commit_checks=CommitChecks(
+                        project="oak", commit="c0ffee", results=(CommandResult(command="npm test", exit_code=0),)
+                    ),
+                )
+
+                # Act
+                proof = judge_head(evidence)
+
+                # Assert
+                self.assertEqual(proof, HeadProof(commit="c0ffee", state=expected_state, failed_commands=("lint",)))

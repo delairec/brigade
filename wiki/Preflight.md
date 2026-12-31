@@ -99,13 +99,17 @@ head of the document the tick records in `task.preflighted`. The built-in check 
 | Check             | Fails when                                                                                      |
 |-------------------|-------------------------------------------------------------------------------------------------|
 | `ancestry`        | the head does not descend from the head of its base branch                                      |
-| `check_runs`      | a check run is not completed and successful                                                     |
+| `check_runs`      | a required check run is pending, never started, or concluded neither `success`, `neutral` nor `skipped` |
 | `corpus_at_head`  | `awawa fmt --check .` or `awawa lint --strict .` fails on the head, read from the tree cache    |
 | `promotion`       | the task is not `implemented`, its `DELIVERED_BY` is not the pull request, a `SPEC` has no `IMPL` resolving |
 | `untouched_files` | a `.awawa` file of the diff changes while none of its entities does                             |
 | `privacy`         | an added line matches a `PRIVATE` pattern of the project, an e-mail address or a home path, where no `PUBLIC` pattern of the project matches the whole of it |
 | `body`            | the body keeps a placeholder of its template                                                    |
 | `size`            | never: it reports the files, lines, packages and layers the diff touches                        |
+
+`check_runs` reads the check runs of the checks the forge requires alone, and its findings name no optional one. The
+list is the one of the base of the pull request, from its rules and its older branch protection, or else the one of
+the main branch of the project: [The check runs that count](Projects.md#the-check-runs-that-count).
 
 <details><summary>What it reads</summary>
 

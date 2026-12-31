@@ -19,6 +19,7 @@ CHECK_RUN_SHAPE = {
     "branch": Field(kinds=(str,)),
     "name": Field(kinds=(str,)),
     "head": Field(kinds=(str,)),
+    "required": Field(kinds=(bool,), optional=True),
 }
 
 
@@ -35,7 +36,7 @@ def _read_check_run(collector: object, item: dict) -> dict:
         validate_document(item, CHECK_RUN_SHAPE)
     except DocumentInvalid as problem:
         raise BrigadeError(f"collector {collector.name} answered a check run that {problem}") from None
-    return item
+    return dict(item)
 
 
 def record_check_runs(runtime: Runtime, recording: CheckRunsRecording) -> None:
@@ -52,7 +53,8 @@ def record_check_runs(runtime: Runtime, recording: CheckRunsRecording) -> None:
     for item in collection.document["items"]:
         check_run = _read_check_run(recording.collector, item)
         fingerprint = fingerprint_check_run(recording.project, check_run)
-        if fingerprint not in held:
+        is_required = check_run.pop("required", True)
+        if is_required and fingerprint not in held:
             record_signal(
                 runtime.paths,
                 runtime.now,

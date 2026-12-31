@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from brigade.forge_checks.never_started_check import NeverStartedCheck
+from brigade.forge_checks.observed_check_run import ObservedCheckRun
 from brigade.ledger.task_pr_opened import TaskPrOpened
 from brigade.ledger.task_state import QUOTA_RESUME_REASON
 from brigade.studies.milestone_report_order import MilestoneReportOrder
@@ -275,6 +277,13 @@ class KeepBranch:
     branch: str
     reason: str
     head: str
+
+
+@dataclass(frozen=True)
+class FollowCheckRuns:
+    project: str
+    observed: tuple[ObservedCheckRun, ...]
+    never_started: tuple[NeverStartedCheck, ...]
 
 
 @dataclass(frozen=True)

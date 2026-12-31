@@ -12,6 +12,9 @@ from brigade.corpus.read_entities import Entity, read_entities
 from brigade.corpus.read_entity import read_entity
 from brigade.corpus.shipped_data import SHIPPED_SCHEMA
 from brigade.errors import BrigadeError, ToolFailure, ToolNotFound
+from brigade.forge_checks.describe_counted_checks import describe_counted_checks
+from brigade.forge_checks.project_forge import ProjectForge
+from brigade.forge_checks.read_check_rules import read_check_rules
 from brigade.git.describe_checkout_lag import describe_checkout_lag
 from brigade.git.find_branch import find_branch
 from brigade.git.read_git_version import read_git_version
@@ -19,8 +22,9 @@ from brigade.python_floor import PYTHON_FLOOR
 from brigade.recipes.locate_recipes import locate_recipes
 from brigade.recipes.read_project_commands import read_project_commands
 from brigade.registry.find_retired_schema_fields import find_retired_schema_fields
+from brigade.registry.is_on_a_forge import is_on_a_forge
 from brigade.registry.read_project_field import read_project_field
-from brigade.registry.read_project_forge import NO_FORGE, read_project_forge
+from brigade.registry.read_project_forge import read_project_forge
 from brigade.registry.read_projects import read_projects
 from brigade.roles.resolve_role import BUILT_IN_ROLESET, CORPUS_ROLESET, ROLE_FILE_PATTERN
 from brigade.runtime import Runtime
@@ -52,6 +56,7 @@ SCHEDULER_FALLBACK = "a cron line, or brigade tick --loop"
 LINGER_FALLBACK = "the tick fires only while a session of the user is open"
 FORGE_FALLBACK = "local mode without a forge"
 NO_PROJECT_ON_A_FORGE = "no registered project on a forge"
+CHECKS_FALLBACK = "a check run the forge does not require holds the merges"
 FORGE_LOGIN_FALLBACK = "the commands acting as it stop"
 UNBOUND_ENVIRONMENT = {}
 NO_FORGE_ACCOUNTS = {}
@@ -244,31 +249,57 @@ def _inspect_forge_and_its_logins(reading: Configuration | BrigadeError, runtime
             _describe_forge_login("warning", str(reading)),
         ]
     try:
-        forge_names = _read_project_forges(runtime)
+        projects_by_forge = _group_projects_by_forge(runtime)
     except ToolFailure as error:
         return [_create_optional("forge", "warning", f"PROJECT unreadable: {error}", FORGE_FALLBACK)]
-    if not forge_names:
+    if not projects_by_forge:
         return [_create_optional("forge", "ok", NO_PROJECT_ON_A_FORGE, FORGE_FALLBACK)]
-    return [item for forge_name in forge_names for item in _inspect_one_forge(reading, forge_name, runtime)]
-
-
-def _read_project_forges(runtime: Runtime) -> list[str]:
-    if not runtime.paths.schema_file.exists():
-        return []
-    return sorted({read_project_forge(project) for project in read_projects(runtime)} - {NO_FORGE})
-
-
-def _inspect_one_forge(reading: Configuration | BrigadeError, forge_name: str, runtime: Runtime) -> list[dict]:
-    forge = runtime.resolve_plugin("forge", forge_name)
     forge_accounts = _read_forge_accounts(reading)
+    return [
+        item
+        for forge_name in sorted(projects_by_forge)
+        for item in _inspect_one_forge(forge_accounts, forge_name, projects_by_forge[forge_name], runtime)
+    ]
+
+
+def _group_projects_by_forge(runtime: Runtime) -> dict[str, list[Entity]]:
+    if not runtime.paths.schema_file.exists():
+        return {}
+    projects_by_forge: dict[str, list[Entity]] = {}
+    for project in filter(is_on_a_forge, read_projects(runtime)):
+        projects_by_forge.setdefault(read_project_forge(project), []).append(project)
+    return projects_by_forge
+
+
+def _inspect_required_checks(access: ProjectForge, runtime: Runtime) -> list[dict]:
+    project = access.project
+    try:
+        rules = read_check_rules(access, read_project_field(project, "MAIN"), runtime)
+    except BrigadeError as error:
+        detail = f"{project.name}: required checks unreadable: {error}"
+        return [_create_optional("checks", "warning", detail, CHECKS_FALLBACK)]
+    if not rules.counts_every_run:
+        return []
+    return [_create_optional("checks", "warning", describe_counted_checks(project), CHECKS_FALLBACK)]
+
+
+def _inspect_one_forge(forge_accounts: dict, forge_name: str, projects: list[Entity], runtime: Runtime) -> list[dict]:
+    forge = runtime.resolve_plugin("forge", forge_name)
     keys_by_login = _group_keys_by_login(forge_accounts)
     environments = {login: _read_login_environment(forge, forge_name, login, runtime) for login in keys_by_login}
     cli_login = forge_accounts.get(CLI_KEY)
     cli_environment = UNBOUND_ENVIRONMENT if cli_login is None else environments[cli_login]
     cli_warning = _inspect_cli_environment(cli_login, cli_environment)
+    forge_item = cli_warning or _inspect_forge(forge, forge_name, cli_environment, runtime)
+    asked_projects = projects if forge_item["state"] == "ok" else []
     return [
-        cli_warning or _inspect_forge(forge, forge_name, cli_environment, runtime),
+        forge_item,
         *(_inspect_forge_login(login, keys, environments[login]) for login, keys in keys_by_login.items()),
+        *(
+            item
+            for project in asked_projects
+            for item in _inspect_required_checks(ProjectForge(project, forge, forge_name, cli_environment), runtime)
+        ),
     ]
 
 

@@ -59,6 +59,34 @@ RECIPE acceptance
 
 > **Watch out:** a path or a name already registered is refused unless `--force` replaces it.
 
+## The check runs that count
+
+On a project of `FORGE github`, only the check runs of the checks the forge requires count: a required check passes
+on `success`, `neutral` or `skipped`, and an optional one, whatever it concluded, turns no head red, holds no merge,
+no rebase and no verification, and launches no repair.
+
+The checks a branch requires are read on GitHub from the rules of the branch and from its older branch protection,
+added together. A branch neither of them requires a check on, a milestone branch or a task branch, is read with the
+list of the `MAIN` of the project. A private repository of a free plan, on which GitHub holds no rules, is read as
+requiring what its older protection says, none as a rule.
+
+A commit status, which an external service posts on a commit without a check run, is read as a check run of its name:
+`success` passes, `failure` and `error` fail, `pending` is waited for, and one GitHub still expects has not run.
+
+Where the forge requires no check on `MAIN` either, `COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED` of the `PROJECT` decides:
+
+| Value | What counts |
+|---|---|
+| `true`, the default | every check run counts as a required one, but those that concluded `neutral` or `skipped`, left out; a head whose check runs are all left out is proven as a head with no check run |
+| `false` | none: every check run is optional, and a head is proven by the checks brigade runs locally |
+
+With `true`, written or by default, each tick that reads the project writes one warning in its log, and
+`brigade doctor` prints one: `MAIN` requires no check, so every check run counts. Two ways out: set the required
+checks of `MAIN` on the forge, or set `COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED false` on the project.
+
+> **Watch out:** a job that can conclude `neutral` or `skipped` is not to be among the checks required on GitHub,
+> except one its workflow skips after finding that the pull request holds nothing for it to check.
+
 ## A repository that already holds a corpus
 
 A repository tracking a `.awawa` file is registered in one of two corpus modes, the `MODE` field of its `PROJECT`

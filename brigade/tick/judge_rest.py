@@ -4,25 +4,27 @@ from brigade.ledger.action_series import ActionSeries
 from brigade.ledger.format_instant import format_instant
 from brigade.orders.is_order_due import is_order_due
 from brigade.system.is_conclusion_failing import is_conclusion_failing
+from brigade.system.is_conclusion_outstanding import is_conclusion_outstanding
 from brigade.system.pull_request_facts import PullRequestFacts
 from brigade.tick.build_snapshot import MilestoneFacts, ProjectFacts, Snapshot, TaskFacts, WaveFacts
 from brigade.tick.describe_holding_head import describe_holding_head
 from brigade.tick.describe_retry import describe_retry
 from brigade.tick.find_launch_hold import SLOTS_HOLD_PREFIX
-from brigade.tick.head_proof import PENDING
+from brigade.tick.head_proof import BLOCKED, PENDING
 from brigade.tick.is_awaiting_check_runs import is_awaiting_check_runs
 from brigade.tick.is_delivered_head_accepted import is_delivered_head_accepted
 from brigade.tick.is_on_merge_gate import is_on_merge_gate
 from brigade.tick.is_study_due import is_study_due
 from brigade.tick.last_cycle import HeldAction, LastCycle
 from brigade.tick.list_held_tasks import list_held_tasks
+from brigade.tick.list_open_pull_requests import list_open_pull_requests
 from brigade.tick.rest import KEPT_AWAKE, NOTHING_LEFT, USER_ALONE, Rest
 from brigade.tick.sleep_record import Awaited
 
 FORGE_ACCOUNT_REASON = "forge_account"
 QUOTA_REASON = "quota"
 OPEN_PULL_REQUEST = "open"
-PENDING_CONCLUSION = "pending"
+UNSETTLED_PROOFS = (PENDING, BLOCKED)
 WAITING_STATE = "queued"
 PARKED_STATE = "parked"
 MERGED_STATE = "merged"
@@ -76,17 +78,11 @@ def _is_open(pull_request: PullRequestFacts | None) -> bool:
     return pull_request is not None and pull_request.state == OPEN_PULL_REQUEST
 
 
-def _list_open_pull_requests(snapshot: Snapshot) -> tuple[tuple[str, PullRequestFacts], ...]:
-    followed = [(wave.project, task.pull_request) for wave in snapshot.waves for task in wave.tasks]
-    followed += [(milestone.project, milestone.pull_request) for milestone in snapshot.milestones]
-    return tuple((project, pull_request) for project, pull_request in followed if _is_open(pull_request))
-
-
-def _is_any_check_pending(waiting: _Waiting) -> bool:
+def _is_any_check_outstanding(waiting: _Waiting) -> bool:
     return any(
         is_awaiting_check_runs(pull_request, waiting.projects[project], waiting.snapshot.now)
-        or any(check.conclusion == PENDING_CONCLUSION for check in pull_request.checks)
-        for project, pull_request in _list_open_pull_requests(waiting.snapshot)
+        or any(is_conclusion_outstanding(check.conclusion) for check in pull_request.checks)
+        for project, pull_request in list_open_pull_requests(waiting.snapshot)
     )
 
 
@@ -115,11 +111,11 @@ def _is_kept_awake(reading: RestReading, holds: tuple[str, ...], waiting: _Waiti
     return (
         reading.disturbed
         or not reading.previous_holds.issuperset(holds)
-        or any(held.held_by.proof.state == PENDING for held in reading.last_cycle.held)
+        or any(held.held_by.proof.state in UNSETTLED_PROOFS for held in reading.last_cycle.held)
         or any(action not in held_actions for action in reading.last_cycle.actions)
         or _is_any_run_live(snapshot)
         or _is_any_run_due(reading.last_cycle)
-        or _is_any_check_pending(waiting)
+        or _is_any_check_outstanding(waiting)
         or any(_is_forge_account_lost(wave) for wave in snapshot.waves)
     )
 

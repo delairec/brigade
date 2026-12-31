@@ -47,6 +47,11 @@ SCHEMA PROJECT
 		DEFAULT required
 		DESC "whether the tick waits for a first check run of a pull request before its preflight;"
 			+ "none for a project without continuous integration"
+	FIELD COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED true|false
+		DEFAULT true
+		DESC "read only where the forge requires no check on MAIN: true, every check run counts as"
+			+ "required, but a neutral or a skipped one, and the tick and brigade doctor warn of"
+			+ "it; false, every check run is optional"
 	FIELD STATUS active|paused
 		REQUIRED
 

@@ -188,6 +188,7 @@ row names a word the code or the corpus carries.
 | `PROJECT.PUBLIC` | field | a regular expression the privacy scan lets through where it matches the whole of what a pattern found, e.g. alice@example\\.org for an example value a test uses | [Projects](Projects.md) | M1 | B15 |
 | `PROJECT.FORGE` | field | github or none | [Projects](Projects.md) | M0 | B03 |
 | `PROJECT.CHECK_RUNS` | field | whether the tick waits for a first check run of a pull request before its preflight; none for a project without continuous integration | [Projects](Projects.md) | M1 | B15 |
+| `PROJECT.COUNT_ALL_CHECKS_WHEN_NONE_REQUIRED` | field | read only where the forge requires no check on the main branch: true, the default, counts every check run as required, neutral and skipped ones left out, with a warning at each tick and in `brigade doctor`; false leaves every check run optional, the proof coming from the checks brigade runs locally | [Projects](Projects.md) | - | B347 |
 | `PROJECT.STATUS` | field | active, or paused by `brigade project pause` | [Projects](Projects.md) | M0 | B03 |
 | `POLICY` | entity | how far a project's waves run on their own | [Tick and scheduler](Tick-and-scheduler.md) | M0 | B03 |
 | `POLICY.PROJECT` | field | the project the policy governs | [Tick and scheduler](Tick-and-scheduler.md) | M0 | B03 |

@@ -372,8 +372,8 @@ class RebaseContextOfARedHeadTest(unittest.TestCase):
         forge = CheckRunsByBranchForgeDouble(
             {
                 "main": [
-                    {"name": "ci / tests", "conclusion": "failure", "head": "c0ffee1"},
-                    {"name": "ci / lint", "conclusion": "success", "head": "c0ffee1"},
+                    {"name": "ci / tests", "conclusion": "failure", "head": "c0ffee1", "branch": "main"},
+                    {"name": "ci / lint", "conclusion": "success", "head": "c0ffee1", "branch": "main"},
                 ]
             }
         )
@@ -400,7 +400,7 @@ class RebaseContextOfARedHeadTest(unittest.TestCase):
     def test_should_list_the_check_runs_of_the_red_head_through_the_forge_of_the_project(self):
         # Arrange
         forge = CheckRunsByBranchForgeDouble(
-            {"main": [{"name": "ci / tests", "conclusion": "failure", "head": "c0ffee1"}]}
+            {"main": [{"name": "ci / tests", "conclusion": "failure", "head": "c0ffee1", "branch": "main"}]}
         )
         runtime = self._create_runtime(
             MILESTONE_ON_FORGEJO,
