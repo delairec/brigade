@@ -9,21 +9,24 @@ from pathlib import Path, PurePosixPath
 from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
 from brigade.commands._resolve_project_forge import resolve_project_forge
+from brigade.corpus.format_text import format_text
 from brigade.corpus.read_entities import Entity, EntityField
 from brigade.errors import BrigadeError, UsageError
 from brigade.git.detect_repository import detect_repository
 from brigade.git.list_tracked_files import list_tracked_files
 from brigade.git.read_file_at import read_file_at
 from brigade.registry.change_registry import change_registry
+from brigade.registry.choose_removed_settings import choose_removed_settings
 from brigade.registry.derive_project_name import derive_project_name
 from brigade.registry.discover_project import CORPUS_FILES, ProjectDiscovery, discover_project
 from brigade.registry.install_project_corpus import SCHEMA_FILE, CorpusInstallation, install_project_corpus
 from brigade.registry.is_area_schema import is_area_schema
+from brigade.registry.list_project_settings import STATUS_FIELD
 from brigade.registry.read_project_forge import read_project_forge
 from brigade.registry.read_projects import read_projects
-from brigade.registry.remove_project_entity import remove_project_entity
 from brigade.registry.render_project_entity import render_project_entity
 from brigade.registry.require_operational_corpus import require_operational_corpus
+from brigade.registry.rewrite_project_entity import ProjectRewrite, rewrite_project_entity
 from brigade.runtime import Runtime
 from brigade.system.read_configuration import CONFIGURATION_REQUIRED, read_configuration
 
@@ -34,10 +37,12 @@ FIELD_NAME_WIDTH = 12
 DEFAULT_CORPUS_FOLDER = "corpus"
 PARENT_DIRECTORY = ".."
 NOTHING_INSTALLED = None
+NOTHING_REMOVED = ()
 CONTROL_MODE = "control"
 AREA_MODE = "area"
 CORPUS_MODES = (CONTROL_MODE, AREA_MODE)
 DEFAULT_AREA_FOLDER = "brigade"
+FORCE_EFFECT = "--force rewrites what is discovered of it and keeps its settings and its status"
 MODE_QUESTION = "Corpus mode, control or area: "
 AREA_ANCHORS_WARNING = (
     "brigade project add: in area the lint does not check the IMPL anchors;"
@@ -50,24 +55,35 @@ class _Registration:
         self.runtime = runtime
         self.entity = entity
         self.force = force
+        self.removed = NOTHING_REMOVED
         self.replaced = False
 
-    def find_registered(self) -> str | None:
+    def find_registered(self) -> Entity | None:
         projects = read_projects(self.runtime)
         path = next(field for field in self.entity.fields if field.name == "PATH")
-        same_path = [project.name for project in projects if path in project.fields]
+        same_path = [project for project in projects if path in project.fields]
         if same_path and not self.force:
-            raise BrigadeError(f"{path.value} is already registered as @PROJECT.{same_path[0]}; --force replaces it")
-        same_name = [project.name for project in projects if project.name == self.entity.name]
+            raise BrigadeError(f"{path.value} is already registered as @PROJECT.{same_path[0].name}; {FORCE_EFFECT}")
+        same_name = [project for project in projects if project.name == self.entity.name]
         if same_name and not self.force:
-            raise BrigadeError(f"@PROJECT.{self.entity.name} is already registered; --force replaces it")
+            raise BrigadeError(f"@PROJECT.{self.entity.name} is already registered; {FORCE_EFFECT}")
         return next(iter(same_path + same_name), None)
 
+    def choose_removed(self) -> None:
+        registered = self.find_registered()
+        if registered is not None:
+            self.removed = choose_removed_settings(registered, self.runtime.ask_on_terminal)
+
     def rewrite(self, text: str) -> str:
-        registered_name = self.find_registered()
-        if registered_name is not None:
-            text = remove_project_entity(text, registered_name)
+        registered = self.find_registered()
+        if registered is not None:
+            formatted = format_text(self.runtime.run_process, text)
+            rewritten = rewrite_project_entity(formatted, ProjectRewrite(registered, self.entity, self.removed))
+            self.entity = rewritten.project
             self.replaced = True
+            return rewritten.text
+        status = EntityField(name=STATUS_FIELD, value=INITIAL_STATUS)
+        self.entity = Entity(name=self.entity.name, fields=(*self.entity.fields, status))
         kept = text.rstrip("\n")
         separator = "\n\n" if kept else ""
         return kept + separator + render_project_entity(self.entity)
@@ -84,7 +100,6 @@ def _describe_fields(discovery: ProjectDiscovery) -> tuple[EntityField, ...]:
     return (
         *(EntityField(name=name, value=value) for name, value in discovered if value is not None),
         EntityField(name="FORGE", value=discovery.forge),
-        EntityField(name="STATUS", value=INITIAL_STATUS),
     )
 
 
@@ -180,6 +195,20 @@ def _install_corpus(runtime: Runtime, project: Entity) -> dict:
     )
 
 
+def _answer_nothing(question: str) -> None:
+    return None
+
+
+def _silence_questions(request, runtime: Runtime) -> Runtime:
+    if request.yes:
+        return dataclasses.replace(runtime, ask_on_terminal=_answer_nothing)
+    return runtime
+
+
+def _describe_entries(fields: tuple[EntityField, ...]) -> list[dict]:
+    return [{"name": field.name, "value": field.value} for field in fields]
+
+
 def _render_field(field: dict) -> str:
     return f"{field['name']:<{FIELD_NAME_WIDTH}}{field['value']}"
 
@@ -189,6 +218,7 @@ def _render_text(document: dict) -> str:
     lines = [
         f"{document['action']} @PROJECT.{project['name']}",
         *(_render_field(field) for field in project["fields"]),
+        *(f"removed {_render_field(field)}" for field in document["removed"]),
     ]
     installed = document["installed_corpus"]
     if installed is not NOTHING_INSTALLED:
@@ -199,17 +229,17 @@ def _render_text(document: dict) -> str:
 
 def project_add(request: argparse.Namespace, runtime: Runtime) -> dict:
     require_operational_corpus(runtime.paths)
+    runtime = _silence_questions(request, runtime)
     path = Path(request.path).resolve()
     name = _choose_name(request, path)
     if not detect_repository(runtime.run_process, path):
         raise BrigadeError(f"{path} is not a git repository")
     discovery = _discover(request, runtime, path)
-    fields = _describe_fields(discovery)
-    project = Entity(name=name, fields=fields)
+    project = Entity(name=name, fields=_describe_fields(discovery))
     registration = _Registration(runtime, project, force=request.force)
+    registration.choose_removed()
     installed = NOTHING_INSTALLED
     if _installs_a_corpus(request, runtime, path, discovery):
-        registration.find_registered()
         installed = _install_corpus(runtime, project)
     change_registry(runtime, f"brigade project add: {name}", registration.rewrite)
     if discovery.mode == AREA_MODE:
@@ -217,10 +247,8 @@ def project_add(request: argparse.Namespace, runtime: Runtime) -> dict:
     return {
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "action": "replaced" if registration.replaced else "added",
-        "project": {
-            "name": name,
-            "fields": [{"name": field.name, "value": field.value} for field in fields],
-        },
+        "project": {"name": name, "fields": _describe_entries(registration.entity.fields)},
+        "removed": _describe_entries(registration.removed),
         "installed_corpus": installed,
     }
 
@@ -232,7 +260,15 @@ COMMAND = Command(
     arguments=(
         Argument(("path",)),
         Argument(("--name",), {"help": "the name of the PROJECT entity; the basename of the path by default"}),
-        Argument(("--force",), {"action": "store_true", "help": "replace the project already registered"}),
+        Argument(
+            ("--force",),
+            {
+                "action": "store_true",
+                "help": "rewrite what is discovered of the project already registered, and keep its settings and its"
+                " status; a terminal is asked which settings to keep",
+            },
+        ),
+        Argument(("--yes",), {"action": "store_true", "help": "ask nothing, and keep every setting"}),
         Argument(
             ("--init-corpus",),
             {"action": "store_true", "help": "install a corpus on a branch of a repository that tracks no .awawa file"},

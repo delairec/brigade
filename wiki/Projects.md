@@ -4,7 +4,7 @@ project declares its commands, and how a project is listed, shown, paused and re
 ## Commands
 
 ```
-brigade project add <path> [--name N] [--force] [--init-corpus] [--corpus-mode control|area] [--corpus FOLDER]
+brigade project add <path> [--name N] [--force] [--yes] [--init-corpus] [--corpus-mode control|area] [--corpus FOLDER]
 brigade project list
 brigade project show <name>
 brigade project pause <name>     # pause and resume set the status of a project
@@ -57,7 +57,30 @@ RECIPE acceptance
 > **Watch out:** every command exits 1 naming `brigade init` until the registry exists, and needs awawa on
 > `PATH`.
 
-> **Watch out:** a path or a name already registered is refused unless `--force` replaces it.
+> **Watch out:** a path or a name already registered is refused unless `--force` rewrites it.
+
+`brigade project add <path> --force` on a project already registered:
+
+| Fields of the `PROJECT` entity | What `--force` does |
+|---|---|
+| `PATH`, `REMOTE`, `MAIN`, `CORPUS`, `MODE`, `FORGE` | rewrites them from what it discovers or is told |
+| the settings: every other field but `STATUS`, such as `SLOTS`, `MERGE`, `PRIVATE`, `PUBLIC` or `DESC` | keeps them as written, in their order, unless the answer below removes one |
+| `STATUS` | leaves it as written: a paused project stays paused until `brigade project resume` |
+
+On a terminal, and before it writes anything, it lists the settings held, numbered from 1, one entry per value, and
+asks one question of three answers:
+
+- `keep all`, the default, which an empty answer takes;
+- `select`, which then asks the numbers to keep, separated by commas, as `1,3`: the other entries are removed;
+- `discard all`, which removes every setting with no second question.
+
+Any other answer, or a number out of the list, exits 2 and leaves the registry untouched. A project holding no setting
+is asked nothing. With `--yes`, or with stdin not a terminal, every setting is kept and nothing is asked: `--yes`
+silences the questions on the corpus below too, as a missing terminal does. The command prints every field as written,
+then each entry removed.
+
+A project found at its path under another name is rewritten under the name given, unless another entity of the
+registry, such as its `POLICY`, still names the old one: the change is then refused and the registry restored.
 
 ## The check runs that count
 

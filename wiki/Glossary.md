@@ -13,6 +13,7 @@ row names a word the code or the corpus carries.
 | registry | concept | the git repository `brigade init` creates in `$XDG_CONFIG_HOME/brigade/`, holding `_schema.awawa` and the entities brigade records, one file per type: projects, requests, studies and their answers, reports, patterns, constraints, orders and their results | [Install](Install.md) | M8 | B255 |
 | config.toml | concept | the machine configuration, beside the registry and never committed | [Install](Install.md) | M0 | B03 |
 | project | concept | a git repository brigade works on, recorded as a `PROJECT` entity of the registry | [Projects](Projects.md) | M0 | B04 |
+| settings of a project | concept | every field of a `PROJECT` entity but `STATUS` and the six `brigade project add` discovers, `PATH`, `REMOTE`, `MAIN`, `CORPUS`, `MODE` and `FORGE`: what `--force` keeps | [Projects](Projects.md) | - | B349 |
 | forge | concept | where a project's pull requests live: `github` for a remote on github.com, or `none` | [Projects](Projects.md) | M7 | B46 |
 | forge_accounts | concept | the table of `config.toml` that binds a forge login to each slot, and to the key `cli` for the gh calls brigade makes itself | [Waves](Waves.md) | M7 | B108 |
 | request | concept | what the user wants for one project, in their words, and the plan it receives | [Waves](Waves.md) | M1 | B187 |

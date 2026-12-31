@@ -1,0 +1,23 @@
+{
+  "call": {
+    "arguments": [
+      "fmt",
+      "<tmp:0>/text.awawa"
+    ],
+    "cwd": "<tmp:0>",
+    "directories": [],
+    "inputs": {
+      "<tmp:0>/text.awawa": "PROJECT shop\n\tPATH \"<tmp:1>/projects/app\"\n\tMAIN \"master\"\n\tFORGE \"none\"\n  PRIVATE \"stn_[0-9a-f]\"\n    + \"{12}\"\n\tSTATUS paused\n"
+    }
+  },
+  "outcome": {
+    "exit_code": 0,
+    "rewritten": {
+      "<tmp:0>/text.awawa": "PROJECT shop\n\tPATH \"<tmp:1>/projects/app\"\n\tMAIN \"master\"\n\tFORGE \"none\"\n\tPRIVATE \"stn_[0-9a-f] {12}\"\n\tSTATUS paused\n"
+    },
+    "stderr": "L001  error  <tmp:0>/text.awawa:5:1\n      indentation does not align with any enclosing level\nL001  error  <tmp:0>/text.awawa:7:1\n      indentation does not align with any enclosing level\n",
+    "stdout": ""
+  },
+  "run_order": [],
+  "version": "awawa 2.7.0"
+}
