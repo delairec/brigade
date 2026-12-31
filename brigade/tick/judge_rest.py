@@ -223,5 +223,6 @@ def judge_rest(reading: RestReading) -> Rest:
         for milestone in snapshot.milestones
         if milestone.merge_command is not None
     ]
+    merges += [Awaited(act=plan.merge_command, project=plan.project) for plan in snapshot.plans_to_merge]
     state = USER_ALONE if snapshot.waves or delivered else NOTHING_LEFT
     return Rest(state=state, awaits=(*acts, *merges), holds=holds)

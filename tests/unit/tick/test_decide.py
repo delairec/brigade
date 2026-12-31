@@ -71,6 +71,7 @@ from brigade.tick.build_snapshot import (
 )
 from brigade.tick.decide import decide
 from brigade.tick.head_proof import ForgeCheck, HeadChecks
+from brigade.tick.plan_to_merge import PlanToMerge
 from brigade.tick.read_integration_branches import IntegrationBranchFacts
 from brigade.tick.read_leftovers import LeftoverFacts
 from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
@@ -4563,3 +4564,15 @@ class PlanRequeuedHandedOverRunOnTheFallbackTest(unittest.TestCase):
                 ),
             ),
         )
+
+
+class DecideThePlansToMergeTest(unittest.TestCase):
+    def test_should_name_the_merge_command_of_a_plan_the_main_branch_lacks(self):
+        # Arrange
+        plan = PlanToMerge(project="shop", merge_command="git -C /srv/shop merge plan/shop_r1")
+
+        # Act
+        actions = decide(Snapshot(now=NOW, plans_to_merge=(plan,)))
+
+        # Assert
+        self.assertEqual(actions, (NameMergeCommand(command="git -C /srv/shop merge plan/shop_r1"),))

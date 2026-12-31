@@ -207,6 +207,7 @@ def _plan_every_action(snapshot: Snapshot) -> tuple:
         + _plan_milestone_reports(snapshot)
         + _plan_task_reports(snapshot)
         + _plan_milestone_closes(snapshot)
+        + _name_the_plan_merges(snapshot)
         + _plan_milestone_merge_commands(snapshot)
         + _plan_milestone_describes(snapshot)
         + plan_launches(snapshot, halts).launches
@@ -954,6 +955,10 @@ def _plan_milestone_closes(snapshot: Snapshot) -> tuple:
         for milestone in snapshot.milestones
         if _is_milestone_merged(milestone)
     )
+
+
+def _name_the_plan_merges(snapshot: Snapshot) -> tuple:
+    return tuple(NameMergeCommand(command=plan.merge_command) for plan in snapshot.plans_to_merge)
 
 
 def _plan_milestone_merge_commands(snapshot: Snapshot) -> tuple:

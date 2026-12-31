@@ -3,7 +3,10 @@ import time
 from tests.cli.wave_rehearser import AWAIT_THE_RELEASE, READ_THE_BRIEF, REHEARSAL_WAIT_S, WaveRehearser
 
 MILESTONE_BRANCH = "integration/empty-cart"
-NO_AUTO_MERGE_POLICY = "POLICY shop_policy\n\tPROJECT @PROJECT.shop\n\tAUTO_MERGE none\n"
+NO_AUTO_MERGE_POLICY = "POLICY shop_policy\n\tPROJECT @PROJECT.shop\n\tPLAN_REVIEW auto\n\tAUTO_MERGE none\n"
+PLANNING_REQUEST = (
+    'REQUEST shop_r1\n\tPROJECT @PROJECT.shop\n\tTEXT "Let the customer empty the cart"\n\tSTATUS planning\n'
+)
 MERGE_LINE_PREFIX = "to merge: "
 ONE_TASK_PLAN = (
     'MILESTONE M1\n\tTITLE "Empty cart"\n\tSTATUS active\n\n'
@@ -42,6 +45,7 @@ class ForgelessWaveRehearser(WaveRehearser):
 
     def register_sandbox(self):
         self.run_brigade("project", "add", str(self.project.path), "--corpus-mode", "control")
+        self.leave_the_merge_of_the_plan_to_brigade()
 
     def is_milestone_reported(self) -> bool:
         events = self.read_events()
@@ -62,12 +66,24 @@ class ForgelessWaveRehearser(WaveRehearser):
         ]
 
 
+class ForgelessWaveRehearserUnderNoPolicy(ForgelessWaveRehearser):
+    def leave_the_merge_of_the_plan_to_brigade(self) -> None:
+        pass
+
+    def record_the_plan_of_a_request(self):
+        (self.machine.corpus / "requests.awawa").write_text(PLANNING_REQUEST)
+        plan_file = self.machine.home / "plan.awawa"
+        plan_file.write_text(ONE_TASK_PLAN)
+        return self.run_brigade("plan", "record", "shop_r1", "--file", str(plan_file))
+
+
 class ForgelessWaveRehearserUnderNoAutoMerge(ForgelessWaveRehearser):
     def register_sandbox(self):
         super().register_sandbox()
         (self.machine.corpus / "policies.awawa").write_text(NO_AUTO_MERGE_POLICY)
 
     def tick_until_the_task_is_verified(self) -> None:
+        self.list_finished_runs()
         deadline = time.monotonic() + REHEARSAL_WAIT_S
         while "verified" not in self.read_states_of("S1"):
             if time.monotonic() > deadline:

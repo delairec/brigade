@@ -28,16 +28,26 @@ in their words, and the plan it receives.
 1. `request new` records the request as `<project>_r<n>` with the status `planning`, launches the planner on it
    detached, and prints the request, the run and `brigade run show <run> --log`, the command that follows the planner.
 2. The planner hands its plan, one `MILESTONE` and its tasks, to `plan record`, which commits it on `plan/<request>`
-   and delivers it to the main branch. Its `MILESTONE` states the goal of the request, which the review judges each
-   task against, and a task drafted from a reference the request names, a mockup, a page or a document, carries it in its
-   `REFERENCE` field as its acceptance contract, down to the page or the section it covers.
+   and hands it to the main branch, as the table below says. Its `MILESTONE` states the goal of the request, which the
+   review judges each task against, and a task drafted from a reference the request names, a mockup, a page or a
+   document, carries it in its `REFERENCE` field as its acceptance contract, down to the page or the section it covers.
 3. The request goes `planned` with its `MILESTONE` and, under `github`, its `PR`.
+4. You merge the plan, unless `PLAN_REVIEW auto` has brigade merge it. Nothing of a plan is built before its merge: the
+   tick cuts no branch for its milestone and starts no wave of its tasks until the main branch holds them.
+
+`PLAN_REVIEW` is `ask` by default: a project whose `POLICY` does not name it, or that no `POLICY` names, is read as
+`ask`.
 
 | Forge and `POLICY` | How the plan reaches the main branch |
 |---|---|
-| `none` | the main branch is fast-forwarded to the plan commit at once |
-| `github`, `PLAN_REVIEW auto` (the default) | brigade opens a pull request and merges it itself, squash |
-| `github`, `PLAN_REVIEW ask` | brigade opens a pull request; the merge is the user's |
+| `none`, `PLAN_REVIEW ask` (the default) | brigade leaves the plan on `plan/<request>` and names `git -C <PATH> merge plan/<request>`, which it never runs; the merge is the user's |
+| `none`, `PLAN_REVIEW auto` | the main branch is fast-forwarded to the plan commit at once |
+| `github`, `PLAN_REVIEW ask` (the default) | brigade opens a pull request; the merge is the user's |
+| `github`, `PLAN_REVIEW auto` | brigade opens a pull request and merges it itself, squash |
+
+Under `none` and `ask`, `plan record`, `request show` and every tick print the command on a line `to merge: <command>`.
+The command is a suggestion: the plan is merged once the corpus of the main branch holds the `MILESTONE` of the
+request, by a fast-forward, a merge commit, a squash, a rebase or a cherry-pick alike.
 
 ## Starting and following a wave
 
@@ -92,7 +102,10 @@ exists.
   `brigade run start request-plan --slot plan --project <project> --detach request=<name>`. A project that is not registered or
   is paused exits 1.
 - `request show` prints a request, its status, its milestone, its pull request and the instant of its creation, `-`
-  for a field it does not hold yet. `request list` prints one row per request, those of one project with `--project`.
+  for a field it does not hold yet. For a `planned` request of a project of `FORGE none`, it ends on
+  `to merge: <command>` while `plan/<request>` exists and the corpus of the main branch lacks the `MILESTONE` of the
+  request; `--json` holds the command under `merge_command`, `null` otherwise. `request list` prints one row per
+  request, those of one project with `--project`.
 - `request cancel` moves a `planning` or `planned` request to `cancelled`; a request of another status exits 1 naming
   it.
 - `request replan` launches the planner again on a `planning` request whose planner run is no longer live, as
@@ -111,8 +124,12 @@ exists.
   `docs(plan): <milestone title> (@REQUEST.<request>)`, as the login of the key `cli` of `[forge_accounts]`.
 - Under `PLAN_REVIEW auto` it merges as the same login, the login of the key `review` approving the pull request first
   when the forge requires an approving review.
-- A plan record replayed once `plan/<request>` exists commits nothing again: it takes the pull request of that branch,
-  pushes the branch and opens it when the forge finds none, and marks the request planned.
+- Under `none` and `PLAN_REVIEW ask` it leaves the main branch where it stood and prints `to merge: <command>`;
+  `--json` holds the command under `merge_command`, `null` where brigade merged the plan or opened its pull request.
+- A plan record replayed once `plan/<request>` exists commits nothing again and marks the request planned. Under
+  `github` it takes the pull request of that branch, and pushes the branch and opens it when the forge finds none. Under
+  `none`, where the corpus of the main branch holds the `MILESTONE` of the plan, it merges nothing and names no command;
+  where it lacks it, it names the command under `ask` and fast-forwards the main branch under `auto`.
 
 </details>
 

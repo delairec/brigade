@@ -16,6 +16,7 @@ from tests.cli.test_collector_run import install_executable
 FORGE = REPOSITORY_ROOT / "tests" / "cli" / "fixtures" / "executables" / "github-over-a-bare-remote"
 REMOTE_URL = "https://github.com/sandbox/shop.git"
 REHEARSAL_WAIT_S = 120
+AUTOMATIC_PLAN_REVIEW_POLICY = "POLICY shop_policy\n\tPROJECT @PROJECT.shop\n\tPLAN_REVIEW auto\n"
 SANDBOX_SCHEMA = (
     "SCHEMA TASK\n"
     '\tDESC "a change delivered by one pull request"\n'
@@ -146,6 +147,10 @@ class WaveRehearser:
         self.run_brigade("project", "add", str(self.project.path), "--corpus-mode", "control")
         projects = self.machine.corpus / "projects.awawa"
         projects.write_text(projects.read_text().replace('\tFORGE "none"\n', '\tFORGE "github"\n\tCHECK_RUNS none\n'))
+        self.leave_the_merge_of_the_plan_to_brigade()
+
+    def leave_the_merge_of_the_plan_to_brigade(self) -> None:
+        (self.machine.corpus / "policies.awawa").write_text(AUTOMATIC_PLAN_REVIEW_POLICY)
 
     def run_brigade(self, *arguments: str):
         return self.machine.run_brigade(CLONE_ENTRY_POINT, *arguments, environment=self.describe_environment())
@@ -174,6 +179,7 @@ class WaveRehearser:
         return any(event["event"] == "wave.closed" and event["wave"] == wave for event in self.read_events())
 
     def tick_until(self, condition, failure: str) -> None:
+        self.list_finished_runs()
         deadline = time.monotonic() + REHEARSAL_WAIT_S
         while not condition():
             if time.monotonic() > deadline:

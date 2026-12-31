@@ -146,6 +146,7 @@ class BrigadeRequestShowTest(RequestTestCase):
                 "pr": 7,
                 "created_at": "2026-10-12T09:30:00Z",
                 "planner": None,
+                "merge_command": None,
             },
         )
 

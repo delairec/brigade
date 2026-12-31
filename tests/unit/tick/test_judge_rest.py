@@ -22,6 +22,7 @@ from brigade.tick.build_snapshot import (
 from brigade.tick.head_proof import HeadProof, HoldingHead
 from brigade.tick.judge_rest import RestReading, judge_rest
 from brigade.tick.last_cycle import HeldAction, LastCycle
+from brigade.tick.plan_to_merge import PlanToMerge
 from brigade.tick.rest import Rest
 from brigade.tick.sleep_record import Awaited
 from brigade.tick.study_facts import StudyFacts
@@ -131,6 +132,22 @@ class JudgeRestWithNothingLeftTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(rest, Rest(state="nothing_left", awaits=(Awaited(act=merge, project="shop"),)))
+
+    def test_should_name_the_merge_of_a_plan_off_the_forge_with_nothing_left(self):
+        # Arrange
+        merge = "git -C /srv/shop merge plan/shop_r1"
+
+        # Act
+        rest = judge_rest(create_reading(plans_to_merge=(PlanToMerge(project="shop", merge_command=merge),)))
+
+        # Assert
+        self.assertEqual(
+            rest,
+            Rest(
+                state="nothing_left",
+                awaits=(Awaited(act="git -C /srv/shop merge plan/shop_r1", project="shop"),),
+            ),
+        )
 
 
 class JudgeRestAwaitingTheUserAloneTest(unittest.TestCase):

@@ -72,6 +72,7 @@ from brigade.tick.describe_study_facts import describe_study_facts
 from brigade.tick.find_last_action import find_last_action
 from brigade.tick.is_milestone_rebase_held import MilestoneHeads, is_milestone_rebase_held
 from brigade.tick.locate_scheduled_worktree import locate_scheduled_worktree
+from brigade.tick.plan_to_merge import PlanToMerge
 from brigade.tick.read_branch_of_task import read_branch_of_task
 from brigade.tick.read_implemented_tasks import read_implemented_tasks
 from brigade.tick.read_integration_branches import (
@@ -80,6 +81,7 @@ from brigade.tick.read_integration_branches import (
     read_integration_branches,
 )
 from brigade.tick.read_leftovers import LeftoverFacts, LeftoverReading, read_leftovers
+from brigade.tick.read_plans_to_merge import read_plans_to_merge
 from brigade.tick.read_relaunch_facts import is_rebase_done, is_stopped_by_login
 from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
 from brigade.tick.study_facts import StudyFacts
@@ -420,6 +422,7 @@ class Snapshot:
     signalled_undated_branches: frozenset[str] = frozenset()
     fallback: FallbackFacts | None = None
     projects_read_in_part: frozenset[str] = frozenset()
+    plans_to_merge: tuple[PlanToMerge, ...] = ()
 
     @property
     def projects_read_whole(self) -> frozenset[str]:
@@ -1389,6 +1392,11 @@ def _read_snapshot(
         integration_branches=_read_integration_branches(runtime, reading.configuration, reading, projects_read),
         leftovers=_read_leftovers(runtime, reading, projects_read),
         **_read_named_branches(reading),
+        plans_to_merge=read_plans_to_merge(
+            runtime,
+            reading.configuration,
+            tuple(project for project in reading.projects if project.name in projects_read),
+        ),
         fallback=_read_fallback_facts(reading.configuration),
     )
 

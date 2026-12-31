@@ -12,8 +12,8 @@ from brigade.corpus.read_awawa_file_document import read_awawa_file_document
 from brigade.corpus.read_entity_template import read_entity_template
 from brigade.errors import BrigadeError, CorpusLintFailed
 from brigade.git.add_detached_worktree import DetachedWorktree, add_detached_worktree
-from brigade.git.check_ancestor import check_ancestor
 from brigade.git.create_branch import create_branch
+from brigade.git.describe_merge_command import describe_merge_command
 from brigade.git.fast_forward_branch import fast_forward_branch
 from brigade.git.find_branch import find_branch
 from brigade.git.list_worktrees import list_worktrees
@@ -40,8 +40,12 @@ from brigade.registry.read_project_field import read_project_field
 from brigade.registry.read_project_forge import read_project_forge
 from brigade.runtime import Runtime
 from brigade.system.ask_pull_request import PullRequestQuery, ask_pull_request
-from brigade.system.parse_configuration import CLI_KEY
+from brigade.system.parse_configuration import CLI_KEY, Configuration
+from brigade.waves.is_plan_merged import is_plan_merged
 from brigade.waves.locate_project_main import locate_project_main
+from brigade.waves.name_plan_branch import name_plan_branch
+from brigade.waves.read_plan_review import AUTOMATIC_REVIEW, read_plan_review
+from brigade.waves.recorded_plan import RecordedPlan
 
 RECORDING_REASON = "brigade plan record"
 
@@ -49,9 +53,7 @@ MILESTONE_TYPE = "MILESTONE"
 TASK_TYPE = "TASK"
 WORKTREES_DIRECTORY = "plans"
 FILE_SUFFIX = "s.awawa"
-PLAN_BRANCH_PREFIX = "plan/"
 OPEN_PULL_REQUEST = "open"
-ANCESTOR = 0
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,7 @@ class PlanRecording:
     request: PlanningRequest
     project: object
     plan_file: Path
+    configuration: Configuration
     forge: object
     read_environment: Callable[[str], dict]
 
@@ -68,6 +71,12 @@ class _PlanWrite:
     plan: tuple[PlanEntity, ...]
     branch: str
     run: str | None
+
+
+@dataclass(frozen=True)
+class _Delivery:
+    pr: int | None = None
+    merge_command: str | None = None
 
 
 def _read_run(runtime: Runtime) -> str | None:
@@ -216,24 +225,26 @@ def _describe_publication(recording: PlanRecording, milestone: PlanEntity, branc
     )
 
 
-def _deliver(runtime: Runtime, recording: PlanRecording, milestone: PlanEntity, branch: str) -> int | None:
-    if not is_on_a_forge(recording.project):
+def _deliver_without_a_forge(runtime: Runtime, recording: PlanRecording, branch: str) -> _Delivery:
+    if read_plan_review(runtime, recording.project.name) == AUTOMATIC_REVIEW:
         _merge_into_main(runtime, recording, branch)
-        return None
-    return publish_plan(runtime, _describe_publication(recording, milestone, branch))
-
-
-def _holds_the_plan(runtime: Runtime, recording: PlanRecording, branch: str) -> bool:
+        return _Delivery()
     root = Path(read_project_field(recording.project, "PATH"))
-    main = read_project_field(recording.project, "MAIN")
-    return check_ancestor(runtime.run_process, root, branch, main).exit_code == ANCESTOR
+    return _Delivery(merge_command=describe_merge_command(root, branch))
 
 
-def _complete_delivery(runtime: Runtime, recording: PlanRecording, milestone: PlanEntity, branch: str) -> int | None:
+def _deliver(runtime: Runtime, recording: PlanRecording, milestone: PlanEntity, branch: str) -> _Delivery:
     if not is_on_a_forge(recording.project):
-        if not _holds_the_plan(runtime, recording, branch):
-            _merge_into_main(runtime, recording, branch)
-        return None
+        return _deliver_without_a_forge(runtime, recording, branch)
+    return _Delivery(pr=publish_plan(runtime, _describe_publication(recording, milestone, branch)))
+
+
+def _complete_delivery(runtime: Runtime, recording: PlanRecording, milestone: PlanEntity, branch: str) -> _Delivery:
+    if not is_on_a_forge(recording.project):
+        plan = RecordedPlan(project=recording.project, request=recording.request.name, milestone=milestone.entity.name)
+        if is_plan_merged(runtime, recording.configuration, plan):
+            return _Delivery()
+        return _deliver_without_a_forge(runtime, recording, branch)
     query = PullRequestQuery(
         repository=read_project_field(recording.project, "PATH"),
         branch=branch,
@@ -244,7 +255,7 @@ def _complete_delivery(runtime: Runtime, recording: PlanRecording, milestone: Pl
         return _deliver(runtime, recording, milestone, branch)
     if pull_request.state == OPEN_PULL_REQUEST:
         review_plan_pull_request(runtime, _describe_publication(recording, milestone, branch), pull_request.number)
-    return pull_request.number
+    return _Delivery(pr=pull_request.number)
 
 
 def _mark_planned(runtime: Runtime, name: str, milestone: str, pr: int | None) -> None:
@@ -271,12 +282,18 @@ def record_plan(runtime: Runtime, recording: PlanRecording) -> dict:
     _refuse_a_second_round(runtime, name, run)
     root = Path(read_project_field(recording.project, "PATH"))
     plan = read_plan(partial(read_awawa_file_document, runtime.run_process), recording.plan_file)
-    branch = f"{PLAN_BRANCH_PREFIX}{name}"
+    branch = name_plan_branch(name)
     if find_branch(runtime.run_process, root, branch):
         milestone = _check_plan(plan)
-        pr = _complete_delivery(runtime, recording, milestone, branch)
+        delivery = _complete_delivery(runtime, recording, milestone, branch)
     else:
         milestone = _write_plan(runtime, recording, _PlanWrite(plan=plan, branch=branch, run=run))
-        pr = _deliver(runtime, recording, milestone, branch)
-    _mark_planned(runtime, name, milestone.entity.name, pr)
-    return {"request": name, "milestone": milestone.entity.name, "branch": branch, "pr": pr}
+        delivery = _deliver(runtime, recording, milestone, branch)
+    _mark_planned(runtime, name, milestone.entity.name, delivery.pr)
+    return {
+        "request": name,
+        "milestone": milestone.entity.name,
+        "branch": branch,
+        "pr": delivery.pr,
+        "merge_command": delivery.merge_command,
+    }

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from brigade.command import WAKES_ONCE_RUN, Argument, Command
 from brigade.commands._read_forge_environment import ForgeSlot, read_forge_environment
+from brigade.commands._render_merge_line import render_merge_line
 from brigade.commands._resolve_project_forge import resolve_project_forge
 from brigade.errors import BrigadeError
 from brigade.planning.read_planning_request import read_planning_request
@@ -20,7 +21,8 @@ DOCUMENT_SCHEMA_VERSION = 1
 
 
 def _render_text(document: dict) -> str:
-    return f"recorded @REQUEST.{document['request']} as @MILESTONE.{document['milestone']} on {document['branch']}"
+    recorded = f"recorded @REQUEST.{document['request']} as @MILESTONE.{document['milestone']} on {document['branch']}"
+    return "\n".join([recorded, *render_merge_line(document["merge_command"])])
 
 
 def plan_record(request: argparse.Namespace, runtime: Runtime) -> dict:
@@ -35,6 +37,7 @@ def plan_record(request: argparse.Namespace, runtime: Runtime) -> dict:
         request=planning_request,
         project=project,
         plan_file=Path(request.file).absolute(),
+        configuration=configuration,
         forge=resolve_project_forge(project, runtime),
         read_environment=functools.cache(
             lambda key: read_forge_environment(configuration, ForgeSlot(forge_name, key), runtime)
