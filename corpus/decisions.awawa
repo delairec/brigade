@@ -10790,3 +10790,40 @@ DECISION NoRedHeadIsRepairedWhileARegisteredToolIsNotFoundAndTheRebaseOfAMilesto
 		+ "head read red for want of a tool, which the user refused"
 	SOURCE "the build run of @TASK.B346 on 2026-12-30"
 		REF @TASK.B346
+
+DECISION ADefectTheUserFindsReviewingThePullRequestOfAMilestoneIsFixedInThatPullRequestOnTheirCommandFromTheCommentsOfTheirReview
+	TITLE "a defect the user finds while reviewing the open pull request of a milestone is fixed by"
+		+ "brigade in that pull request, on the branch of the milestone and before its merge; an"
+		+ "act of the user, a command or a button, starts the fix, and what it fixes is the"
+		+ "comments of their manual review"
+	STATUS active
+	DESC "a defect the user finds while reviewing the open pull request of a milestone is fixed in"
+		+ "that pull request, on the branch of the milestone: the main branch receives the fix with"
+		+ "the user's merge, and the defect never"
+	DESC "the fix is started by an act of the user, a command or a button, telling brigade to fix"
+		+ "the comments of their manual review"
+	DESC "what the fix answers is the comments of the user's manual review of that pull request"
+	DESC "the mechanism brigade already has is reused wherever it can serve: the user asks for the"
+		+ "act that starts the fix, and for nothing built beside what exists"
+	DESC "says where the fix of a defect lands, not how a defect is recorded:"
+		+ "@DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession"
+		+ "is unchanged, and the act of this decision records no defect"
+		REF @DECISION.ADefectToldToASessionIsRecordedByBrigadeNoteMarkedDefectAndBrigadeReadsNoInteractiveSession
+	DESC "binds @TASK.B350, the command, and @TASK.B351, the button; whatever they hold beyond the"
+		+ "lines above is the reading of the session of 2026-12-31, each point left to their"
+		+ "refinement"
+		REF @TASK.B350
+		REF @TASK.B351
+	REJECTED "the fix made after the merge, through a task apart, option B of the session: simpler,"
+		+ "but the defect enters the main branch first"
+	RATIONALE "on 2026-12-31 the pull request of a milestone of a registered project was open and"
+		+ "green, its three tasks verified and merged into its branch; looking at screenshots"
+		+ "before the merge, the user saw two small visual defects and wanted brigade to fix them"
+		+ "on that branch, not a hand; nothing in the corpus said where such a fix lands"
+	SOURCE "the user's ruling of 2026-12-31 in session, asked between A, the fix within the open"
+		+ "pull request of the milestone, brigade fixing on the branch of the milestone, signalling"
+		+ "that the merge must wait and redoing the report, the main branch never receiving the"
+		+ "defect, and B, the fix after the merge through a task apart, simpler, the defect"
+		+ "entering the main branch first: « ah ben oui, on corrige dans la même PR. En gros, il"
+		+ "faut juste un bouton / une commande pour dire de corriger les commentaires de la revue"
+		+ "manuelle, peut être même qu'on peut juste réutiliser l'existant pour le gérer? »"
