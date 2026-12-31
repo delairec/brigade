@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from brigade.system.registered_tool import RegisteredTool
+
 
 @dataclass(frozen=True)
 class CommandResult:
@@ -12,3 +14,4 @@ class CommitChecks:
     project: str
     commit: str
     results: tuple[CommandResult, ...]
+    tools: tuple[RegisteredTool, ...] = ()

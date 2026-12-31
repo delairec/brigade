@@ -8,6 +8,7 @@ from brigade.errors import BrigadeError
 from brigade.ledger.milestone_rebase_launched import MilestoneRebaseLaunched
 from brigade.ledger.milestone_rebased import MilestoneRebased
 from brigade.system.hold_lock_without_waiting import hold_lock_without_waiting
+from brigade.system.link_registered_tools import link_registered_tools
 from brigade.system.run_process import ProcessRequest
 from brigade.tick.commit_checks import CommandResult, CommitChecks
 from brigade.tick.head_proof import HeadProof, HoldingHead
@@ -667,3 +668,54 @@ class RebaseMilestoneBranchesRecordedTest(RebaseMilestoneBranchesTestCase):
 
         # Assert
         self.assertIsNone(rebased)
+
+
+class RebaseMilestoneBranchesWithARegisteredToolNotFoundTest(RebaseMilestoneBranchesTestCase):
+    def setUp(self):
+        super().setUp()
+        link_registered_tools(self.runtime.paths, {"node": "/nonexistent/node"})
+        self.failing_check = NPM_TEST
+        self.held_rebase = HoldingHead(
+            branch=MILESTONE_BRANCH,
+            proof=HeadProof(
+                commit="5e2a7c1-onto-7d3f9a2", state="red", failed_commands=("npm test",), missing_tools=("node",)
+            ),
+        )
+
+    def test_should_hold_the_rebased_milestone_branch_whose_check_fails_and_launch_no_run(self):
+        # Act
+        outcome = self.rebase()
+
+        # Assert
+        self.assertIsNone(outcome)
+        self.assertEqual(self.launched, [])
+        self.assertEqual(self.held, [self.held_rebase])
+        self.assertEqual(select_commands_opening_on(self.processes.requests, GIT_PUSH), [])
+
+    def test_should_rebase_nothing_again_until_the_tools_the_heads_or_the_checks_change(self):
+        # Arrange
+        self.rebase()
+        self.rebased_worktrees.clear()
+        self.processes.requests.clear()
+        self.held.clear()
+
+        # Act
+        self.rebase()
+
+        # Assert
+        self.assertEqual(self.held, [self.held_rebase])
+        self.assertEqual(select_commands_opening_on(self.processes.requests, GIT_REBASE), [])
+
+    def test_should_rebase_again_once_the_tool_is_no_longer_registered(self):
+        # Arrange
+        self.rebase()
+        self.rebased_worktrees.clear()
+        no_tool = {}
+        link_registered_tools(self.runtime.paths, no_tool)
+        self.failing_check = None
+
+        # Act
+        outcome = self.rebase()
+
+        # Assert
+        self.assertEqual(outcome.after, REBASED_MILESTONE_HEAD)

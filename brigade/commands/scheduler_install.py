@@ -21,7 +21,7 @@ def _describe_install_request(runtime: Runtime) -> dict:
         "schema_version": DOCUMENT_SCHEMA_VERSION,
         "brigade": str(Path(sys.argv[0]).absolute()),
         "environment": {
-            "PATH": paths.executable_search_path,
+            "PATH": paths.machine_search_path,
             "XDG_CONFIG_HOME": str(paths.config_root.parent),
             "XDG_STATE_HOME": str(paths.state_root.parent),
             "XDG_CACHE_HOME": str(paths.cache_root.parent),

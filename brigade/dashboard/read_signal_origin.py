@@ -11,6 +11,8 @@ SCAN_KIND = "scan"
 STALL_KIND = "stall"
 CHECK_RUN_KIND = "check_run"
 FOLLOWED_CHECK_KINDS = ("optional_check", "missing_check")
+TOOL_KINDS = ("tool_gone", "tool_replaced")
+REGISTERED_TOOLS = "Registered tools"
 GROUPS = {
     STALL_KIND: "Stalls",
     CHECK_RUN_KIND: "Check runs",
@@ -36,6 +38,15 @@ def _name_check_run(fingerprint: str) -> str:
     return f"PR {subject} · {check}" if subject.isdigit() else f"{subject} · {check}"
 
 
+def _describe_tool(tool: dict) -> str:
+    gone = f"{tool['name']} is gone from {tool['path']}"
+    if tool["replaced_by"] is not None:
+        return f"{gone}: the tick registered {tool['replaced_by']}"
+    if tool["candidates"]:
+        return f"{gone}: which one replaces it?"
+    return f"{gone}: register it again with {tool['command']}"
+
+
 def read_signal_origin(signal: dict) -> SignalOrigin:
     kind = signal["kind"]
     fingerprint = signal["fingerprint"]
@@ -52,4 +63,6 @@ def read_signal_origin(signal: dict) -> SignalOrigin:
         return SignalOrigin(group=GROUPS[kind], subject=acted, wave=NO_WAVE)
     if kind in FOLLOWED_CHECK_KINDS:
         return SignalOrigin(group=GROUPS[kind], subject=fingerprint.split(SEPARATOR, 2)[2], wave=NO_WAVE)
+    if kind in TOOL_KINDS:
+        return SignalOrigin(group=REGISTERED_TOOLS, subject=_describe_tool(signal["registered_tool"]), wave=NO_WAVE)
     return SignalOrigin(group=GROUPS.get(kind, kind), subject=signal["project"] or NO_PROJECT, wave=NO_WAVE)

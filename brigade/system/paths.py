@@ -15,6 +15,9 @@ TASKS_NOT_LAUNCHED_FILE = "tasks-not-launched.json"
 FORGE_ACCOUNT_FILE = "forge-account.json"
 SLEEP_RECORD_FILE = "sleep.json"
 SCHEMA_FILE = "_schema.awawa"
+TOOL_DIRECTORY = "tools"
+SHELL_DIRECTORY = "shells"
+GONE_TOOLS_FILE = "tools-gone.json"
 PROGRESS_FILE_VARIABLE = "BRIGADE_PROGRESS_FILE"
 RUN_DIRECTORY_VARIABLE = "BRIGADE_RUN_DIR"
 HOME_VARIABLE = "HOME"
@@ -66,6 +69,27 @@ class Paths:
     def schema_file(self) -> Path:
         return self.config_root / SCHEMA_FILE
 
+    @property
+    def tool_directory(self) -> Path:
+        return self.state_root / TOOL_DIRECTORY
+
+    @property
+    def shell_directory(self) -> Path:
+        return self.state_root / SHELL_DIRECTORY
+
+    @property
+    def gone_tools_file(self) -> Path:
+        return self.state_root / GONE_TOOLS_FILE
+
+    @property
+    def machine_search_path(self) -> str:
+        return _leave_out_the_directories_of_brigade(self.state_root, self.executable_search_path)
+
+
+def _leave_out_the_directories_of_brigade(state_root: Path, search_path: str) -> str:
+    left_out = (str(state_root / TOOL_DIRECTORY), str(state_root / SHELL_DIRECTORY))
+    return os.pathsep.join(entry for entry in search_path.split(os.pathsep) if entry not in left_out)
+
 
 def _resolve_base(environment: Mapping[str, str], variable: str, home: Path, home_relative_default: str) -> Path:
     base = Path(environment.get(variable, ""))
@@ -95,12 +119,14 @@ def _resolve_home(environment: Mapping[str, str]) -> Path:
 
 def build_paths(environment: Mapping[str, str]) -> Paths:
     home = _resolve_home(environment)
+    state_root = _resolve_base(environment, "XDG_STATE_HOME", home, ".local/state") / APPLICATION_DIRECTORY
+    machine_search_path = _leave_out_the_directories_of_brigade(state_root, environment.get("PATH", os.defpath))
     return Paths(
         config_root=_resolve_base(environment, "XDG_CONFIG_HOME", home, ".config") / APPLICATION_DIRECTORY,
-        state_root=_resolve_base(environment, "XDG_STATE_HOME", home, ".local/state") / APPLICATION_DIRECTORY,
+        state_root=state_root,
         cache_root=_resolve_base(environment, "XDG_CACHE_HOME", home, ".cache") / APPLICATION_DIRECTORY,
         home=home,
-        executable_search_path=environment.get("PATH", os.defpath),
+        executable_search_path=f"{state_root / TOOL_DIRECTORY}{os.pathsep}{machine_search_path}",
         package_file=Path(brigade.__file__),
         user=_resolve_user(environment),
         run_directory=_resolve_absolute_path(environment, RUN_DIRECTORY_VARIABLE),

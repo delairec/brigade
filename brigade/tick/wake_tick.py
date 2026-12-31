@@ -16,6 +16,7 @@ BY_CONFIGURATION = "config.toml"
 BY_COMMAND = "command"
 BY_HAND = "hand"
 BY_DAY = "day"
+BY_TOOL = "tool"
 CAUSES_WITHOUT_A_NEW_COUNT = (BY_DAY, BY_DUE_TIME)
 
 

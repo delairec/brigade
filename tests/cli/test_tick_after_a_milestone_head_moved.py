@@ -21,7 +21,9 @@ class TickAfterTheHeadOfAMilestonePullRequestMovedTest(unittest.TestCase):
     def _push_a_commit_on_the_milestone_branch(self) -> None:
         clone = self.rehearser.store / "amending-clone"
         project = self.rehearser.project
-        project.run_git("clone", "--quiet", "--branch", MILESTONE_BRANCH, str(self.rehearser.remote), str(clone))
+        project.run_git(
+            "clone", "--quiet", "--no-local", "--branch", MILESTONE_BRANCH, str(self.rehearser.remote), str(clone)
+        )
         project.run_git("-C", str(clone), "commit", "--quiet", "--allow-empty", "-m", "docs: amend the milestone")
         project.run_git("-C", str(clone), "push", "--quiet", "origin", MILESTONE_BRANCH)
 

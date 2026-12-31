@@ -94,3 +94,8 @@ $client_line
 # keys plan, build, review, remediate, rebase, report, triage, rules, explore and cli.
 # [forge_accounts]
 # cli = ""
+
+# The program a name stands for, found before the PATH by brigade, by each process it starts and in the shell of an
+# agent; brigade tool add, list and remove write it. A path gone falls back on the PATH.
+# [tools]
+# node = "/opt/node/bin/node"

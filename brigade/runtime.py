@@ -7,14 +7,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from brigade.errors import BrigadeError
 from brigade.git.read_branch_commits import RemoteReading, read_branch_commits
 from brigade.git.read_worktree_state import WorktreeState, read_worktree_state
 from brigade.ledger.read_ledger import LedgerReading, read_ledger
 from brigade.mining.read_text_scrubber import read_text_scrubber
 from brigade.system.ask_on_terminal import ask_on_terminal
+from brigade.system.link_registered_tools import link_registered_tools
 from brigade.system.paths import Paths, build_paths
 from brigade.system.poll_until_signalled import poll_until_signalled
 from brigade.system.process_trace import ProcessTrace
+from brigade.system.read_registered_tools import read_registered_tools
 from brigade.system.render_trace import render_trace
 from brigade.system.resolve_plugin import PluginSources, resolve_plugin
 from brigade.system.run_process import ProcessRecord, ProcessRequest, run_process
@@ -67,8 +70,18 @@ def _equip_worktree_state_reading(environment: Mapping[str, str]) -> Callable[[P
     return functools.partial(read_worktree_state, run_untraced_process)
 
 
-def build_runtime(invocation: Invocation, environment: Mapping[str, str]) -> Runtime:
-    paths = build_paths(environment)
+def _link_tools(paths: Paths) -> None:
+    try:
+        tools = read_registered_tools(paths.configuration_file)
+    except BrigadeError:
+        return
+    link_registered_tools(paths, tools)
+
+
+def build_runtime(invocation: Invocation, inherited: Mapping[str, str]) -> Runtime:
+    paths = build_paths(inherited)
+    environment = {**inherited, "PATH": paths.executable_search_path}
+    _link_tools(paths)
 
     def read_scrubber() -> Callable[[str], str]:
         return read_text_scrubber(run_recorded_process, paths.config_root)

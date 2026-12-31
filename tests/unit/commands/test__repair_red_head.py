@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -5,6 +7,7 @@ from pathlib import Path
 
 from brigade.commands._repair_red_head import repair_red_head
 from brigade.corpus.read_entities import Entity, EntityField
+from brigade.system.link_registered_tools import link_registered_tools
 from brigade.system.parse_configuration import Configuration
 from brigade.system.run_process import ProcessRecord
 from brigade.tick.head_proof import HeadProof, HoldingHead
@@ -88,3 +91,39 @@ class RepairRedHeadTest(unittest.TestCase):
         (record,) = self._list_runs()
         self.assertNotIn(("git", "worktree", "add", "--quiet", str(self.worktree), "integration/shop_w1"), self.argvs)
         self.assertEqual(json.loads(record.read_text())["cwd"], str(self.worktree))
+
+    def _withhold_a_repair(self, held_by: HoldingHead) -> str:
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            repair_red_head(self.runtime, Configuration(), self.project, held_by)
+        return stderr.getvalue()
+
+    def test_should_launch_no_repair_of_a_head_read_red_while_a_registered_tool_was_not_found(self):
+        # Arrange
+        red_without_node = HoldingHead(
+            branch="integration/shop_w1",
+            proof=HeadProof(commit=RED_HEAD, state="red", failed_commands=("npm test",), missing_tools=("node",)),
+        )
+
+        # Act
+        printed = self._withhold_a_repair(red_without_node)
+
+        # Assert
+        self.assertEqual(self._list_runs(), [])
+        self.assertEqual(
+            printed,
+            "brigade tick: no repair of integration/shop_w1 is launched while a registered tool is not found: node\n",
+        )
+
+    def test_should_launch_no_repair_of_any_red_head_until_each_registered_tool_is_found(self):
+        # Arrange
+        link_registered_tools(self.runtime.paths, {"npm": "/nonexistent/npm"})
+
+        # Act
+        printed = self._withhold_a_repair(RED_MILESTONE_BRANCH)
+
+        # Assert
+        self.assertEqual(self._list_runs(), [])
+        self.assertEqual(
+            printed,
+            "brigade tick: no repair of integration/shop_w1 is launched while a registered tool is not found: npm\n",
+        )

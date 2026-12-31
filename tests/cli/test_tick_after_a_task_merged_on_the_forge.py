@@ -29,7 +29,9 @@ class TickOfAWaveWaitingOnATaskAnEarlierWaveMergedOnTheForgeTest(unittest.TestCa
     def push_the_following_task(cls) -> None:
         clone = cls.rehearser.store / "amending-clone"
         project = cls.rehearser.project
-        project.run_git("clone", "--quiet", "--branch", MILESTONE_BRANCH, str(cls.rehearser.remote), str(clone))
+        project.run_git(
+            "clone", "--quiet", "--no-local", "--branch", MILESTONE_BRANCH, str(cls.rehearser.remote), str(clone)
+        )
         (clone / "corpus" / "following.awawa").write_text(FOLLOWING_TASK)
         project.run_git("-C", str(clone), "add", "corpus/following.awawa")
         project.run_git("-C", str(clone), "commit", "--quiet", "-m", "docs: plan the task that follows S1")

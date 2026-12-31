@@ -7,7 +7,7 @@ from brigade.corpus.read_entities import Entity, EntityField
 from brigade.errors import ToolFailure
 from brigade.git.timeouts import TREE_TIMEOUT_S
 from brigade.system.run_process import ProcessRequest
-from brigade.tick.head_proof import HeadProof, TaskCheck
+from brigade.tick.head_proof import ForgeCheck, HeadProof, TaskCheck
 from brigade.tick.prove_head import HeadQuery, prove_head
 from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
@@ -132,3 +132,49 @@ class ProveHeadTest(unittest.TestCase):
         self.assertEqual(
             self.processes.requests[-1].argv, ("git", "worktree", "remove", "--force", "--force", str(self.checkout))
         )
+
+    def keep_a_result_without_node(self, exit_code: int) -> None:
+        self.write_record(
+            "commit-checks/oak/c0ffee.json",
+            {
+                "schema_version": 1,
+                "project": "oak",
+                "commit": "c0ffee",
+                "checks": [{"command": "npm test", "exit_code": exit_code}],
+                "tools": [{"name": "node", "path": "/opt/node", "found": False}],
+            },
+        )
+
+    def test_should_run_again_a_red_result_obtained_with_other_registered_tools(self):
+        # Arrange
+        self.keep_a_result_without_node(exit_code=1)
+        self.answer_the_checks_on_a_checkout(test_exit_code=0)
+
+        # Act
+        proof = prove_head(self.runtime, HeadQuery(PROJECT, REPOSITORY, "c0ffee", NO_TASK_CHECK, NO_FORGE_CHECK))
+
+        # Assert
+        self.assertEqual(proof, HeadProof(commit="c0ffee", state="green", failed_commands=()))
+
+    def test_should_run_again_a_red_result_obtained_with_other_tools_of_a_head_another_check_reads_red(self):
+        # Arrange
+        self.keep_a_result_without_node(exit_code=1)
+        self.answer_the_checks_on_a_checkout(test_exit_code=0)
+        failed_on_the_forge = (ForgeCheck(name="unit", conclusion="failure"),)
+
+        # Act
+        proof = prove_head(self.runtime, HeadQuery(PROJECT, REPOSITORY, "c0ffee", NO_TASK_CHECK, failed_on_the_forge))
+
+        # Assert
+        self.assertEqual(proof, HeadProof(commit="c0ffee", state="green", failed_commands=()))
+
+    def test_should_run_nothing_again_of_a_green_result_obtained_with_other_registered_tools(self):
+        # Arrange
+        self.keep_a_result_without_node(exit_code=0)
+
+        # Act
+        proof = prove_head(self.runtime, HeadQuery(PROJECT, REPOSITORY, "c0ffee", NO_TASK_CHECK, NO_FORGE_CHECK))
+
+        # Assert
+        self.assertEqual(proof, HeadProof(commit="c0ffee", state="green", failed_commands=()))
+        self.assertEqual(self.processes.list_argvs(), [])

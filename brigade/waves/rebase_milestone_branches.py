@@ -1,3 +1,4 @@
+import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,15 +18,19 @@ from brigade.runtime import Runtime
 from brigade.system.hold_lock import hold_lock
 from brigade.system.locate_worktrees_lock import locate_worktrees_lock
 from brigade.system.parse_configuration import CLI_KEY
-from brigade.tick.head_proof import GREEN, HoldingHead
-from brigade.tick.prove_branch_head import BranchHead, prove_branch_head
+from brigade.tick.commit_checks import CommitChecks
+from brigade.tick.head_proof import GREEN, RED, HeadEvidence, HeadProof, HoldingHead
+from brigade.tick.judge_head import judge_head
+from brigade.tick.prove_branch_head import NO_TASK_CHECK, BranchHead, prove_branch_head
+from brigade.tick.read_current_commit_checks import read_current_commit_checks
 from brigade.tick.run_commit_checks import run_commit_checks
+from brigade.tick.write_commit_checks import write_commit_checks
 from brigade.waves.locate_branch_worktree import locate_branch_worktree
 from brigade.waves.locate_forge_branch import locate_forge_branch
 
 PATH_FIELD = "PATH"
 MAIN_FIELD = "MAIN"
-PASSED_EXIT_CODE = 0
+NO_FORGE_CHECK = ()
 NO_LOGIN = None
 NO_WAVE_REBASED = ()
 
@@ -98,9 +103,18 @@ def _push_branch(runtime: Runtime, rebase: MilestoneBranchesRebase, run: BranchR
         push_with_lease(runtime.run_process, push)
 
 
-def _pass_project_checks(runtime: Runtime, rebase: MilestoneBranchesRebase, worktree: Path, head: str) -> bool:
-    checks = run_commit_checks(runtime, rebase.project, worktree, head)
-    return all(result.exit_code == PASSED_EXIT_CODE for result in checks.results)
+def _judge_rebase(name: str, checks: CommitChecks | None) -> HeadProof:
+    return judge_head(
+        HeadEvidence(commit=name, forge_checks=NO_FORGE_CHECK, build_check=NO_TASK_CHECK, commit_checks=checks)
+    )
+
+
+def _check_rebased_head(runtime: Runtime, rebase: MilestoneBranchesRebase, worktree: Path, name: str) -> HeadProof:
+    checks = run_commit_checks(runtime, rebase.project, worktree, read_head(runtime.run_process, worktree))
+    proof = _judge_rebase(name, checks)
+    if proof.missing_tools:
+        write_commit_checks(runtime.paths.state_root, dataclasses.replace(checks, commit=name))
+    return proof
 
 
 def _find_holding_head(
@@ -132,16 +146,29 @@ def _rebase_milestone(
     if held_by is not None:
         rebase.name_holding_head(held_by)
         return None
+    return _rebase_between_green_heads(runtime, rebase, worktree, main)
+
+
+def _rebase_between_green_heads(
+    runtime: Runtime, rebase: MilestoneBranchesRebase, worktree: BranchWorktree, main: str
+) -> MovedHead | LaunchedRun | None:
+    branch = worktree.branch
     base = read_project_field(rebase.project, MAIN_FIELD)
     run = BranchRebaseRun(project=rebase.project.name, worktree=worktree.path, branch=branch, base=base, wave=None)
     before = read_head(runtime.run_process, worktree.path)
+    main_head = resolve_commit(runtime.run_process, worktree.path, main)
+    name = f"{before}-onto-{main_head}"
+    kept = _judge_rebase(name, read_current_commit_checks(runtime.paths, rebase.project.name, name))
+    if kept.missing_tools:
+        rebase.name_holding_head(HoldingHead(branch=branch, proof=kept))
+        return None
     after = _read_rebased_head(runtime, worktree.path, main)
-    if after is None or (after != before and not _pass_project_checks(runtime, rebase, worktree.path, after)):
-        return LaunchedRun(
-            run=rebase.launch_rebase_run(run),
-            main_head=resolve_commit(runtime.run_process, worktree.path, main),
-            branch_head=before,
-        )
+    proof = kept if after in (None, before) else _check_rebased_head(runtime, rebase, worktree.path, name)
+    if proof.missing_tools:
+        rebase.name_holding_head(HoldingHead(branch=branch, proof=proof))
+        return None
+    if after is None or proof.state == RED:
+        return LaunchedRun(run=rebase.launch_rebase_run(run), main_head=main_head, branch_head=before)
     _push_branch(runtime, rebase, run, before)
     if after == before:
         return None

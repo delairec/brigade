@@ -16,6 +16,9 @@ Every command of brigade, what it does in one line, and the page that documents 
 | `brigade adapter <operation>` | answer one operation of the configured client adapter: `probe`, `launch-argv`, `parse-result`, `resume-argv`, `transcripts`, `actions`, `recorded-acts` | [Client adapters](Client-adapters.md) |
 | `brigade adapter matrix` | print the capabilities every client adapter declares | [Client adapters](Client-adapters.md) |
 | `brigade role list\|show\|lint` | list, show and lint the roles each slot resolves to | [Roles](Roles.md) |
+| `brigade tool add <name> [<path>]` | register the program a name stands for, found before the PATH; without a path, the one the PATH of the terminal finds | [Install](Install.md) |
+| `brigade tool list` | list the registered tools, each with whether its path is found and the PATH entry it overrides | [Install](Install.md) |
+| `brigade tool remove <name>` | remove a registered tool, its name found on the PATH again | [Install](Install.md) |
 | `brigade scheduler install\|status\|wake` | install what fires the tick, report it, and wake it | [Tick and scheduler](Tick-and-scheduler.md) |
 
 ## Running work

@@ -113,6 +113,7 @@ class ReadConfigurationWhenAKeyIsWrongTest(ReadConfigurationTestCase):
         # Arrange
         rows = [
             ("an unknown key", "frobnicate = 1\n", "unknown key frobnicate"),
+            ("a registered tool of the wrong type", "[tools]\nnode = 1\n", "tools.node is an integer, not a string,"),
             (
                 "the seconds per step the key seconds_per_turn replaced",
                 "seconds_per_step = 30\n",

@@ -1,4 +1,5 @@
 import dataclasses
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,6 +54,7 @@ class AskNamedClientTest(unittest.TestCase):
                     "settings": {"model": "m1"},
                     "home": "/srv/machine/home",
                     "session_bus_address": "unix:path=/run/user/1000/bus",
+                    "login_shell_search_path": None,
                 }
             ],
         )
@@ -77,6 +79,22 @@ class AskNamedClientTest(unittest.TestCase):
                     "settings": {},
                     "home": "/srv/machine/home",
                     "session_bus_address": None,
+                    "login_shell_search_path": None,
                 }
             ],
+        )
+
+    def test_should_complete_the_request_with_the_path_a_login_shell_finds_the_registered_tools_on(self):
+        # Arrange
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        paths = create_test_paths(root, executable_search_path=f"{root}/state/tools:/usr/bin")
+        paths.shell_directory.mkdir(parents=True)
+        client = ClientRecordingItsRequestDouble()
+
+        # Act
+        ask_named_client(client, ClientQuestion("double", ProbeRequest()), Configuration(), create_test_runtime(paths))
+
+        # Assert
+        self.assertEqual(
+            client.requests[0]["login_shell_search_path"], f"{root}/state/shells:{root}/state/tools:/usr/bin"
         )

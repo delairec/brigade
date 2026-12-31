@@ -40,6 +40,7 @@ class HeadProof:
     commit: str
     state: str
     failed_commands: tuple[str, ...]
+    missing_tools: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
