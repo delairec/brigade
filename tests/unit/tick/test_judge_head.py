@@ -1,5 +1,6 @@
 import unittest
 
+from brigade.system.registered_tool import RegisteredTool
 from brigade.tick.commit_checks import CommandResult, CommitChecks
 from brigade.tick.head_proof import ForgeCheck, HeadEvidence, HeadProof, TaskCheck
 from brigade.tick.judge_head import judge_head
@@ -10,6 +11,33 @@ NO_COMMIT_CHECKS = None
 NOTHING_FAILED = ()
 PASSING_CONCLUSIONS = ("success", "neutral", "skipped")
 MISSING_CONCLUSIONS_AND_STATES = [("awaited", "pending"), ("not_started", "blocked")]
+
+
+class JudgeHeadCheckedWithRegisteredToolsTest(unittest.TestCase):
+    def test_should_name_the_tools_not_found_behind_a_red_head(self):
+        # Arrange
+        evidence = HeadEvidence(
+            commit="c0ffee",
+            forge_checks=NO_FORGE_CHECK,
+            build_check=NO_TASK_CHECK,
+            commit_checks=CommitChecks(
+                project="oak",
+                commit="c0ffee",
+                results=(CommandResult(command="npm test", exit_code=1),),
+                tools=(
+                    RegisteredTool(name="node", path="/opt/node", found=False),
+                    RegisteredTool(name="npm", path="/opt/npm", found=True),
+                ),
+            ),
+        )
+
+        # Act
+        proof = judge_head(evidence)
+
+        # Assert
+        self.assertEqual(
+            proof, HeadProof(commit="c0ffee", state="red", failed_commands=("npm test",), missing_tools=("node",))
+        )
 
 
 class JudgeHeadTest(unittest.TestCase):

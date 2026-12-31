@@ -8,6 +8,18 @@ from tests.list_entry_names import list_entry_names
 UNENCODABLE_TEXT = "\udc80"
 
 
+class TargetReadingTheModeOfTheStagedFileDouble:
+    def __init__(self, path: Path):
+        self.path = path
+        self.parent = path.parent
+        self.name = path.name
+        self.modes = []
+
+    def __fspath__(self) -> str:
+        self.modes.extend(entry.stat().st_mode & 0o777 for entry in self.parent.iterdir())
+        return str(self.path)
+
+
 class WriteTextAtomicallyTest(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.TemporaryDirectory()
@@ -43,3 +55,20 @@ class WriteTextAtomicallyTest(unittest.TestCase):
         # Assert
         self.assertEqual(self.path.read_text(encoding="utf-8"), "4242\n")
         self.assertEqual(list_entry_names(self.state), ["pid"])
+
+    def test_should_keep_the_file_to_its_owner(self):
+        # Act
+        write_text_atomically(self.path, "4242\n")
+
+        # Assert
+        self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
+
+    def test_should_give_the_file_the_mode_asked_before_it_is_put_in_place(self):
+        # Arrange
+        target = TargetReadingTheModeOfTheStagedFileDouble(self.path)
+
+        # Act
+        write_text_atomically(target, "#!/bin/sh\n", mode=0o755)
+
+        # Assert
+        self.assertEqual(target.modes[0], 0o755)

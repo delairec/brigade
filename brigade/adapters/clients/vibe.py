@@ -18,6 +18,8 @@ UNBOUND_LEVEL_ROW = {"model": "mistral-medium-3.5"}
 RUST_CLI = {"VIBE_CLI": "rust"}
 SESSION_BUS_VARIABLE = "DBUS_SESSION_BUS_ADDRESS"
 NO_SESSION_BUS = None
+SEARCH_PATH_VARIABLE = "PATH"
+NO_REGISTERED_TOOL = None
 CAPABILITY_TOOLS = {
     "read": ("read_file", "grep"),
     "write": ("edit", "write_file"),
@@ -65,6 +67,12 @@ def _reach_session_bus(session_bus_address: str | None) -> dict:
     return {SESSION_BUS_VARIABLE: session_bus_address}
 
 
+def _reach_registered_tools(login_shell_search_path: str | None) -> dict:
+    if login_shell_search_path is NO_REGISTERED_TOOL:
+        return {}
+    return {SEARCH_PATH_VARIABLE: login_shell_search_path}
+
+
 def _build_launch(request: dict) -> dict:
     role = request["role"]
     max_turns = role["budget"] + math.ceil(role["budget"] / TURN_MARGIN_DIVISOR)
@@ -76,6 +84,7 @@ def _build_launch(request: dict) -> dict:
             **RUST_CLI,
             "VIBE_ACTIVE_MODEL": _bind_model(request, role["reasoning"]),
             **_reach_session_bus(request["session_bus_address"]),
+            **_reach_registered_tools(request["login_shell_search_path"]),
         },
         "stdin": f"{package}{PACKAGE_SEPARATOR}{request['brief']}",
         "session_id": None,

@@ -47,6 +47,24 @@ class ReadSignalOriginTest(unittest.TestCase):
                 SignalOrigin(group="Notes", subject="oak", wave=None),
             ),
             (
+                "a registered tool replaced by the tick",
+                {
+                    **create_signal("tool_replaced", "tool_replaced:node:2026-10-19T09:00:00Z", None),
+                    "registered_tool": {
+                        "name": "node",
+                        "path": "/opt/v1/node",
+                        "replaced_by": "/opt/v2/node",
+                        "command": None,
+                        "candidates": [],
+                    },
+                },
+                SignalOrigin(
+                    group="Registered tools",
+                    subject="node is gone from /opt/v1/node: the tick registered /opt/v2/node",
+                    wave=None,
+                ),
+            ),
+            (
                 "a review thread of no project",
                 create_signal("review_thread", "rt:PRRT_kwDO", None),
                 SignalOrigin(group="Review threads", subject="-", wave=None),

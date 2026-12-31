@@ -22,6 +22,7 @@ from brigade.runs.resolve_procedure import Procedure
 from brigade.runs.run_segment import run_segment
 from brigade.runs.worktree_watch import WorktreeWatch
 from brigade.runtime import Runtime
+from brigade.system.link_registered_tools import link_registered_tools
 from brigade.system.parse_configuration import Configuration
 from brigade.system.process_trace import ProcessTrace
 from brigade.system.stop_signal_receiver import StopRequested, StopSignalReceiver
@@ -789,6 +790,32 @@ class RunSegmentJournalTest(unittest.TestCase):
                 "summary": "the client finished the task",
                 "cut": False,
             },
+        )
+
+    def test_should_open_the_journal_of_a_segment_on_each_registered_tool_and_name_it_in_the_brief(self):
+        # Arrange
+        plan = _create_plan(self.root, reads_actions=False)
+        runtime = _create_runtime(self.root, SpawnDouble())
+        link_registered_tools(runtime.paths, {"node": "/nonexistent/bin/node"})
+
+        # Act
+        run_segment(plan, FIRST_SEGMENT, runtime, StopSignalReceiver())
+
+        # Assert
+        self.assertEqual(
+            json.loads(self.journal.read_text().splitlines()[0]),
+            {
+                "schema_version": 1,
+                "at": "2026-10-07T09:05:00Z",
+                "segment": 1,
+                "kind": "tool",
+                "summary": "node is not found at /nonexistent/bin/node: the PATH is used in its place",
+                "cut": False,
+            },
+        )
+        self.assertIn(
+            "- node: /nonexistent/bin/node, not found",
+            (self.journal.parent / "segments" / "1" / "brief.md").read_text(encoding="utf-8"),
         )
 
     def test_should_cut_a_raw_record_to_200_characters(self):

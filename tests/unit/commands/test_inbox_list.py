@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from brigade.commands.inbox_list import COMMAND, inbox_list
+from brigade.inbox.record_signal import NewSignal, record_signal
 from brigade.ledger.append_event import append_event
 from brigade.ledger.tick_action_retry_requested import TickActionRetryRequested
 from brigade.tick.record_action_failure import record_action_failure
@@ -54,6 +55,7 @@ class InboxListTest(unittest.TestCase):
                         "stale": False,
                         "last_action": None,
                         "on_hold": None,
+                        "registered_tool": None,
                     }
                 ],
                 "families": [
@@ -92,6 +94,7 @@ class InboxListTest(unittest.TestCase):
                         "stale": False,
                         "last_action": None,
                         "on_hold": None,
+                        "registered_tool": None,
                     },
                     {
                         "id": "19757dd92a2f6de337f3946640b43670c28549c4efa10b5438feb15d3106d66f",
@@ -104,6 +107,7 @@ class InboxListTest(unittest.TestCase):
                         "stale": False,
                         "last_action": None,
                         "on_hold": None,
+                        "registered_tool": None,
                     },
                 ],
                 "families": [
@@ -664,3 +668,35 @@ class InboxListOfStallsTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(document["signals"][0]["last_action"], "2026-10-19T06:00:00Z")
+
+
+class InboxListOfARegisteredToolTest(unittest.TestCase):
+    def test_should_describe_the_tool_gone_with_each_candidate_and_its_command(self):
+        # Arrange
+        runtime = create_test_runtime(create_test_paths(Path(self.enterContext(tempfile.TemporaryDirectory()))))
+        gone = {
+            "name": "node",
+            "path": "/opt/v1/node",
+            "replaced_by": None,
+            "command": "brigade tool add node <path>",
+            "candidates": [{"path": "/opt/v2/node", "command": "brigade tool add node /opt/v2/node"}],
+        }
+        signal = NewSignal(
+            kind="tool_gone", project=None, fingerprint="tool_gone:node:1", evidence={"registered_tool": gone}
+        )
+        record_signal(runtime.paths, runtime.now, signal)
+
+        # Act
+        document = inbox_list(argparse.Namespace(all=False), runtime)
+
+        # Assert
+        self.assertEqual(
+            document["signals"][0]["registered_tool"],
+            {
+                "name": "node",
+                "path": "/opt/v1/node",
+                "replaced_by": None,
+                "command": "brigade tool add node <path>",
+                "candidates": [{"path": "/opt/v2/node", "command": "brigade tool add node /opt/v2/node"}],
+            },
+        )

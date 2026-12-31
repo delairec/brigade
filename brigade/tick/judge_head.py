@@ -24,6 +24,12 @@ def _list_commit_check_failures(evidence: HeadEvidence) -> tuple[str, ...] | Non
     return tuple(result.command for result in evidence.commit_checks.results if result.exit_code != PASSED_EXIT_CODE)
 
 
+def _list_missing_tools(evidence: HeadEvidence) -> tuple[str, ...]:
+    if evidence.commit_checks is None:
+        return ()
+    return tuple(tool.name for tool in evidence.commit_checks.tools if not tool.found)
+
+
 def _is_forge_pending(evidence: HeadEvidence) -> bool:
     return any(check.conclusion == PENDING_CHECK for check in evidence.forge_checks)
 
@@ -43,7 +49,12 @@ def _judge_readings(evidence: HeadEvidence) -> HeadProof:
     if _is_forge_pending(evidence):
         return HeadProof(commit=evidence.commit, state=PENDING, failed_commands=())
     if readings:
-        return HeadProof(commit=evidence.commit, state=RED, failed_commands=readings[0])
+        return HeadProof(
+            commit=evidence.commit,
+            state=RED,
+            failed_commands=readings[0],
+            missing_tools=_list_missing_tools(evidence),
+        )
     return HeadProof(commit=evidence.commit, state=UNPROVEN, failed_commands=())
 
 

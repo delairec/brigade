@@ -81,7 +81,7 @@ class Forge:
         if head != expected_head:
             raise SystemExit(f"Head branch was modified: {head} is not {expected_head}. Review and try the merge again.")
         with tempfile.TemporaryDirectory() as clone:
-            run_git("clone", "--quiet", "--branch", pull["baseRefName"], str(self.remote), clone)
+            run_git("clone", "--quiet", "--no-local", "--branch", pull["baseRefName"], str(self.remote), clone)
             run_git("fetch", "--quiet", "origin", pull["headRefName"], cwd=Path(clone))
             if method == "--squash":
                 run_git("merge", "--quiet", "--squash", "FETCH_HEAD", cwd=Path(clone))

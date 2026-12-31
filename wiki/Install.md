@@ -44,6 +44,7 @@ is 1; a missing optional item is a warning, reported with its fallback.
 | gh and the account it is logged in as | no |
 | awawa-web | no |
 | the instructions corpus `config.toml` names, `awawa lint --strict` clean or not | no |
+| the path of each registered tool, `brigade tool add` having named it; the line says which PATH entry it overrides | yes |
 | an installed `_schema.awawa` identical to the shipped one | no |
 
 `brigade build capture`, and `brigade review context` on a task citing a `REFERENCE`, run `firefox --headless`: Firefox
@@ -65,6 +66,46 @@ with the output of lint: correct the entities lint names, then run `brigade init
   counts: [The check runs that count](Projects.md#the-check-runs-that-count) gives the two ways out.
 - A `config.toml` that is not TOML is reported with the error of its one read on every line that needs it: the client,
   gh, its logins, the review mode and the instructions corpus. gh is not run.
+
+</details>
+
+## Register a tool: `brigade tool add`
+
+```
+brigade tool add node                        # the node the PATH of this terminal finds
+brigade tool add node /opt/node/bin/node     # this one
+brigade tool list                            # each tool, its path, whether it is found, the PATH entry it overrides
+brigade tool remove node                     # node is found on the PATH again
+```
+
+Register a tool when the tick must find the one your terminal finds. The tick runs with the `PATH` it was installed
+with, `brigade scheduler install`: a program a version manager puts on the `PATH` of a terminal alone, `node` for one,
+is missing there, or is another version, and the checks of a project fail on it.
+
+- The three commands write the table `[tools]` of `config.toml`, one line per name, every other byte of the file kept.
+  You may edit it by hand as well: `node = "/opt/node/bin/node"`.
+- `add` refuses a path that is no executable file and a name the `PATH` finds nowhere; `remove` refuses a name that is
+  not registered. Each refusal leaves the file as it was.
+- A registered name is found before the `PATH` by brigade, by each process it starts, by the programs those start and
+  in the shell of an agent, whose brief names each registered tool.
+- It takes the place of the `PATH` alone: a plugin of a project or of the machine under the same name is still found
+  before it.
+- A registered path gone falls back on the `PATH`. The tick then registers the tool again by itself or asks you, as
+  [Tick and scheduler](Tick-and-scheduler.md) says.
+
+> **Watch out:** a newer version installed beside a path that still exists is not picked up: the path registered is the
+> one that runs, until you run `brigade tool add` again.
+
+<details><summary>How a registered tool is found first</summary>
+
+- Each command of brigade links the registered tools in `$XDG_STATE_HOME/brigade/tools/` and puts that directory first
+  on the `PATH` it hands to each process. A link whose path is gone is skipped, as any program does, which leaves the
+  `PATH`.
+- A login shell reads its start files, which may put a directory ahead of it. Vibe runs each command in one: brigade
+  hands it `$XDG_STATE_HOME/brigade/shells/`, which holds `zsh`, `bash` and `sh`, each running the shell of the same
+  name, the registered one before that of the `PATH`, with the registered tools first again. Each command of brigade
+  removes from it a shell found nowhere any more.
+- A command that sets its own `PATH`, or an interactive shell an agent opens, follows what it sets.
 
 </details>
 

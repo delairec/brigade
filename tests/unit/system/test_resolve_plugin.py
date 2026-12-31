@@ -5,7 +5,9 @@ from pathlib import Path
 from brigade.errors import BrigadeError
 from brigade.system.check_places import CheckPlaces
 from brigade.system.collector_places import CollectorPlaces
+from brigade.system.link_registered_tools import link_registered_tools
 from brigade.system.resolve_plugin import ClientExecutableCaller, PluginSources, resolve_plugin
+from tests.unit.create_test_paths import create_test_paths
 from tests.unit.recording_process_runner import ProcessAnswer, RecordingProcessRunner
 from tests.unit.refuse_to_run import refuse_to_run
 
@@ -161,6 +163,23 @@ class ResolvePluginOfACheckTest(unittest.TestCase):
             (CheckPlaces(self.empty, self.holding, self.search_path), "machine"),
             (CheckPlaces(self.empty, self.empty, self.search_path), "PATH"),
             (CheckPlaces(self.empty, self.empty, NO_EXECUTABLE_DIRECTORY), "built-in"),
+        ]
+        for places, expected_source in rows:
+            with self.subTest(expected_source=expected_source):
+                # Act
+                check = resolve_plugin("check", "ancestry", NO_SOURCES_NEEDED, places)
+
+                # Assert
+                self.assertEqual(check.source, expected_source)
+
+    def test_should_find_a_registered_tool_after_a_plugin_of_the_project_or_of_the_machine(self):
+        # Arrange
+        paths = create_test_paths(Path(self.root.name), executable_search_path=f"{self.root.name}/state/tools")
+        link_registered_tools(paths, {"brigade-check-ancestry": f"{self.search_path}/brigade-check-ancestry"})
+        rows = [
+            (CheckPlaces(self.holding, self.empty, paths.executable_search_path), "project"),
+            (CheckPlaces(self.empty, self.holding, paths.executable_search_path), "machine"),
+            (CheckPlaces(self.empty, self.empty, paths.executable_search_path), "PATH"),
         ]
         for places, expected_source in rows:
             with self.subTest(expected_source=expected_source):

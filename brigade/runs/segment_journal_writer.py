@@ -10,10 +10,13 @@ from brigade.system.actions_request import ActionsRequest
 from brigade.system.append_line import append_line
 from brigade.system.ask_named_client import ask_named_client
 from brigade.system.client_question import ClientQuestion
+from brigade.system.describe_registered_tool import describe_registered_tool
 from brigade.system.instant_formats import ISO_INSTANT_FORMAT
+from brigade.system.list_linked_tools import list_linked_tools
 
 SUMMARY_LIMIT = 200
 RAW_KIND = "raw"
+TOOL_KIND = "tool"
 LINE_END = b"\n"
 
 
@@ -28,6 +31,19 @@ class SegmentJournalWriter:
         self._runtime = runtime
         self._output = output
         self._offset = 0
+
+    def write_tools(self) -> None:
+        paths = self._runtime.paths
+        at = self._runtime.read_clock().strftime(ISO_INSTANT_FORMAT)
+        for tool in list_linked_tools(paths):
+            record = JournalRecord(
+                at=at,
+                segment=self._number,
+                kind=TOOL_KIND,
+                summary=describe_registered_tool(tool, paths.machine_search_path),
+                cut=False,
+            )
+            append_line(self._plan.run_directory / JOURNAL_FILE, json.dumps(record.to_document()))
 
     def write_complete_lines(self) -> None:
         new_output = self._read_new_output()

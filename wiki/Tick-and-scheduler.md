@@ -103,7 +103,8 @@ of `FORGE none`, and wakes the tick when it finds one of these causes:
 | `config.toml` | the file differs from the one the last full tick read |
 | `day` | the last full tick is 24 hours old or more |
 
-Two more causes come from the user: `command`, any command that changes something, such as `brigade request new`,
+At any firing, a [registered tool](Install.md) gone, found again, registered elsewhere or removed wakes it as well, with
+the cause `tool`. Two more causes come from the user: `command`, any command that changes something, such as `brigade request new`,
 `brigade wave resume` or `brigade wave requeue`, and `hand`, `brigade scheduler wake` or its button in the
 [Dashboard](Dashboard.md). A command that only reads, `brigade status` or `brigade tick --dry-run` for two, and the
 reads of the dashboard wake nothing. A firing whose watch finds a cause runs the full tick at once; a tick the user
@@ -133,6 +134,23 @@ The hold is told by one signal `action_on_hold` of the [Inbox](Inbox.md), which 
 action on hold keeps no tick awake, takes no build slot and none of the `study_runs`, and is counted neither among the
 actions applied nor among those that failed; a task it names raises no stall, and a task whose launch is on hold is
 named among the tasks not launched.
+
+## When a registered tool is gone
+
+Each firing starts with the [registered tools](Install.md): it names each one on stderr with its path and the PATH
+entry it overrides, and each path not found. For a path gone, it searches the directories beside the first directory of
+the path that exists no more, and keeps each one holding the rest of the path as an executable file: for
+`/opt/node/v20/bin/node`, once `v20` is gone, `/opt/node/v22/bin/node`.
+
+| Candidates found | What the tick does |
+|---|---|
+| one | registers it in `config.toml`, names both paths on stderr, records one signal `tool_replaced` |
+| several | registers none, asks which one once on stderr and in one signal `tool_gone`, with the command of each |
+| none | registers nothing; the signal `tool_gone` names the command to run |
+
+Until a path gone is settled, the `PATH` is used in its place, and no red head of any project launches a repair run: the
+check may have failed for want of the tool alone. The rebase of a milestone branch whose checks fail meanwhile is held in
+the same way, and launches no run. What closes the question is in [Inbox](Inbox.md).
 
 ## The course of a task
 
@@ -233,8 +251,9 @@ runs a full tick. On a tick awake it changes nothing and says so.
   run pending on the commit is waited for. A head with none of them is checked by the tick on a checkout of its
   commit: the steps of the recipes `setup` and `acceptance` of the project and the checks of the corpus, as
   `brigade build check` runs them,
-  written to `<state root>/commit-checks/<project>/<commit>.json`, each command with its exit code; a later tick reads
-  that record and runs nothing again on that commit.
+  written to `<state root>/commit-checks/<project>/<commit>.json`, each command with its exit code, and each registered tool with its path
+  and whether it was found; a later tick reads that record and runs nothing again on that commit, except a red one
+  obtained with other registered tools than the ones of the tick, which it runs again. A green one is kept.
 - A red base holds the launch: the task is not launched while the head of its base is red, the tick names on stderr
   at each tick the base, its commit and the command that failed (`@TASK.T7 waits: integration/M4 is red at 8885daa,
   `make test` failed`), and `brigade tick --dry-run` names it in its decisions. The red head launches one detached run of the
@@ -357,7 +376,8 @@ dies before it records a `run.finished` does.
   the recipe `setup` of the project, then those of its recipe `acceptance` and `awawa fmt --check .` and `awawa lint --strict .`, as
   `brigade build check` does, and writes the result to the record of that commit. A failing one pushes nothing: the
   rebased head stays in the worktree and a detached run of the slot `rebase` repairs it there, then pushes it once its
-  tests pass.
+  tests pass. While a registered tool is not found, a failing one launches no run: the tick names the branch as waiting,
+  keeps the result as `<milestone head>-onto-<main head>.json` and rebases it again once a tool or a head changes.
 - Each launch of that run is recorded as `milestone.rebase_launched`, with the run and the commits the main branch
   and the milestone branch stood at. A run that ends `blocked` holds the rebase of its branch while both heads stand:
   the tick plans none and names the branch and the question on stderr at each tick. Once the main branch or the
@@ -517,7 +537,7 @@ dies before it records a `run.finished` does.
 - `cron` replaces its marked line, keeping every other line, and discards the stdout of each tick, the heartbeat
   keeping the last tick.
 - The unit and the cron line run the brigade that installed them with the `PATH`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`
-  and `XDG_CACHE_HOME` of the install, escaped for systemd or quoted for the shell and cron.
+  and `XDG_CACHE_HOME` of the install, the registered tools left out of that `PATH` and read at each tick, escaped for systemd or quoted for the shell and cron.
 - Run again, it leaves one pair of units or one line.
 
 </details>
