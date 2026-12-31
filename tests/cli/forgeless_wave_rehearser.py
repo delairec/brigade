@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 
 from tests.cli.wave_rehearser import AWAIT_THE_RELEASE, READ_THE_BRIEF, REHEARSAL_WAIT_S, WaveRehearser
 
@@ -72,7 +73,7 @@ class ForgelessWaveRehearserUnderNoPolicy(ForgelessWaveRehearser):
 
     def record_the_plan_of_a_request(self):
         (self.machine.corpus / "requests.awawa").write_text(PLANNING_REQUEST)
-        plan_file = self.machine.home / "plan.awawa"
+        plan_file = Path(self.root.name).resolve() / "plan.awawa"
         plan_file.write_text(ONE_TASK_PLAN)
         return self.run_brigade("plan", "record", "shop_r1", "--file", str(plan_file))
 
