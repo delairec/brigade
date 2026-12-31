@@ -22948,6 +22948,8 @@ TASK B294
 	TYPE fix
 	COMPONENT "waves"
 	ROLE ada
+	CORRECTS 15
+	CORRECTS 173
 	DESC "delivers"
 		+ "@DECISION.PlanReviewDefaultsToAskAndThePlanOfARequestReachesTheMainBranchByTheUsersMerge;"
 		+ "one of the fixes that come before @MILESTONE.M20, as"
