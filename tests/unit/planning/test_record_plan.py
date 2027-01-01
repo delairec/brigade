@@ -11,6 +11,7 @@ from brigade.ledger.plan_lint_failed import PlanLintFailed
 from brigade.ledger.read_ledger import read_ledger
 from brigade.planning.read_planning_request import PlanningRequest
 from brigade.planning.record_plan import PlanRecording, record_plan
+from brigade.system.parse_configuration import Configuration
 from brigade.system.run_process import ProcessRequest
 from tests.unit.commands.command_runtime import write_operational_corpus
 from tests.unit.create_test_paths import create_test_paths
@@ -34,11 +35,13 @@ BRANCH_NOT_FOUND = 1
 NO_PULL_REQUEST = {"schema_version": 1, "pull_request": None}
 NO_REVIEW_REQUIRED = None
 NO_POLICY = {}
+AUTOMATIC_POLICY = {"oak_plans": (("PROJECT", "@PROJECT.oak"), ("PLAN_REVIEW", "auto"))}
 ASKING_POLICY = {"oak_plans": (("PROJECT", "@PROJECT.oak"), ("PLAN_REVIEW", "ask"))}
 MAIN_HELD_BY_NO_WORKTREE = "worktree /srv/oak\0HEAD c0ffee\0branch refs/heads/feature\0\0"
 MAIN_HELD_BY_THE_CHECKOUT = "worktree /srv/oak\0HEAD c0ffee\0branch refs/heads/main\0\0"
-MAIN_HOLDS_THE_PLAN = 0
-MAIN_LACKS_THE_PLAN = 1
+MAIN_SHA = "def456"
+ENTITY_NOT_SHOWN = 1
+REQUEST_PLANNED_WITHOUT_PULL_REQUEST = 'REQUEST oak_r1\n\tSTATUS planned\n\tMILESTONE "F1"\n'
 
 
 def create_found_pull_request(review: str | None, state: str = "open") -> dict:
@@ -177,7 +180,7 @@ class RecordPlanTestCase(unittest.TestCase):
         self.processes.answer_corpus_change(self.worktree, PLANNED_FILES, f"brigade plan record: {BRANCH}")
         self.processes.answer(("git", "switch", "--quiet", "--create", BRANCH))
         self.processes.answer(PUSH)
-        self.script_policies(NO_POLICY)
+        self.script_policies(AUTOMATIC_POLICY)
         self.script_marking()
 
     def script_refused_lint(self) -> None:
@@ -204,6 +207,7 @@ class RecordPlanTestCase(unittest.TestCase):
             request=PlanningRequest(name="oak_r1", project="oak", text="print"),
             project=project,
             plan_file=self.plan_file,
+            configuration=Configuration(),
             forge=self.forge,
             read_environment=read_environment,
         )
@@ -218,7 +222,9 @@ class RecordPlanTest(RecordPlanTestCase):
         recorded = record_plan(self.runtime, self.create_recording())
 
         # Assert
-        self.assertEqual(recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42})
+        self.assertEqual(
+            recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42, "merge_command": None}
+        )
 
     def test_should_write_the_planned_milestone_in_a_new_file_of_its_type(self):
         # Arrange
@@ -320,6 +326,17 @@ class RecordPlanTest(RecordPlanTestCase):
         # Arrange
         self.script_recording()
         self.script_policies(ASKING_POLICY)
+
+        # Act
+        record_plan(self.runtime, self.create_recording())
+
+        # Assert
+        self.assertEqual(self.forge.list_operations(), ["open_pull_request"])
+
+    def test_should_leave_the_plan_pull_request_to_the_user_where_no_policy_names_the_project(self):
+        # Arrange
+        self.script_recording()
+        self.script_policies(NO_POLICY)
 
         # Act
         record_plan(self.runtime, self.create_recording())
@@ -437,7 +454,7 @@ class RecordPlanInAnAreaTest(RecordPlanTestCase):
         self.processes.answer(("awawa", "lint", "--strict", str(self.workspace)))
         self.processes.answer(("git", "switch", "--quiet", "--create", BRANCH))
         self.processes.answer(PUSH)
-        self.script_policies(NO_POLICY)
+        self.script_policies(AUTOMATIC_POLICY)
         self.script_marking()
 
     def test_should_write_the_plan_in_the_files_of_the_area(self):
@@ -516,7 +533,9 @@ class RecordPlanWithoutForgeTest(RecordPlanTestCase):
         recorded = record_plan(self.runtime, self.create_recording("none"))
 
         # Assert
-        self.assertEqual(recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": None})
+        self.assertEqual(
+            recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": None, "merge_command": None}
+        )
         self.assertIn(("git", "fetch", "--quiet", ".", f"{BRANCH}:main"), self.processes.list_argvs())
 
     def test_should_merge_the_plan_branch_in_the_worktree_holding_the_main_branch(self):
@@ -549,6 +568,48 @@ class RecordPlanWithoutForgeTest(RecordPlanTestCase):
         self.assertNotIn(PUSH, self.processes.list_argvs())
 
 
+class RecordPlanLeftToTheUserWithoutForgeTest(RecordPlanTestCase):
+    def setUp(self):
+        super().setUp()
+        self.script_recording()
+        self.script_policies(NO_POLICY)
+
+    def test_should_return_the_command_merging_the_plan(self):
+        # Act
+        recorded = record_plan(self.runtime, self.create_recording("none"))
+
+        # Assert
+        self.assertEqual(
+            recorded,
+            {
+                "request": "oak_r1",
+                "milestone": "F1",
+                "branch": BRANCH,
+                "pr": None,
+                "merge_command": "git -C /srv/oak merge plan/oak_r1",
+            },
+        )
+
+    def test_should_leave_the_main_branch_unmoved_and_push_nothing(self):
+        # Act
+        record_plan(self.runtime, self.create_recording("none"))
+
+        # Assert
+        argvs = self.processes.list_argvs()
+        self.assertEqual(select_argvs_opening_on(argvs, GIT_MERGE), [])
+        self.assertEqual(select_argvs_opening_on(argvs, GIT_FETCH), [])
+        self.assertNotIn(PUSH, argvs)
+
+    def test_should_mark_the_request_planned_with_no_pull_request(self):
+        # Act
+        record_plan(self.runtime, self.create_recording("none"))
+
+        # Assert
+        self.assertEqual(
+            (self.config_root / "requests.awawa").read_text(encoding="utf-8"), REQUEST_PLANNED_WITHOUT_PULL_REQUEST
+        )
+
+
 class RecordPlanReplayTest(RecordPlanTestCase):
     def setUp(self):
         super().setUp()
@@ -561,8 +622,23 @@ class RecordPlanReplayTest(RecordPlanTestCase):
         self.script_plan_branch(BRANCH_FOUND)
         self.script_marking()
 
-    def script_main_ancestry(self, exit_code: int) -> None:
-        self.processes.answer(("git", "merge-base", "--is-ancestor", BRANCH, "main"), exit_code=exit_code)
+    def script_main_tree(self) -> Path:
+        main_tree = self.runtime.paths.cache_root / "refs" / "oak" / MAIN_SHA
+        main_tree.mkdir(parents=True)
+        self.processes.answer(
+            ("git", "rev-parse", "--verify", "--quiet", "--end-of-options", "main^{commit}"), stdout=f"{MAIN_SHA}\n"
+        )
+        return main_tree
+
+    def script_main_holding_the_plan(self) -> None:
+        self.processes.answer_entity(self.script_main_tree(), "MILESTONE", "F1", (("TITLE", "Printer"),))
+
+    def script_main_lacking_the_plan(self) -> None:
+        self.processes.answer(
+            ("awawa", "show", "@MILESTONE.F1", "--json", str(self.script_main_tree())),
+            exit_code=ENTITY_NOT_SHOWN,
+            stderr="@MILESTONE.F1 is not defined in the workspace",
+        )
 
     def test_should_reuse_the_merged_pull_request_of_the_plan_branch_and_mark_the_request_planned_alone(self):
         # Arrange
@@ -572,7 +648,9 @@ class RecordPlanReplayTest(RecordPlanTestCase):
         recorded = record_plan(self.runtime, self.create_recording())
 
         # Assert
-        self.assertEqual(recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42})
+        self.assertEqual(
+            recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42, "merge_command": None}
+        )
         self.assertEqual(self.forge.list_operations(), ["find_pull_request"])
         self.assertEqual(
             (self.config_root / "requests.awawa").read_text(encoding="utf-8"),
@@ -584,7 +662,7 @@ class RecordPlanReplayTest(RecordPlanTestCase):
         self.forge = create_forge(
             [create_found_pull_request(NO_REVIEW_REQUIRED), create_found_pull_request(NO_REVIEW_REQUIRED)]
         )
-        self.script_policies(NO_POLICY)
+        self.script_policies(AUTOMATIC_POLICY)
 
         # Act
         record_plan(self.runtime, self.create_recording())
@@ -618,7 +696,7 @@ class RecordPlanReplayTest(RecordPlanTestCase):
         # Arrange
         self.forge = create_forge([NO_PULL_REQUEST, create_found_pull_request(NO_REVIEW_REQUIRED)])
         self.processes.answer(PUSH)
-        self.script_policies(NO_POLICY)
+        self.script_policies(AUTOMATIC_POLICY)
 
         # Act
         record_plan(self.runtime, self.create_recording())
@@ -631,26 +709,52 @@ class RecordPlanReplayTest(RecordPlanTestCase):
 
     def test_should_mark_the_request_planned_alone_when_the_main_branch_holds_the_plan_without_a_forge(self):
         # Arrange
-        self.script_main_ancestry(MAIN_HOLDS_THE_PLAN)
+        self.script_main_holding_the_plan()
+        for review, policies in [("ask", NO_POLICY), ("auto", AUTOMATIC_POLICY)]:
+            with self.subTest(review=review):
+                self.script_policies(policies)
+                (self.config_root / "requests.awawa").write_text(
+                    "REQUEST oak_r1\n\tSTATUS planning\n", encoding="utf-8"
+                )
+
+                # Act
+                recorded = record_plan(self.runtime, self.create_recording("none"))
+
+                # Assert
+                self.assertEqual(
+                    recorded,
+                    {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": None, "merge_command": None},
+                )
+                self.assertEqual(
+                    (self.config_root / "requests.awawa").read_text(encoding="utf-8"),
+                    REQUEST_PLANNED_WITHOUT_PULL_REQUEST,
+                )
+
+    def test_should_merge_the_plan_branch_the_main_branch_lacks_without_a_forge_under_the_automatic_review(self):
+        # Arrange
+        self.script_main_lacking_the_plan()
+        self.script_policies(AUTOMATIC_POLICY)
+        self.processes.answer(("git", "worktree", "list", "--porcelain", "-z"), stdout=MAIN_HELD_BY_NO_WORKTREE)
+        self.processes.answer(("git", "fetch", "--quiet", ".", f"{BRANCH}:main"))
 
         # Act
         recorded = record_plan(self.runtime, self.create_recording("none"))
 
         # Assert
-        self.assertEqual(recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": None})
-        self.assertEqual(self.forge.list_operations(), [])
+        self.assertIn(("git", "fetch", "--quiet", ".", f"{BRANCH}:main"), self.processes.list_argvs())
+        self.assertIsNone(recorded["merge_command"])
 
-    def test_should_merge_the_plan_branch_the_main_branch_lacks_without_a_forge(self):
+    def test_should_name_the_command_of_the_plan_the_main_branch_lacks_without_a_forge_under_the_asking_review(self):
         # Arrange
-        self.script_main_ancestry(MAIN_LACKS_THE_PLAN)
-        self.processes.answer(("git", "worktree", "list", "--porcelain", "-z"), stdout=MAIN_HELD_BY_NO_WORKTREE)
-        self.processes.answer(("git", "fetch", "--quiet", ".", f"{BRANCH}:main"))
+        self.script_main_lacking_the_plan()
+        self.script_policies(NO_POLICY)
 
         # Act
-        record_plan(self.runtime, self.create_recording("none"))
+        recorded = record_plan(self.runtime, self.create_recording("none"))
 
         # Assert
-        self.assertIn(("git", "fetch", "--quiet", ".", f"{BRANCH}:main"), self.processes.list_argvs())
+        self.assertEqual(recorded["merge_command"], "git -C /srv/oak merge plan/oak_r1")
+        self.assertEqual(select_argvs_opening_on(self.processes.list_argvs(), GIT_WORKTREE_ADD), [])
 
 
 class RecordPlanLintTest(RecordPlanTestCase):
@@ -721,7 +825,9 @@ class RecordPlanLintTest(RecordPlanTestCase):
         recorded = record_plan(self.runtime, self.create_recording())
 
         # Assert
-        self.assertEqual(recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42})
+        self.assertEqual(
+            recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42, "merge_command": None}
+        )
 
     def test_should_record_the_corrected_plan_outside_a_run(self):
         # Arrange
@@ -736,7 +842,9 @@ class RecordPlanLintTest(RecordPlanTestCase):
         recorded = record_plan(self.runtime, self.create_recording())
 
         # Assert
-        self.assertEqual(recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42})
+        self.assertEqual(
+            recorded, {"request": "oak_r1", "milestone": "F1", "branch": BRANCH, "pr": 42, "merge_command": None}
+        )
 
     def test_should_leave_neither_the_plan_branch_nor_its_worktree_when_the_lint_refuses_the_plan(self):
         # Arrange

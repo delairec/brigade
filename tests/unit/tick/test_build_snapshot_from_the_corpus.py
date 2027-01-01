@@ -64,6 +64,7 @@ from brigade.tick.build_snapshot import (
     build_snapshot,
 )
 from brigade.tick.decide import decide
+from brigade.tick.plan_to_merge import PlanToMerge
 from brigade.tick.read_integration_branches import IntegrationBranchFacts
 from brigade.tick.read_leftovers import LeftoverFacts
 from brigade.tick.read_unproposed_branches import UnproposedBranchFacts
@@ -290,6 +291,7 @@ class BuildSnapshotTestCase(unittest.TestCase):
                     stdout=f"worktree {self.repository}\0HEAD {MAIN_SHA}\0branch refs/heads/main\0\0"
                 ),
                 **AWAWA_ANSWERS.answer_entities(config_root, "ORDER", {}),
+                **AWAWA_ANSWERS.answer_entities(config_root, "REQUEST", {}, "STATUS==planned"),
                 **self.remote_answers,
             }
         )
@@ -457,6 +459,32 @@ class BuildSnapshotOfTheIntegrationBranchesTest(BuildSnapshotTestCase):
                     main_checkout=False,
                 ),
             ),
+        )
+
+
+class BuildSnapshotOfThePlansToMergeTest(BuildSnapshotTestCase):
+    def test_should_read_the_plan_of_a_request_the_main_branch_lacks(self):
+        # Arrange
+        self.write_operational_corpus()
+        planned = [
+            {"name": "PROJECT", "atoms": ["@PROJECT.shop"]},
+            {"name": "STATUS", "atoms": ["planned"]},
+            {"name": "MILESTONE", "atoms": ['"M9"']},
+        ]
+        self.remote_answers = {
+            **AWAWA_ANSWERS.answer_entities(self.paths.config_root, "REQUEST", {"shop_r1": planned}, "STATUS==planned"),
+            ("awawa", "show", "@MILESTONE.M9", "--json", str(self.main_tree)): ProcessAnswer(
+                exit_code=1, stderr="@MILESTONE.M9 is not defined in the workspace"
+            ),
+        }
+
+        # Act
+        snapshot, _ = self.build()
+
+        # Assert
+        self.assertEqual(
+            snapshot.plans_to_merge,
+            (PlanToMerge(project="shop", merge_command=f"git -C {self.repository} merge plan/shop_r1"),),
         )
 
 

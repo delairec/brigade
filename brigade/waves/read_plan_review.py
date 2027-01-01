@@ -1,9 +1,12 @@
+from brigade.corpus.read_entities import read_entities
+from brigade.registry.read_policy_field import read_policy_field
 from brigade.runtime import Runtime
-from brigade.waves.is_asked_by_policy import ASKING, is_asked_by_policy
 
-ASKING_REVIEW = ASKING
+POLICY_TYPE = "POLICY"
+ASKING_REVIEW = "ask"
 AUTOMATIC_REVIEW = "auto"
 
 
 def read_plan_review(runtime: Runtime, project: str) -> str:
-    return ASKING_REVIEW if is_asked_by_policy(runtime, project, "PLAN_REVIEW") else AUTOMATIC_REVIEW
+    policies = read_entities(runtime.run_process, runtime.paths.config_root, POLICY_TYPE)
+    return read_policy_field(policies, project, "PLAN_REVIEW", ASKING_REVIEW)

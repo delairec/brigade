@@ -408,7 +408,14 @@ class BrigadePlanRecordOfAPlanTest(PlanRecordTestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(
             json.loads(completed.stdout),
-            {"schema_version": 1, "request": "R1", "milestone": "W1", "branch": BRANCH, "pr": None},
+            {
+                "schema_version": 1,
+                "request": "R1",
+                "milestone": "W1",
+                "branch": BRANCH,
+                "pr": None,
+                "merge_command": f"git -C {self.project.path} merge {BRANCH}",
+            },
         )
 
     def test_should_print_the_request_the_milestone_and_the_branch_as_text(self):
@@ -417,7 +424,10 @@ class BrigadePlanRecordOfAPlanTest(PlanRecordTestCase):
 
         # Assert
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertEqual(completed.stdout, f"recorded @REQUEST.R1 as @MILESTONE.W1 on {BRANCH}\n")
+        self.assertEqual(
+            completed.stdout,
+            f"recorded @REQUEST.R1 as @MILESTONE.W1 on {BRANCH}\nto merge: git -C {self.project.path} merge {BRANCH}\n",
+        )
 
 
 class PlanRecordOnTheGithubForgeTestCase(PlanRecordTestCase):
@@ -466,6 +476,15 @@ class BrigadePlanRecordOnAProjectOfTheGithubForgeTest(PlanRecordOnTheGithubForge
         # Assert
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(json.loads(completed.stdout)["pr"], 42)
+
+    def test_should_leave_the_pull_request_of_the_plan_open_where_no_policy_names_the_project(self):
+        # Act
+        self.run_plan_record_on_github()
+
+        # Assert
+        calls = self.gh_calls.read_text()
+        self.assertIn(" pr create ", calls)
+        self.assertNotIn(" pr merge ", calls)
 
 
 class BrigadePlanRecordOfAPlanFailingLintTest(PlanRecordTestCase):

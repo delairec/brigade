@@ -39,6 +39,7 @@ from tests.unit.create_test_paths import create_test_paths
 from tests.unit.create_test_runtime import create_test_runtime
 
 CORPUS_SITES = json.dumps({"entities": [{"type": "TASK", "name": "T1", "file": "corpus/tasks.awawa", "line": 1}]})
+NO_POLICY = json.dumps({"entities": []})
 REQUEST_SITES = json.dumps({"entities": [{"type": "REQUEST", "name": "r1", "file": "requests.awawa", "line": 1}]})
 REQUESTS = 'REQUEST r1\n\tPROJECT @PROJECT.app\n\tTEXT "Let the tides be planned"\n\tSTATUS planning\n'
 
@@ -60,6 +61,7 @@ class PlanRecordTest(unittest.TestCase):
             ("awawa", "new", "MILESTONE"): ProcessAnswer(stdout='MILESTONE M4\n\tTITLE ""\n'),
             ("awawa", "new", "TASK"): ProcessAnswer(stdout='TASK T9\n\tMILESTONE @MILESTONE.M\n\tTITLE ""\n'),
             ("awawa", "status", "--json"): ProcessAnswer(stdout=CORPUS_SITES),
+            ("awawa", "status", "POLICY"): ProcessAnswer(stdout=NO_POLICY),
             ("awawa", "fmt"): ProcessAnswer(),
             ("awawa", "lint"): ProcessAnswer(),
             ("git", "worktree"): ProcessAnswer(),
@@ -78,7 +80,7 @@ class PlanRecordTest(unittest.TestCase):
         self.runtime.paths.configuration_file.write_text("")
         (config_root / "requests.awawa").write_text(REQUESTS)
 
-    def test_should_record_the_plan_on_its_plan_branch_merged_at_once_without_a_forge(self):
+    def test_should_record_the_plan_on_its_plan_branch_left_to_the_user_without_a_forge(self):
         # Arrange
         request = argparse.Namespace(request="r1", file=str(self.plan_file))
 
@@ -88,7 +90,14 @@ class PlanRecordTest(unittest.TestCase):
         # Assert
         self.assertEqual(
             document,
-            {"schema_version": 1, "request": "r1", "milestone": "M4", "branch": "plan/r1", "pr": None},
+            {
+                "schema_version": 1,
+                "request": "r1",
+                "milestone": "M4",
+                "branch": "plan/r1",
+                "pr": None,
+                "merge_command": "git -C /srv/app merge plan/r1",
+            },
         )
 
     def test_should_refuse_a_project_that_declares_no_corpus(self):
@@ -131,10 +140,28 @@ class PlanRecordExitCodeTest(unittest.TestCase):
 class PlanRecordTextTest(unittest.TestCase):
     def test_should_name_the_request_the_milestone_and_the_branch(self):
         # Arrange
-        document = {"request": "r1", "milestone": "M4", "branch": "plan/r1"}
+        document = {"request": "r1", "milestone": "M4", "branch": "plan/r1", "merge_command": None}
 
         # Act
         text = COMMAND.render_text(document)
 
         # Assert
         self.assertEqual(text, "recorded @REQUEST.r1 as @MILESTONE.M4 on plan/r1")
+
+    def test_should_print_the_command_merging_a_plan_left_to_the_user(self):
+        # Arrange
+        document = {
+            "request": "r1",
+            "milestone": "M4",
+            "branch": "plan/r1",
+            "merge_command": "git -C /srv/app merge plan/r1",
+        }
+
+        # Act
+        text = COMMAND.render_text(document)
+
+        # Assert
+        self.assertEqual(
+            text,
+            "recorded @REQUEST.r1 as @MILESTONE.M4 on plan/r1\nto merge: git -C /srv/app merge plan/r1",
+        )

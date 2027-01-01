@@ -24,6 +24,10 @@ plan is empty or ten rounds have passed. Among those actions, it:
 - runs the due studies, as [Studies](Studies.md) says;
 - starts a wave for each project whose `POLICY` sets `WAVE_START` to `auto`;
 - carries each task of an open wave from its launch to its merge, as below;
+- names, on a line `to merge: <command>` and in `merge_commands` with `--json`, each merge a project of `FORGE none`
+  leaves to the user, which brigade never runs: the plan of a request into the main branch, until its corpus holds the
+  `MILESTONE` of the request, as [Waves](Waves.md) says; a task under `AUTO_MERGE none`; the branch of a milestone into
+  the main branch;
 - blocks every running wave on the quota and parks it on the forge account, parks the wave of a run whose AI
   client lost its login, and resumes it;
 - removes the local branch of an integration branch the ledger records, and its worktree with it when one stands,
@@ -80,8 +84,9 @@ A tick that has nothing to do stops running in full. At its end, each tick is on
 | kept awake | brigade or a machine still has something to do | never: both counts start again |
 
 An act of the user is the merge of a pull request ready for them; the merge command of a project of `FORGE none` under
-`AUTO_MERGE none`; `brigade wave resume` on a wave parked for any reason but the forge account; `brigade wave requeue`
-on a parked task; the answer to an open question that holds a queued task. A wave blocked on the quota waits for its
+`AUTO_MERGE none`; the merge of the plan of a request of a project of `FORGE none`; `brigade wave resume` on a wave
+parked for any reason but the forge account; `brigade wave requeue` on a parked task; the answer to an open question
+that holds a queued task. A wave blocked on the quota waits for its
 `resume_at`, and an [action on hold](#an-action-on-hold) for its next retry: the watch holds both instants. A check of the pull request of a milestone that concluded neutral or skipped does
 not hold its merge back: only one that failed, timed out or failed to start does.
 
